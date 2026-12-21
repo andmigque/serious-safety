@@ -125,6 +125,11 @@ class Resources:
 
 class RuleSearch:
     citation = re.compile(r"(?<![\w.])2200\.\d+\b")
+    reference = re.compile(
+        r"(?:(?P<title>\d+)\s*c\.?\s*f\.?\s*r\.?\s*)?"
+        r"(?:§\s*|section\s+)?(?P<part>\d+)\s*\.\s*(?P<section>\d+)"
+        r"(?:\s*\(\s*[a-z0-9]+\s*\))*\.?"
+    )
 
     @staticmethod
     def read(templates: Path, excluded: list[str]) -> list[Rule]:
@@ -200,7 +205,13 @@ class RuleSearch:
         phrase = query.strip().casefold()
         if not phrase:
             raise QueryError("Enter a rule number or search phrase.")
-        number = next(iter(cls.citation.findall(phrase)), "")
+        if reference := cls.reference.fullmatch(phrase):
+            title = reference["title"] or "29"
+            if title != "29" or reference["part"] != "2200":
+                raise QueryError(f"Outside 29 CFR Part 2200 — {query.strip()}")
+            number = f"{reference['part']}.{reference['section']}"
+        else:
+            number = next(iter(cls.citation.findall(phrase)), "")
         if number and not any(rule.number == number for rule in rules):
             raise QueryError(f"No searchable rule for § {number} in this edition.")
         rank = partial(cls.rank, phrase, number)
