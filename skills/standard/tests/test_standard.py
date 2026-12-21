@@ -227,6 +227,9 @@ class StandardTest(unittest.TestCase):
             {**MILL, "authority": "yes"}, {**EXCEPTION, "compliance": "inactive"},
             {**MILL, **EXCEPTION, "authority_scope": "partial"},
             {**MILL, "authority_scope": "full"},
+            {**EXCEPTION, "authority_scope": "all"},
+            {**EXCEPTION, "authority_basis": ["unverified"]},
+            {**EXCEPTION, "unexpected": "inactive"},
         ]
         for raw in ["{", *(json.dumps(value) for value in invalid)]:
             with self.subTest(raw=raw):

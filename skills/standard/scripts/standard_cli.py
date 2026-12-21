@@ -229,7 +229,10 @@ class Questionnaire:
         active = tuple(q for _, q in self.active(answers))
         properties = {}
         for question in active:
-            rule = {"type": "string", "pattern": r"\S"}
+            rule: dict[str, str | list[str] | dict[str, str]] = {
+                "type": "string",
+                "pattern": r"\S",
+            }
             if question.choices:
                 rule["enum"] = list(dict(question.choices))
             if question.evidence:
