@@ -19,8 +19,34 @@ Use a pull request for every change to `main`, including documentation, configur
 - In the GitHub editor, select **Create a new branch for this commit and start a pull request**.
 - With Git, check `git branch --show-current` before committing. If the result is `main` or empty, create or switch to a review branch. Check the destination branch before pushing.
 - With an API client, create or select a review branch and name it explicitly on each write. Open the pull request against `main` or the review branch the change depends on.
+- Follow the [commit message convention](#13-commit-messages) for new commits on review branches.
 
 On December 21, 2026, GitHub reported `main` as unprotected. Anyone with write access must follow this procedure even when GitHub offers a direct commit. See [#47](https://github.com/andmigque/serious-safety/issues/47). Recheck [branch protection](https://github.com/andmigque/serious-safety/settings/branches) and [rulesets](https://github.com/andmigque/serious-safety/settings/rules) after a settings or plan change. Verify the target branch and bypass permissions without pushing a test commit.
+
+### 1.3 Commit messages
+
+Start each commit with a one-line subject naming the change and its target. If the reason, safety consequence or compatibility impact needs explanation, add a blank line and a short body. An optional final line such as `Refs #23` points to the issue behind the decision.
+
+A subject alone is enough for a self-explanatory change, such as this documentation correction.
+
+```text
+Correct the Surface Inspection Plan save path in the quick start
+```
+
+For this behavior change, the body explains which inspections the old rule missed.
+
+```text
+Check fixed ladder platform dimensions even without a cage
+
+A ladder can have a platform without a cage or well. Using the enclosure
+answer to select this check left those platforms out of the inspection.
+
+Refs #23
+```
+
+Reserve the two [pull request headings](#11-pull-request-check) for the PR description. Put closing references such as `Closes #23` under **2. Related issues**.
+
+This written convention requires no Git template or local configuration. Leave existing history intact.
 
 ## 2. Fuzzy search skills
 
