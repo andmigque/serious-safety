@@ -596,7 +596,7 @@ class Report:
             The Markdown review for this procedure and test standard.
         Raises:
             AnswerError: A supplied expiration date is invalid.
-            ResourceError: A report section references an unavailable field.
+            ResourceError: The active layout omits follow-up or uses an invalid field.
         """
         answers = {r.question.name: r.value for r in responses}
         statuses = {
@@ -640,9 +640,11 @@ class Report:
             for r in responses
             if r.question.name in unresolved
         )
-        layout = self._sections(answers)
+        layout = Template(self._sections(answers))
+        if unresolved and "follow_up" not in layout.get_identifiers():
+            raise ResourceError("Missing follow_up field in the active NRTL report.")
         try:
-            return Review(Template(layout).substitute(values))
+            return Review(layout.substitute(values))
         except (KeyError, ValueError) as error:
             raise ResourceError(f"Invalid NRTL report field. {error}") from error
 

@@ -8,8 +8,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from scripts.lab_testing_cli import app
 from typer.testing import CliRunner
+
+from scripts.lab_testing_cli import Resources, app
 
 
 class WelcomeTest(unittest.TestCase):
@@ -367,6 +368,60 @@ class LabTestingTest(unittest.TestCase):
                 self.assertEqual("Filing dates unresolved" in report, not confirmed)
                 self.assertEqual("expiration date" in gaps, not confirmed)
                 self.assertEqual("unresolved renewal terms" in gaps, terms_open)
+
+    def test_active_follow_up_field(self) -> None:
+        """Require the follow-up list in the selected renewal layout.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing prompted and JSON reviews.
+        Raises:
+            AssertionError: A review hides unresolved answers or rejects a valid field.
+        """
+        answers = self.answers | {
+            "stage": "renewal",
+            "controls": "unknown",
+            "expiration": "2028-12-31 per letter",
+        }
+        data, schema, layout = Resources(Path(__file__)).read()
+        for field, valid in (
+            ("$follow_up", True),
+            ("${follow_up}", True),
+            ("", False),
+            ("$$follow_up", False),
+            ("<!-- gaps=clear -->\n$follow_up", False),
+        ):
+            template = layout.replace("$follow_up", field)
+            for prompted in (False, True):
+                with (
+                    self.subTest(field=field, prompted=prompted),
+                    patch.object(
+                        Resources, "read", return_value=(data, schema, template)
+                    ),
+                    patch(
+                        "scripts.lab_testing_cli.Prompts.collect", return_value=answers
+                    ),
+                ):
+                    if prompted:
+                        with patch("scripts.lab_testing_cli.sys") as terminal:
+                            terminal.stdin.isatty.return_value = True
+                            terminal.stdout.isatty.return_value = True
+                            result = self.runner.invoke(app, [], catch_exceptions=False)
+                    else:
+                        result = self.runner.invoke(
+                            app,
+                            ["--stdin"],
+                            input=json.dumps(answers),
+                            catch_exceptions=False,
+                        )
+                    if valid:
+                        self.assertEqual(result.exit_code, 0, result.output)
+                        self.assertIn("Check production inspection", result.stdout)
+                    else:
+                        self.assertEqual(result.exit_code, 1, result.output)
+                        self.assertEqual(result.stdout, "")
+                        self.assertIn("follow_up", result.stderr)
 
     def test_only_terms_open(self) -> None:
         """Leave a single follow-up when the date and other records are reported.
