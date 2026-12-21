@@ -32,7 +32,14 @@ class Skill:
 
 
 class SkillRegistry:
-    """Read registrations without importing skills or starting their environments."""
+    """Read registrations without importing skills or starting their environments.
+
+    Expose each target with an explicit top-level definition, assignment or named
+    import in the module or package initializer. Discovery rejects missing names
+    and literal values. It leaves the callability of imports, factory results
+    such as typer.Typer() and other expressions to runtime. Conditional definitions
+    and wildcard imports alone do not establish a registration.
+    """
 
     def discover(self, directory: Path) -> list[Skill]:
         """Collect registrations in command order, retaining unavailable projects.
@@ -105,7 +112,7 @@ class SkillRegistry:
             elif not name or not description.strip():
                 problem = "invalid project name or description"
             elif not isinstance(target, str) or not re.fullmatch(
-                r"[a-zA-Z_]\w*:[a-zA-Z_]\w*", target
+                r"(?:[a-zA-Z_]\w*\.)*[a-zA-Z_]\w*:[a-zA-Z_]\w*", target
             ):
                 problem = "invalid entry point"
             skills.append(
@@ -131,7 +138,9 @@ class SkillRegistry:
             No expected exceptions.
         """
         module = skill.entry_point.partition(":")[0]
-        path = skill.directory / "scripts" / f"{module}.py"
+        source = skill.directory.joinpath("scripts", *module.split("."))
+        package = source / "__init__.py"
+        path = package if package.is_file() else source.with_suffix(".py")
         try:
             tree = ast.parse(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
@@ -144,7 +153,56 @@ class SkillRegistry:
             return f"scaffolded (empty {path.name})"
         if not (skill.directory / "uv.lock").is_file():
             return "missing uv.lock"
-        return ""
+        return self._entry_point_problem(tree, skill.entry_point)
+
+    # Private because only module discovery supplies a parsed tree and a checked target.
+    def _entry_point_problem(self, tree: ast.Module, entry_point: str) -> str:
+        """Inspect the last explicit module-level binding without importing it.
+
+        Args:
+            tree: Parsed module or package initializer.
+            entry_point: Registered module and target name.
+        Returns:
+            A diagnostic for a missing or literal target, otherwise an empty string.
+        Raises:
+            No expected exceptions.
+        """
+        name = entry_point.partition(":")[2]
+        for node in reversed(tree.body):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                if node.name == name:
+                    return ""
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                if any(
+                    (alias.asname or alias.name.partition(".")[0]) == name
+                    for alias in node.names
+                ):
+                    return ""
+            elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.Delete)):
+                targets = (
+                    [node.target] if isinstance(node, ast.AnnAssign) else node.targets
+                )
+                if not any(
+                    isinstance(target, ast.Name) and target.id == name
+                    for target in targets
+                ):
+                    continue
+                if isinstance(node, ast.Delete):
+                    break
+                if node.value is None:
+                    continue
+                literals = (
+                    ast.Constant,
+                    ast.JoinedStr,
+                    ast.List,
+                    ast.Tuple,
+                    ast.Set,
+                    ast.Dict,
+                )
+                if isinstance(node.value, literals):
+                    return f"non-callable entry point {entry_point}"
+                return ""
+        return f"missing entry point {entry_point}"
 
     def listing(self, skills: list[Skill]) -> str:
         """Format command descriptions and diagnostics for the terminal.

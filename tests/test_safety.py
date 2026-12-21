@@ -51,7 +51,9 @@ class SafetyTest(unittest.TestCase):
         )
         self.runner = CliRunner()
 
-    def project(self, name: str, command: str, source: str = "app = object()") -> Path:
+    def project(
+        self, name: str, command: str, source: str = "import typer\napp = typer.Typer()"
+    ) -> Path:
         """Write a minimal project with a lockfile and a local module.
 
         Args:
@@ -86,7 +88,9 @@ class SafetyTest(unittest.TestCase):
         """
         self.project("first", "one")
         self.assertNotIn("new-skill", self.runner.invoke(app, ["list"]).output)
-        directory = self.project("next", "new-skill", "raise RuntimeError('imported')")
+        directory = self.project(
+            "next", "new-skill", "raise RuntimeError('imported')\napp = make_app()"
+        )
         with (directory / "pyproject.toml").open("a", encoding="utf-8") as metadata:
             metadata.write('second = "example_cli:app"\n')
         listing = self.runner.invoke(app, ["list"])
@@ -185,6 +189,79 @@ class SafetyTest(unittest.TestCase):
                 [choice.value for choice in choices], ["alias", "working", ""]
             )
         self.execute.assert_not_called()
+
+    def test_entry_point_exports(self) -> None:
+        """Keep a Typer registration available beside unusable exports.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the listing, menu and direct invocation.
+        Raises:
+            AssertionError: The registry launches a bad export or hides a valid one.
+            OSError: The temporary project cannot be written.
+        """
+        directory = self.project(
+            "mixed",
+            "working",
+            "import typer\napp = typer.Typer()\nclass Nested:\n    missing = app\n"
+            "label: str = 'not callable'\nremoved = app\ndel removed\n"
+            "changed = app\nchanged = []\n",
+        )
+        with (directory / "pyproject.toml").open("a", encoding="utf-8") as metadata:
+            metadata.write(
+                'absent = "example_cli:missing"\ntext = "example_cli:label"\n'
+                'deleted = "example_cli:removed"\nnew = "example_cli:changed"\n'
+            )
+        listing = self.runner.invoke(app, ["list"])
+        self.assertEqual(listing.exit_code, 0, listing.output)
+        self.assertIn("Run mixed.", listing.stdout)
+        for command, problem in (
+            ("absent", "missing entry point example_cli:missing"),
+            ("text", "non-callable entry point example_cli:label"),
+            ("deleted", "missing entry point example_cli:removed"),
+            ("new", "non-callable entry point example_cli:changed"),
+        ):
+            with self.subTest(command=command):
+                self.assertIn(f"{problem} — skills/mixed", listing.stdout)
+                result = self.runner.invoke(app, [command, "--help"])
+                self.assertEqual(result.exit_code, 2, result.output)
+                self.assertIn(problem, result.stderr)
+                self.assertIn("safety list", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+        skills = SkillRegistry().discover(self.root / "skills")
+        with patch("questionary.select") as select:
+            select.return_value.unsafe_ask.return_value = ""
+            SkillMenu().select(skills)
+            choices = select.call_args.kwargs["choices"]
+            self.assertEqual([choice.value for choice in choices], ["working", ""])
+        self.execute.assert_not_called()
+
+    def test_package_entry_points(self) -> None:
+        """Recognize package exports and commands in package modules.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after resolving the package and its submodule.
+        Raises:
+            AssertionError: A package command is hidden or its arguments change.
+            OSError: A temporary package cannot be created.
+        """
+        directory = self.project("package", "public")
+        package = directory / "scripts/example_cli"
+        package.mkdir()
+        package.with_suffix(".py").rename(package / "commands.py")
+        (package / "__init__.py").write_text(
+            "from .commands import app\n", encoding="utf-8"
+        )
+        with (directory / "pyproject.toml").open("a", encoding="utf-8") as metadata:
+            metadata.write('direct = "example_cli.commands:app"\n')
+        for command in ("public", "direct"):
+            with self.subTest(command=command):
+                result = self.runner.invoke(app, [command, "--help"])
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(self.execute.call_args.args[1][9:], ["--help"])
 
     def test_interactive_menu(self) -> None:
         """Launch interviews immediately and ask for a literal search phrase.
