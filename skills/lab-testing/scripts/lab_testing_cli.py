@@ -17,7 +17,9 @@ try:
     import typer
     from jsonschema import Draft202012Validator, SchemaError, ValidationError
 except ImportError as error:
-    raise SystemExit(f"Cannot load {error.name}. Run uv sync --locked in the skill directory.") from error
+    raise SystemExit(
+        f"Cannot load {error.name}. Run uv sync --locked in the skill directory."
+    ) from error
 
 
 app = typer.Typer(add_completion=False)
@@ -108,8 +110,12 @@ class Resources:
         """
         try:
             data = (self._root / "data/lab_testing.json").read_text(encoding="utf-8")
-            schema = (self._root / "schema/lab_testing.schema.json").read_text(encoding="utf-8")
-            template = (self._root / "templates/LAB_TESTING.md").read_text(encoding="utf-8")
+            schema = (self._root / "schema/lab_testing.schema.json").read_text(
+                encoding="utf-8"
+            )
+            template = (self._root / "templates/LAB_TESTING.md").read_text(
+                encoding="utf-8"
+            )
             return json.loads(data), json.loads(schema), template
         except (OSError, ValueError) as error:
             raise ResourceError(f"Cannot load the NRTL review. {error}") from error
@@ -159,11 +165,21 @@ class Questionnaire:
                 name = raw["name"]
                 when = tuple(raw.get("when", {}).items())
                 choices = raw.get("choices", {})
-                if name in earlier or any(key not in earlier.get(parent, {}) for parent, key in when):
-                    raise ResourceError(f"Duplicate question or invalid condition for {name}.")
+                if name in earlier or any(
+                    key not in earlier.get(parent, {}) for parent, key in when
+                ):
+                    raise ResourceError(
+                        f"Duplicate question or invalid condition for {name}."
+                    )
                 earlier[name] = choices
                 questions.append(
-                    Question(name, raw["message"], raw["follow_up"], tuple(choices.items()), when)
+                    Question(
+                        name,
+                        raw["message"],
+                        raw["follow_up"],
+                        tuple(choices.items()),
+                        when,
+                    )
                 )
             steps.append(Step(step["title"], tuple(questions)))
         return Interview(tuple(steps), self._template, self._data["reason_prompt"])
@@ -345,7 +361,10 @@ class Prompts:
                     title = f"Step {number} of {len(self._steps)} · {step.title}"
                     message = title + "\n" + fill(q.message, width)
                     if q.choices:
-                        options = [questionary.Choice(fill(v, width), value=k) for k, v in q.choices]
+                        options = [
+                            questionary.Choice(fill(v, width), value=k)
+                            for k, v in q.choices
+                        ]
                         prompt = questionary.select(message, choices=options)
                     else:
                         prompt = questionary.text(message, validate=text.is_valid)
@@ -396,7 +415,9 @@ class Renewal:
             end = date.fromisoformat(match.group())
             return FilingWindow(self._before(end, 12), self._before(end, 9))
         except ValueError as error:
-            raise AnswerError("Check the expiration date. Use YYYY-MM-DD or unknown.") from error
+            raise AnswerError(
+                "Check the expiration date. Use YYYY-MM-DD or unknown."
+            ) from error
 
     # Private because calendar adjustment is specific to the two filing boundaries.
     def _before(self, end: date, months: int) -> date:
@@ -457,7 +478,9 @@ class Report:
             window = Renewal(answers["expiration"]).window()
             if window:
                 answers["window"] = "known"
-                values.update(opens=window.opens.isoformat(), closes=window.closes.isoformat())
+                values.update(
+                    opens=window.opens.isoformat(), closes=window.closes.isoformat()
+                )
             else:
                 answers["window"] = "open"
                 unresolved.add("expiration")
@@ -465,7 +488,9 @@ class Report:
 
         answers["gaps"] = "open" if unresolved else "clear"
         values["follow_up"] = "\n".join(
-            f"- {r.question.follow_up}" for r in responses if r.question.name in unresolved
+            f"- {r.question.follow_up}"
+            for r in responses
+            if r.question.name in unresolved
         )
         layout = self._sections(answers)
         try:
@@ -502,7 +527,9 @@ class Report:
 
 @app.command(help="Review NRTL readiness for one site and item under 29 CFR 1910.7.")
 def main(
-    stdin: Annotated[bool, typer.Option("--stdin", help="Read one JSON object of answers.")] = False,
+    stdin: Annotated[
+        bool, typer.Option("--stdin", help="Read one JSON object of answers.")
+    ] = False,
 ) -> None:
     """Collect the NRTL interview and display one Markdown review.
 
@@ -522,7 +549,9 @@ def main(
         elif sys.stdin.isatty():
             answers = Prompts(interview, rules).collect()
         else:
-            raise AnswerError("Run lab-testing in a terminal or pass --stdin with JSON answers.")
+            raise AnswerError(
+                "Run lab-testing in a terminal or pass --stdin with JSON answers."
+            )
         responses = rules.validate(answers)
         report = Report(interview.template).render(responses)
         typer.echo(report.markdown)
