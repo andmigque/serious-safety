@@ -6,11 +6,12 @@ from rapidfuzz import fuzz
 
 app = typer.Typer()
 
+question = "Enter a search query to find relevant post-inspection employer rights guidance from OSHA:"
 
 @app.command()
 def main():
     root = Path(__file__).resolve().parent
-    query = questionary.text("Enter a search query to find relevant post-inspection employer rights guidance from OSHA:").unsafe_ask()
+    query = questionary.text(question).unsafe_ask()
     templates = root.joinpath("templates")
 
     content = "\n\n".join(
