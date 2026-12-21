@@ -1,0 +1,131 @@
+{
+  "steps": [
+    {
+      "title": "Scope of review",
+      "questions": [
+        {
+          "name": "laboratory",
+          "message": "Which laboratory and testing site are you reviewing?"
+        },
+        {
+          "name": "item",
+          "message": "What equipment or material and safety testing are in scope?"
+        },
+        {
+          "name": "provision",
+          "message": "Which Part 1910 provision uses the term nationally recognized testing laboratory for this item? Enter unknown if you have not identified one."
+        },
+        {
+          "name": "stage",
+          "message": "Which recognition procedure are you reviewing?",
+          "choices": {
+            "initial": "Initial recognition",
+            "changes": "Test standard changes",
+            "expansion": "Expansion",
+            "renewal": "Renewal",
+            "termination": "Voluntary termination",
+            "revocation": "OSHA revocation",
+            "unknown": "Undetermined"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Testing capability and controls",
+      "questions": [
+        {
+          "name": "capability",
+          "message": "What evidence covers the facilities, equipment, trained staff, written procedures, calibration and quality control for this item?"
+        },
+        {
+          "name": "controls",
+          "message": "How does the laboratory identify listed or labeled items, inspect production and monitor use of its mark in the field? Identify which controls the item needs."
+        }
+      ]
+    },
+    {
+      "title": "Independence and reporting",
+      "questions": [
+        {
+          "name": "independence",
+          "message": "What supports independence from affected employers, manufacturers and vendors?"
+        },
+        {
+          "name": "reports",
+          "message": "How does the laboratory ensure objective findings and reports?"
+        },
+        {
+          "name": "disputes",
+          "message": "How does the laboratory handle complaints and disputes fairly?"
+        }
+      ]
+    },
+    {
+      "title": "Test standard",
+      "questions": [
+        {
+          "name": "test_standard",
+          "message": "Which document and edition specify the safety requirements for this equipment or class?"
+        },
+        {
+          "name": "basis",
+          "message": "Which basis for the test standard are you evaluating?",
+          "choices": {
+            "criteria": "All three criteria in § 1910.7(c)(1)–(3)",
+            "designation": "An ANSI safety-designated product standard or an ASTM test standard used for product or material evaluation under § 1910.7(c)(4)",
+            "alternative": "An alternative under § 1910.7(d)",
+            "unknown": "Unknown"
+          }
+        },
+        {
+          "name": "criteria_evidence",
+          "message": "What supports adequate safety recognition in the United States, compatibility with current codes and consideration of diverse views in development?",
+          "when": {
+            "basis": "criteria"
+          }
+        },
+        {
+          "name": "designation_evidence",
+          "message": "What evidence establishes the current qualifying designation or use?",
+          "when": {
+            "basis": "designation"
+          }
+        },
+        {
+          "name": "evaluation",
+          "message": "What evidence shows that the Assistant Secretary evaluated the alternative for adequate safety before use?",
+          "when": {
+            "basis": "alternative"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Recognition process",
+      "questions": [
+        {
+          "name": "records",
+          "message": "What application, recognition letter or notice documents the requested or existing scope and its limitations?"
+        },
+        {
+          "name": "revision",
+          "message": "What changed in the standard? Identify the supporting data, notice and certification, or the applicable exception.",
+          "when": {
+            "stage": "changes"
+          }
+        },
+        {
+          "name": "expiration",
+          "message": "What expiration date and renewal terms appear in the recognition letter?",
+          "when": {
+            "stage": "renewal"
+          }
+        },
+        {
+          "name": "milestones",
+          "message": "Which dates, notices, payments or pending actions are documented for the selected procedure?"
+        }
+      ]
+    }
+  ]
+}

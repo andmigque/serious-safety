@@ -1,0 +1,21 @@
+[project]
+name = "lab-testing"
+version = "0.1.0"
+description = "Review Nationally Recognized Testing Laboratory requirements and recognition procedures under 29 CFR § 1910.7."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "jsonschema",
+]
+
+[project.scripts]
+lab-testing = "lab_testing_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+py-modules = ["lab_testing_cli"]
