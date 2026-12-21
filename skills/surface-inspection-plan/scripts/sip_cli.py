@@ -14,7 +14,7 @@ from pathlib import Path
 from string import Template
 from tempfile import NamedTemporaryFile
 from textwrap import fill
-from typing import Annotated
+from typing import Annotated, cast
 
 import questionary
 import typer
@@ -24,6 +24,7 @@ app = typer.Typer(add_completion=False)
 ROOT = Path(__file__).resolve().parents[1]
 DRAFT = Path("drafts/sip.md")
 type Answers = dict[str, str | int | float | list[str] | list[Answers]]
+type Inventory = tuple[str, str, dict[str, list[str]], list[tuple[str, str]]]
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class Question:
     optional: bool = False
     questions: tuple[Question, ...] = ()
     another: str = ""
+    review: str = ""
 
     def applies(self, row: Answers) -> bool:
         """Check all controlling selections in the same record.
@@ -744,35 +746,33 @@ class Renderer:
             KeyError: A required display label is missing.
         """
         lines = []
+        verify = self.criteria.config["messages"]["verify"]
         for q in questions:
             if q.name not in row or q.questions or q.name in {"id", "location", "area_type"}:
                 continue
             values = row[q.name] if q.multiple else [row[q.name]]
-            labels = [
-                self.criteria.config["messages"]["verify"]
-                if value == "unknown"
-                else self.text(q.choices.get(value, value))
-                for value in values
-            ]
+            labels = [verify if v == "unknown" else self.text(q.choices.get(v, v)) for v in values]
             lines.append(f"- **{q.label}** {', '.join(labels)}")
         return "\n".join(lines)
 
-    def inventory(self, areas: list[Answers]) -> tuple[str, str, dict[str, list[str]]]:
+    def inventory(self, areas: list[Answers]) -> Inventory:
         """Associate each procedure with the actual area and equipment it applies to.
 
         Args:
             areas: All validated locations.
         Returns:
-            Scope list, inventory and locations grouped by procedure key.
+            Scope, inventory, procedure locations and notices by plan section.
         Raises:
             ValueError: Invalid statutory table.
             KeyError: Unknown procedure or template.
         """
-        scope, inventory, locations = [], [], {}
-        area_types = next(q.choices for q in self.questions if q.name == "area_type")
+        scope, inventory, locations, reviews = [], [], {}, []
+        choices = {q.name: q.choices for q in self.questions}
+        parts = self.criteria.passages
         for index, area in enumerate(areas, 1):
             place = f"{index}. {self.text(area['location'])}"
-            scope.append(f"{place} — {area_types[area['area_type']]}")
+            systems = set(cast(list[str], area["systems"]))
+            scope.append(f"{place} — {choices['area_type'][str(area['area_type'])]}")
             inventory.extend([f"### {place}", self.summary(self.questions, area)])
             topics = self.criteria.area(area)
             if "pits" in topics and "pits" not in area:
@@ -783,25 +783,32 @@ class Renderer:
             for key in topics:
                 locations.setdefault(key, []).append(place)
             for q in self.questions:
+                if q.review and area.get(q.name) in ("unknown", ["unknown"]):
+                    notice = Template(parts["verify"]).substitute(location=place, details=q.label)
+                    reviews.append((q.review, notice))
                 if not q.questions:
                     continue
                 for item in area.get(q.name, []):
                     asset = self.text(item["id"])
+                    target = f"{place} / {asset}"
                     inventory.extend([f"#### {q.label} — {asset}", self.summary(q.questions, item)])
                     keys, notes = self.criteria.equipment(q.name, item)
+                    protection = item.get("protection", [])
+                    missing = set(protection) - systems - {"none", "unknown"}
+                    if missing or protection == ["unknown"]:
+                        key = "ladder_unknown" if protection == ["unknown"] else "ladder_conflict"
+                        detail = ", ".join(choices["systems"][p] for p in sorted(missing))
+                        notice = Template(parts[key]).substitute(location=target, details=detail)
+                        notes.append(notice)
+                        reviews.append(("protection", notice))
                     applicable = self.criteria.expand(keys)
                     topics.update(applicable)
                     for key in applicable - area_topics:
-                        locations.setdefault(key, []).append(f"{place} / {asset}")
+                        locations.setdefault(key, []).append(target)
                     inventory.extend(notes)
             if {"fall_scope", "systems"} & topics:
-                inventory.extend(
-                    [
-                        "#### " + self.criteria.passages["review_heading"],
-                        self.criteria.passages["protection_review"],
-                    ]
-                )
-        return "\n".join(scope), "\n\n".join(inventory), locations
+                inventory.extend(["#### " + parts["review_heading"], parts["protection_review"]])
+        return "\n".join(scope), "\n\n".join(inventory), locations, reviews
 
     def render(self, answers: Answers) -> Plan:
         """Render the same Markdown for display and storage.
@@ -815,7 +822,7 @@ class Renderer:
             KeyError: Required template data is missing.
         """
         cfg, parts = self.criteria.config, self.criteria.passages
-        scope, inventory, locations = self.inventory(answers["areas"])
+        scope, inventory, locations, reviews = self.inventory(answers["areas"])
         values = {
             k: cfg["messages"]["verify"] if v == "unknown" else self.text(v)
             for k, v in answers.items()
@@ -823,6 +830,9 @@ class Renderer:
         }
         values.update(scope=scope, inventory=inventory, additional=values.get("additional", ""))
         groups = {name: [] for name in [*cfg["sections"].values(), "schedule", "actions", "checklists"]}
+        for category, notice in reviews:
+            groups[category].append(notice)
+            groups["checklists"].append(notice)
         citations = {"1910.21"}
         for key, p in self.criteria.procedures.items():
             if key not in locations:
@@ -837,11 +847,8 @@ class Renderer:
                 groups["checklists"].append(
                     Template(parts["checklist"]).substitute(heading=p.title, locations=places, rows=rows)
                 )
-            citations.update(
-                re.findall(
-                    r"\b1910\.\d+", " ".join([p.instructions, *p.checks, *p.schedule, *p.actions])
-                )
-            )
+            source = " ".join([p.instructions, *p.checks, *p.schedule, *p.actions])
+            citations.update(re.findall(r"\b1910\.\d+", source))
         values["references"] = " · ".join(
             f"§ {s}" for s in sorted(citations, key=lambda s: int(s.split(".")[1]))
         )
