@@ -145,6 +145,8 @@ Pay estimates before the audit and any balance by OSHA's due date. Late payment 
 
 <!-- gaps=open -->
 $follow_up
+<!-- terms=open -->
+- Verify the unresolved renewal terms or exceptions in the recognition letter.
 
 <!-- gaps=clear -->
 No response was marked missing. Verify the evidence against the criteria before drawing conclusions.

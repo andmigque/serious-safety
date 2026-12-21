@@ -42,6 +42,8 @@ Use the active fields from [lab_testing.json](../data/lab_testing.json) in [LAB_
 
 Use the [regulatory text index](../SKILL.md#2-regulatory-text) for direct reference questions. In the report, a Markdown comment starts a conditional block. Each block continues until the next marker. A vertical bar separates allowed values. The `common` marker resumes unconditional text. Resolve markers before substituting answers. Preserve the ordinary window and qualifying language even when dates cannot be calculated.
 
+Use `window=known` only for a confirmed expiration. If the date is confirmed but a separate renewal condition needs verification, retain the calculated window and use `terms=open` in section 5. Preserve the original text for all reported payments. An estimated charge may already be paid.
+
 ## 4. Extraction checks
 
 - Verify the fee formula on page 2. The PDF contains no current fee amounts.

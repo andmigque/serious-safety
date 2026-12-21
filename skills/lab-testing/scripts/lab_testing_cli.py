@@ -307,6 +307,34 @@ class Evidence:
         r"established|assessed|received|identified|confirmed))\b|^none\b",
         re.IGNORECASE,
     )
+    clauses = re.compile(r"[;\n]|(?<=[.!?])\s+")
+    uncertain = re.compile(
+        r"\b(?:maybe|possible|possibly|uncertain|unclear|not sure|proposed|expected|"
+        r"approximate(?:ly)?|unresolved|outstanding|needs? (?:verification|confirmation)|"
+        r"(?:not|never|[a-z]+n['’]t) (?:yet )?(?:been )?(?:fully )?"
+        r"(?:approved|certain|confirmed|final|paid|received|settled|verified)|"
+        r"subject to (?:approval|confirmation))\b",
+        re.IGNORECASE,
+    )
+    unpaid = re.compile(
+        r"\b(?:unpaid|overdue|past due|awaiting payment|no payment|"
+        r"(?:balance|fees?|payment) (?:(?:is|are|remains?) )?(?:still )?due|"
+        r"part(?:ly|ially) paid|paid in part|"
+        r"(?:to|will|may|might|must) be paid)\b",
+        re.IGNORECASE,
+    )
+    estimated_charge = re.compile(
+        r"\bestimated\s+(?=(?:(?:assessment|application|audit|staff|travel|and)\s+)*"
+        r"(?:fees?|costs?|charges?)\b)",
+        re.IGNORECASE,
+    )
+    clear_balance = re.compile(
+        r"\b(?:no|without) (?:(?:pending|outstanding|unpaid) "
+        r"(?:fees?|payments?|charges?|balances?|notices?|actions?)|"
+        r"(?:fees?|payments?|charges?|balances?) (?:(?:is|are|remains?) )?"
+        r"(?:due|required|outstanding))\b",
+        re.IGNORECASE,
+    )
 
     @classmethod
     def needs_reason(cls, value: str) -> bool:
@@ -338,6 +366,33 @@ class Evidence:
         if cls.inapplicable.match(value):
             return "open" if cls.needs_reason(detail) else "inapplicable"
         return "reported"
+
+    @classmethod
+    def milestones(cls, value: str) -> Literal["reported", "inapplicable", "open"]:
+        """Distinguish a paid estimate from an unresolved payment or notice.
+
+        Args:
+            value: Original dates, notices and payments supplied for the procedure.
+        Returns:
+            Status for the follow-up list. The report keeps the original wording.
+        Raises:
+            No expected exceptions.
+        """
+        clauses = []
+        for clause in cls.clauses.split(value):
+            clause = cls.clear_balance.sub("recorded", " ".join(clause.split()))
+            if (
+                cls.unpaid.search(clause)
+                or cls.uncertain.search(clause)
+                or "?" in clause
+            ):
+                return "open"
+            if re.search(
+                r"\b(?:paid|settled|payment received)\b", clause, re.IGNORECASE
+            ):
+                clause = cls.estimated_charge.sub("", clause)
+            clauses.append(clause)
+        return cls.status(" ".join(clauses))
 
 
 class Prompts:
@@ -428,6 +483,22 @@ class Prompts:
 class Renewal:
     """Calculate the ordinary filing period using calendar months."""
 
+    condition = r"(?:renewal )?(?:terms|conditions|exceptions?)"
+    unresolved = r"(?:pending|outstanding|unresolved)"
+    resolved_terms = re.compile(
+        rf"\b(?:no|without) (?:{unresolved} {condition}|"
+        rf"{condition} (?:(?:are|remain) )?{unresolved})\b",
+        re.IGNORECASE,
+    )
+    terms = re.compile(rf"\b{condition}\b", re.IGNORECASE)
+    alternative_date = re.compile(
+        r"(?:\bor\b|\bversus\b|\bvs\.?|/)\s*\d{4}-\d{2}-\d{2}\b", re.IGNORECASE
+    )
+    date_reference = re.compile(
+        r"\b(?:date|expiration|expires|expiry|letter|\d{4}-\d{2}-\d{2})\b",
+        re.IGNORECASE,
+    )
+
     def __init__(self, expiration: str) -> None:
         """Keep only the reported expiration field as the source of dates.
 
@@ -438,10 +509,26 @@ class Renewal:
         Raises:
             No expected exceptions.
         """
-        self._expiration = expiration
+        # Keep qualifications on the date unless a separate clause names the terms.
+        dates, terms = [], []
+        for clause in Evidence.clauses.split(expiration):
+            detail = self.resolved_terms.sub("resolved", " ".join(clause.split()))
+            if (
+                dates
+                and self.terms.search(detail)
+                and not self.date_reference.search(detail)
+            ):
+                terms.append(detail)
+            else:
+                dates.append(detail)
+        self._expiration = " ".join(dates)
+        self.terms_open = any(
+            Evidence.status(term) == "open" or Evidence.uncertain.search(term)
+            for term in terms
+        )
 
     def window(self) -> FilingWindow | tuple[()]:
-        """Return the ordinary filing dates or leave unstructured terms unresolved.
+        """Return the ordinary filing dates only for a reported expiration.
 
         Args:
             No arguments.
@@ -452,7 +539,13 @@ class Renewal:
             AnswerError: A supplied ISO date is invalid or outside the supported range.
         """
         match = re.match(r"\d{4}-\d{2}-\d{2}\b", self._expiration)
-        if not match or Evidence.status(self._expiration) != "reported":
+        if (
+            not match
+            or self.alternative_date.search(self._expiration)
+            or Evidence.status(self._expiration) != "reported"
+            or "?" in self._expiration
+            or Evidence.uncertain.search(self._expiration)
+        ):
             return ()
         try:
             end = date.fromisoformat(match.group())
@@ -506,7 +599,12 @@ class Report:
             ResourceError: A report section references an unavailable field.
         """
         answers = {r.question.name: r.value for r in responses}
-        statuses = {name: Evidence.status(value) for name, value in answers.items()}
+        statuses = {
+            name: Evidence.milestones(value)
+            if name == "milestones"
+            else Evidence.status(value)
+            for name, value in answers.items()
+        }
         unresolved = {name for name, status in statuses.items() if status == "open"}
         values = {
             r.question.name: (
@@ -518,8 +616,12 @@ class Report:
         }
         answers["provision_status"] = statuses["provision"]
         if "expiration" in answers:
-            window = Renewal(answers["expiration"]).window()
+            renewal = Renewal(answers["expiration"])
+            window = renewal.window()
             if window:
+                unresolved.discard("expiration")
+                if renewal.terms_open:
+                    answers["terms"] = "open"
                 answers["window"] = "known"
                 values.update(
                     opens=window.opens.isoformat(), closes=window.closes.isoformat()
@@ -529,7 +631,10 @@ class Report:
                 unresolved.add("expiration")
                 values["expiration"] = f"Needs verification — {answers['expiration']}"
 
-        answers["gaps"] = "open" if unresolved else "clear"
+        if unresolved:
+            answers["gaps"] = "open"
+        elif "terms" not in answers:
+            answers["gaps"] = "clear"
         values["follow_up"] = "\n".join(
             f"- {r.question.follow_up}"
             for r in responses

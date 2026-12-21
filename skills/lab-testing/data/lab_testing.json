@@ -133,7 +133,7 @@
         },
         {
           "name": "expiration",
-          "message": "What expiration date and renewal terms does the recognition letter confirm? Start with YYYY-MM-DD. If the date is tentative, mark it unconfirmed or enter unknown.",
+          "message": "What expiration date does the recognition letter confirm? Start with YYYY-MM-DD. If the date is tentative, mark it unconfirmed or enter unknown. Describe renewal terms in a separate sentence.",
           "when": {
             "stage": "renewal"
           },
@@ -141,8 +141,8 @@
         },
         {
           "name": "milestones",
-          "message": "Which dates, notices, payments or pending actions are documented for this procedure? Include any exceptions and identify missing dates.",
-          "follow_up": "Confirm outstanding notices, dates and payments against the applicable records."
+          "message": "Which dates, notices, payments or pending actions are documented? Identify missing dates and exceptions. State whether each estimated fee has been paid, remains outstanding or needs verification.",
+          "follow_up": "Confirm outstanding notices, dates and payments against the applicable records. Which charges were paid and which remain due?"
         }
       ]
     }
