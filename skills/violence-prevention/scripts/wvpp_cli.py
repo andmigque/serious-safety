@@ -94,9 +94,7 @@ class PlanResources:
         question = data["question"]
         if question["view"].strip().casefold() == question["write"].strip().casefold():
             raise PlanError("The two plan choices must have distinct labels.")
-        return PlanSettings(
-            tuple(data["templates"]), Path(data["output"]), **question
-        )
+        return PlanSettings(tuple(data["templates"]), Path(data["output"]), **question)
 
     def sections(self, settings: PlanSettings) -> tuple[Section, ...]:
         """Read the named templates in their configured order.
