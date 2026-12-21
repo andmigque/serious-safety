@@ -49,6 +49,8 @@ This displays the filled draft without prompting or saving. Each value applies t
 
 ## 4. Dependencies and exit status
 
+Use each key once per JSON object in `--stdin`. A repeated key, even with the same value, stops the command with status 1 before it produces a document. The error names the key on standard error.
+
 The [implementation](AGENTS.md) uses these packages under [SPEC §3.4.1](../../SPEC.md#34-development).
 
 | Package | Purpose | Exit status if missing when running the Python module directly |

@@ -276,6 +276,24 @@ class AnswerReader:
         """
         self._stream = stream
 
+    @staticmethod
+    def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        """Check every JSON object before a repeated name can replace an answer.
+
+        Args:
+            pairs: Decoded names and values in input order.
+        Returns:
+            The fields of one object with each name used once.
+        Raises:
+            AnswerError: A field name occurs more than once in this object.
+        """
+        fields: dict[str, object] = {}
+        for key, value in pairs:
+            if key in fields:
+                raise AnswerError(f"Repeated JSON key {key!a}. Supply a single value.")
+            fields[key] = value
+        return fields
+
     def read(self) -> Answers:
         """Read one UTF-8 JSON object or an already decoded text stream.
 
@@ -288,7 +306,10 @@ class AnswerReader:
         """
         try:
             raw = getattr(self._stream, "buffer", self._stream).read()
-            data = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+            data = json.loads(
+                raw.decode("utf-8") if isinstance(raw, bytes) else raw,
+                object_pairs_hook=AnswerReader.unique_fields,
+            )
         except (ValueError, OSError) as error:
             raise AnswerError(f"Cannot read JSON answers. {error}") from error
         if not isinstance(data, dict):

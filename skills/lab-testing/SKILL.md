@@ -84,6 +84,8 @@ In `milestones`, record the payment status with each fee. A paid estimate can co
 
 ## 4. Dependencies and exit status
 
+Use each key once per JSON object in `--stdin`. A repeated key, even with the same value, stops the command with status 1 before it produces a document. The error names the key on standard error.
+
 | Package | Purpose | Exit status when missing |
 |---|---|---:|
 | Typer | Parse the command and `--stdin` | 1 |

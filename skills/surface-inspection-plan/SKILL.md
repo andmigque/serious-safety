@@ -100,6 +100,8 @@ A minimal office interview illustrates the structure. Replace all sample details
 
 ## 4. Dependencies and exit status
 
+Use each key once per JSON object in `--stdin`. A repeated key, even with the same value, stops the command with status 1 before it produces a document. The error names the key on standard error.
+
 The launcher uses the locked environment. The runtime packages follow [SPEC §3.4.1](../../SPEC.md#34-development).
 
 | Package | Purpose | Exit status on missing import |

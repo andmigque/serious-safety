@@ -72,6 +72,8 @@ Use this fictional interview to test `eap --stdin`. Replace the example details 
 
 ## 4. Dependencies and exit status
 
+Use each key once per JSON object in `--stdin`. A repeated key, even with the same value, stops the command with status 1 before it produces a document. The error names the key on standard error.
+
 The following packages implement [SPEC §3.4.1](../../SPEC.md#34-development). The launcher installs them in an isolated environment.
 
 | Package | Use | Exit status if missing when running Python directly |

@@ -171,6 +171,28 @@ class Resources:
         )
 
 
+class AnswerReader:
+    """Validate the submitted site fields during JSON decoding."""
+
+    @staticmethod
+    def unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        """Check every JSON object before a repeated name can replace an answer.
+
+        Args:
+            pairs: Decoded names and values in input order.
+        Returns:
+            The fields of one object with each name used once.
+        Raises:
+            PlanError: A field name occurs more than once in this object.
+        """
+        fields: dict[str, object] = {}
+        for key, value in pairs:
+            if key in fields:
+                raise PlanError(f"Repeated JSON key {key!a}. Supply a single value.")
+            fields[key] = value
+        return fields
+
+
 class PlanMenu:
     """Offer the plan once without gathering workplace details."""
 
@@ -256,7 +278,10 @@ def main(
         values = {}
         if stdin:
             raw = getattr(sys.stdin, "buffer", sys.stdin).read()
-            values = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+            values = json.loads(
+                raw.decode("utf-8") if isinstance(raw, bytes) else raw,
+                object_pairs_hook=AnswerReader.unique_fields,
+            )
         plan = template.render(values)
         action = "view" if stdin else PlanMenu().choose(config)
         if action == "write":

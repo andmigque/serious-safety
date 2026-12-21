@@ -1,4 +1,4 @@
-"""Check UTF-8 submissions at the standard input of each standalone command."""
+"""Check JSON submissions at the standard input of each standalone command."""
 
 import json
 import os
@@ -67,7 +67,12 @@ class JsonInputTest(unittest.TestCase):
         return answers | {case.field: case.value}
 
     def submit(
-        self, case: Submission, payload: bytes, encoding: str, status: int
+        self,
+        case: Submission,
+        payload: bytes,
+        encoding: str,
+        status: int,
+        diagnostic: bytes = b"",
     ) -> bytes:
         """Run a command from an empty directory with explicit standard streams.
 
@@ -76,6 +81,7 @@ class JsonInputTest(unittest.TestCase):
             payload: Exact bytes supplied to standard input.
             encoding: Simulated console encoding.
             status: Expected process exit code.
+            diagnostic: Required error text on a rejected submission.
         Returns:
             The saved draft or standard output after checking diagnostics.
         Raises:
@@ -99,7 +105,7 @@ class JsonInputTest(unittest.TestCase):
             )
             self.assertEqual(result.returncode, status, result.stderr)
             if status:
-                self.assertIn(b"utf-8", result.stderr.lower())
+                self.assertIn(diagnostic, result.stderr.lower())
                 self.assertNotIn(b"Traceback", result.stderr)
                 self.assertEqual(result.stdout, b"")
             else:
@@ -150,4 +156,56 @@ class JsonInputTest(unittest.TestCase):
             literal = json.dumps(sample, ensure_ascii=False).encode("utf-8")
             invalid = literal.replace(case.value.encode("utf-8"), b"Site \xff")
             with self.subTest(command=case.command):
-                self.submit(case, invalid, "cp1252", 1)
+                self.submit(case, invalid, "cp1252", 1, b"utf-8")
+
+    def test_repeated_fields(self) -> None:
+        """Reject identical and conflicting answers before using the last value.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the diagnostics and empty destinations.
+        Raises:
+            AssertionError: A command discards an earlier answer or produces output.
+        """
+        for case in self.cases:
+            sample = self.sample(self.projects[case.command], case)
+            for first in (case.value, "First answer"):
+                prefix = json.dumps({case.field: first})[:-1]
+                payload = prefix + ", " + json.dumps(sample)[1:]
+                with self.subTest(command=case.command, first=first):
+                    self.submit(
+                        case,
+                        payload.encode(),
+                        "utf-8",
+                        1,
+                        f"repeated json key '{case.field}'. supply a single value".encode(),
+                    )
+
+    def test_nested_fields(self) -> None:
+        """Check decoded names inside lists of locations and equipment.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking a repeated key in two nested objects.
+        Raises:
+            AssertionError: Validation or publication runs before duplicate detection.
+        """
+        case = next(item for item in self.cases if item.command == "sip")
+        sample = self.sample(self.projects[case.command], case)
+        for key, area in (
+            ("location", r'{"locati\u006fn":"East", "location":"West"}'),
+            ("height", '{"equipment":[{"height":"8", "height":"8"}]}'),
+        ):
+            with self.subTest(key=key):
+                payload = json.dumps(sample | {"areas": ["replace"]}).replace(
+                    '"replace"', area
+                )
+                self.submit(
+                    case,
+                    payload.encode(),
+                    "utf-8",
+                    1,
+                    f"repeated json key '{key}'. supply a single value".encode(),
+                )
