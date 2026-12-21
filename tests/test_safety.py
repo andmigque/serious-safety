@@ -326,6 +326,28 @@ class SkillExecutionTest(unittest.TestCase):
             timeout=90,
         )
 
+    def test_rule_search(self) -> None:
+        """Check that phrases, help and invalid citations reach the real OSHRC CLI.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after verifying the match and child exit status.
+        Raises:
+            AssertionError: Output or the status differs from the skill's contract.
+        """
+        self.copy_project("rules-of-procedure")
+        help_result = self.invoke("oshrc", "--help")
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        self.assertIn("2200.7(g)(4)", help_result.stdout)
+        search = self.invoke("oshrc", "computing time")
+        self.assertEqual(search.returncode, 0, search.stderr)
+        self.assertEqual(search.stdout.splitlines()[1], "§ 2200.4 Computing time.")
+        error = self.invoke("oshrc", "2200.999")
+        self.assertEqual(error.returncode, 2)
+        self.assertIn("2200.999", error.stderr)
+        self.assertEqual(error.stdout, "")
+
     def run_search(
         self, launcher: Path, *arguments: str
     ) -> subprocess.CompletedProcess[str]:
@@ -405,28 +427,6 @@ class SkillExecutionTest(unittest.TestCase):
                 self.assertIn("Usage:", help_result.stdout)
                 self.assertEqual(self.run_search(second / script, " ").returncode, 2)
                 self.assertFalse((self.caller / "bin" / command).exists())
-
-    def test_rule_search(self) -> None:
-        """Check that phrases, help and invalid citations reach the real OSHRC CLI.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after verifying the match and child exit status.
-        Raises:
-            AssertionError: Output or the status differs from the skill's contract.
-        """
-        self.copy_project("rules-of-procedure")
-        help_result = self.invoke("oshrc", "--help")
-        self.assertEqual(help_result.returncode, 0, help_result.stderr)
-        self.assertIn("2200.7(g)(4)", help_result.stdout)
-        search = self.invoke("oshrc", "computing time")
-        self.assertEqual(search.returncode, 0, search.stderr)
-        self.assertEqual(search.stdout.splitlines()[1], "§ 2200.4 Computing time.")
-        error = self.invoke("oshrc", "2200.999")
-        self.assertEqual(error.returncode, 2)
-        self.assertIn("2200.999", error.stderr)
-        self.assertEqual(error.stdout, "")
 
     def test_write_draft(self) -> None:
         """Write the documented SIP example under the caller and preserve an existing draft.
