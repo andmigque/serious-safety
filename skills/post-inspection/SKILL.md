@@ -5,9 +5,47 @@ description: Search OSHA 3000-07R 2026 for employer rights and responsibilities 
 
 # Post-Inspection Employer Rights
 
-## Install
+## Linux quick start
 
-Check that `uv --version` prints a version. If the command is missing, [install uv using Astral’s standalone installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer) for your platform. Reopen the terminal and verify `uv --version` before continuing.
+Run this from the directory containing this file as your regular user.
+
+```bash
+./rights.sh "posting requirements"
+```
+
+The script installs missing tools and runs your search. It uses sudo only for system packages and may prompt for confirmation. If needed, it updates your shell’s PATH for future sessions. Run `./rights.sh` without arguments to set up the command and display help.
+
+## Manual installation
+
+If `uv --version` works, skip to [Install rights](#install-rights). If only `pipx --version` works, skip to [Install uv with pipx](#install-uv-with-pipx). Otherwise, install `pipx` using your distribution’s package manager.
+
+### Debian 12 and 13
+
+```bash
+sudo apt update
+sudo apt install pipx
+```
+
+### Other Linux distributions
+
+| Distribution | Install pipx |
+|---|---|
+| Ubuntu 24.04 or later | `sudo apt update && sudo apt install pipx` |
+| Fedora | `sudo dnf install pipx` |
+| Arch Linux | `sudo pacman -S python-pipx` |
+
+### Install uv with pipx
+
+Run these commands as your regular user.
+
+```bash
+pipx install uv
+pipx ensurepath
+```
+
+Reopen your terminal and confirm that `uv --version` prints a version.
+
+### Install rights
 
 From the directory containing this file, install `rights` once with Python 3.13 or later.
 
