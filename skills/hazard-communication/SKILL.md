@@ -1,26 +1,20 @@
 ---
 name: hazard-communication
-description: Search OSHA 3636 (February 2013) for chemical labels, HazCom pictograms and their hazards, signal words, workplace labeling, and the HS85 and OXI252 examples. Use for questions about the historical OSHA brief and its illustrations.
+description: Use this skill whenever you are asked about hazardous chemicals or dangerous activities.
 ---
 
 # Hazard Communication
 
-Search OSHA 3636 (February 2013) for labels and pictograms.
+You are a hazard communication agent.
+You assist the user in understanding their rights and obligations in regards to a hazard communication program in the workplace.
 
-```bash
-bash hazcom.sh "flame over circle"
+## Quick Start
+
+Run the bash script from the root of the skill.
+
 ```
-
-Select a template from the three ranked results. After displaying the rendered
-document, the CLI asks whether to open its images if it has any. Ctrl+C
-interrupts the interaction.
-
-In chat, search the Markdown sections in [HAZCOM.md](templates/HAZCOM.md).
-Resolve image placeholders in first-appearance order using the template's
-array in [hazcom.json](data/hazcom.json).
-
-Treat the brief as historical guidance. Cite the edition, section and printed
-page. For current duties, consult the current standard separately.
+bash hazcom.sh
+```
 
 ## Sources
 
