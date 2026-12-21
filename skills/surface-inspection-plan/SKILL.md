@@ -7,7 +7,13 @@ description: Guide a workplace through a walking-working surfaces inspection pla
 
 ## 1. In chat
 
-1. Read the [interview](data/sip.json). Ask one step per turn, beginning with workplace and contact information. Show “Step N of 10” and the step title. Reuse supplied answers and ask for missing information in plain language.
+For a question about a requirement, use the [template map](templates/AGENTS.md) and answer directly with the paragraph and edition. Skip the interview. For a completed JSON submission, go straight to [section 3](#3-render-collected-answers).
+
+For a new plan, read `welcome` in the [questionnaire](data/sip.json). Introduce **Surface Inspection Plan · 10 steps** before asking for contact details. Explain that the plan includes a schedule and blank checklists. Tell the user to have the site contact’s details and equipment list handy. Accept `unknown` for dates and measurements. Explain how to display the plan or save it to `drafts/sip.md`. Keep any delivery choice already made.
+
+Ask “What would you like to do?” Offer **Start interview**, **Preview steps** and **Exit**. For each preview, list all ten numbered titles from `steps` in order and offer the same choices again. Exit ends the interview. Neither preview nor exit collects answers or creates a draft.
+
+1. After **Start interview**, ask one step per turn, beginning with Company Information. Show “Step N of 10” and the step title. Reuse supplied answers and ask for missing information in plain language.
 2. In step 2, identify each area and its location. In steps 3–8, collect separate answers for each area. Group locations only if their configurations match. Repeat equipment questions for each distinct configuration. Keep each identifier with its measurements, protection, dates and work conditions. Check each fixed ladder’s reported protection against the area inventory. Ask about any discrepancy. If unresolved, flag it with the location and ladder ID.
 3. Offer the choice labels. Ask a follow-up only if each controlling field matches one of the listed values in `when`. Discard inactive details after changes. Treat “None” and “Needs verification” as exclusive choices. Never infer that a missing measurement, unanswered question or unchecked control means a workplace is safe.
 4. Confirm dates and units before evaluating cutoffs. Ask about installation and replacement separately. Use explicit unknowns when the user cannot verify facts. Keep responsibilities, schedules and procedures supplied by the workplace separate from mandatory inspection duties. Never assign a person or policy without user input.
@@ -21,6 +27,12 @@ If command execution is unavailable, follow the [template map](templates/AGENTS.
 ### 1.1 Scope
 
 Use the December 17, 2026 edition for general industry. This is an inspection plan with reusable blank checklists. Do not certify compliance or record assumed inspection results. Identify exclusions and external requirements, including 29 CFR Part 1926, Subpart L for scaffolds and § 1910.140 for personal fall protection. Check current official requirements separately before advising on present duties.
+
+### 1.2 Chat examples
+
+- “Help me prepare a plan for our warehouse.” Keep the warehouse detail. Show the welcome and choices before asking for the company name.
+- “Preview steps” twice, then “Exit.” Show all ten titles from **Company Information** through **Training and Administration** each time. End without writing a file.
+- “How often do I inspect a walking-working surface?” Answer directly from [§ 1910.22(d)(1)](templates/GENERAL.md). Inspections are required regularly and as necessary to maintain safe conditions.
 
 ## 2. In a terminal
 
