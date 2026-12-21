@@ -281,6 +281,51 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
                         f"§ 1910.28(b)(9)(i)({letter})" in plan, letter in expected
                     )
 
+    def test_fixed_ladder_platforms(self) -> None:
+        """Check platform dimensions independently of the enclosure and spacing.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the display and saved draft in each case.
+        Raises:
+            AssertionError: The dimension check is missing, repeated or misapplied.
+            OSError: A draft cannot be read.
+        """
+        for enclosed in (False, True):
+            for status in ("yes", "no", "unknown", "omitted"):
+                with (
+                    self.subTest(enclosed=enclosed, platform=status),
+                    TemporaryDirectory() as directory,
+                    chdir(directory),
+                ):
+                    systems = (
+                        ["ladder_safety", "cages"] if enclosed else ["ladder_safety"]
+                    )
+                    ladder = self.fixed | {"height": 175, "protection": systems}
+                    if status != "omitted":
+                        ladder["platform"] = status
+                    area = self.area | {
+                        "access": ["fixed"],
+                        "fixed_ladders": [ladder],
+                        "systems": systems,
+                    }
+                    plan = self.render(area)
+                    saved = self.invoke(self.answers | {"areas": [area]}, "--write")
+                    self.assertEqual(saved.exit_code, 0, saved.output)
+                    self.assertEqual(self.draft.read_bytes(), plan.encode())
+                    checks = plan.partition("## 13. Inspection checklists")[2]
+                    self.assertEqual(
+                        checks.count("§ 1910.29(g)(4)"), int(status != "no")
+                    )
+                    self.assertEqual("24 by 30 inches" in checks, status != "no")
+                    self.assertEqual("§ 1910.29(g)(1)" in checks, enclosed)
+                    self.assertIn("150 feet", checks)
+                    self.assertEqual(
+                        "Check this ladder for rest" in plan,
+                        status in ("unknown", "omitted"),
+                    )
+
     def test_stairways(self) -> None:
         """Select legacy dimensions and handrail criteria independently.
 
@@ -337,6 +382,80 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
                     )
                 self.assertEqual("§ 1910.28(b)(6)(i)" in plan, height < 4)
                 self.assertEqual("§ 1910.28(b)(6)(ii)" in plan, height >= 4)
+
+    def test_pit_protection(self) -> None:
+        """Select the applicable checks for each known and unresolved pit.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking each threshold and exception condition.
+        Raises:
+            AssertionError: A protection row is missing, duplicated or inapplicable.
+            OSError: The saved draft cannot be read.
+        """
+        pit = {
+            "id": "Bay 2",
+            "depth": 9.99,
+            "geometry": "hole",
+            "restricted": "yes",
+            "boundary": "yes",
+            "signs": "yes",
+        }
+        area = self.area | {"hazards": ["pits"], "activities": "Inspect the pit."}
+        citations = {
+            "exception": "1910.28(b)(8)(i)",
+            "hole": "1910.28(b)(3)(i)",
+            "trip": "1910.28(b)(3)(ii)",
+            "edge": "1910.28(b)(1)(i)",
+        }
+        for change, expected, verify in (
+            ({}, {"exception"}, False),
+            ({"depth": 10}, {"hole"}, False),
+            ({"depth": 12, "geometry": "edge"}, {"edge"}, False),
+            ({"depth": 12, "geometry": "both"}, {"hole", "edge"}, False),
+            ({"restricted": "no"}, {"hole"}, False),
+            ({"boundary": "no", "depth": 3.99}, {"trip"}, False),
+            ({"signs": "no", "depth": 4}, {"hole"}, False),
+            ({"boundary": "unknown"}, {"hole"}, True),
+            ({"geometry": "unknown"}, {"hole", "edge"}, True),
+            ({"depth": "unknown"}, {"hole", "trip"}, True),
+        ):
+            with (
+                self.subTest(change=change),
+                TemporaryDirectory() as directory,
+                chdir(directory),
+            ):
+                location = area | {"pits": [pit | change]}
+                plan = self.render(location)
+                result = self.invoke(self.answers | {"areas": [location]}, "--write")
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(self.draft.read_bytes(), plan.encode())
+                self.assertEqual("Confirm pit depth" in plan, verify)
+                checks = plan.partition("## 13. Inspection checklists")[2]
+                self.assertIn("1. North office / Bay 2", checks)
+                for name, cite in citations.items():
+                    self.assertEqual(checks.count(cite), int(name in expected), name)
+
+        legacy = self.render(area | {"activities": "Work at a 12-foot-deep pit."})
+        self.assertIn("Confirm pit depth", legacy)
+        self.assertNotIn(citations["exception"], legacy)
+        self.assertIn(citations["hole"], legacy)
+        self.assertIn(citations["edge"], legacy)
+        incomplete = {"id": "North", "geometry": "hole", "depth": 8}
+        self.assertIn("Confirm pit depth", self.render(area | {"pits": [incomplete]}))
+        whole = self.render(area | {"pits": [pit | {"depth": 12}]})
+        self.assertEqual(whole, self.render(area | {"pits": [pit | {"depth": 12.0}]}))
+        self.assertIn("9.99", self.render(area | {"pits": [pit]}))
+        combined = self.render(
+            area
+            | {
+                "hazards": ["pits", "holes", "edges"],
+                "pits": [pit | {"depth": 12, "geometry": "both"}],
+            }
+        )
+        for name in ("hole", "edge"):
+            self.assertEqual(combined.count(citations[name]), 1)
 
     def test_unknown_dimensions(self) -> None:
         """Accept explicit uncertainty and call for verification.
@@ -610,6 +729,16 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
             ],
             scaffold_details="Tower",
             activities="Inspect edges",
+            pits=[
+                {
+                    "id": "P2",
+                    "depth": 8,
+                    "geometry": "hole",
+                    "restricted": "yes",
+                    "boundary": "yes",
+                    "signs": "yes",
+                }
+            ],
             machines=[{"id": str(n), "height": n, "guarded": "no"} for n in (2, 5)],
             roof_work=[
                 {"id": str(n), "distance": n, "temporary": "no"} for n in (5, 8, 16)

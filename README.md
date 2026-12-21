@@ -145,7 +145,7 @@ Start the ten-step interview from the repository root.
 
 Enter each area and its equipment configurations. The plan includes applicable inspection procedures, required intervals and blank checklists based on 29 CFR Part 1910, Subpart D. After display, select a figure with Enter or choose **Done**. Use `--write` to create `drafts/sip.md` in the current working directory. An existing draft is preserved.
 
-**Check the plan against site conditions.** A checklist can omit the [fixed ladder platform dimensions](skills/surface-inspection-plan/templates/PROTECTION_SYSTEMS.md#fixed-ladder-cages-wells-and-platforms) when there is no cage or well. For [repair, service and assembly pits](skills/surface-inspection-plan/templates/FALL_PROTECTION.md#repair-service-and-assembly-pits), verify the depth and applicable fall protection separately. The exception in § 1910.28(b)(8) applies only to pits under 10 feet deep that meet all its conditions.
+**Check the plan against site conditions.** Record each [fixed ladder platform](skills/surface-inspection-plan/templates/PROTECTION_SYSTEMS.md#fixed-ladder-platforms) whether or not the ladder has a cage or well. For [repair, service and assembly pits](skills/surface-inspection-plan/templates/FALL_PROTECTION.md#repair-service-and-assembly-pits), verify the depth and applicable fall protection separately. The exception in § 1910.28(b)(8) applies only to pits under 10 feet deep that meet all its conditions.
 
 ## How the search skills work
 

@@ -570,6 +570,40 @@ class Criteria:
                 notes.append(self.railing(item))
         return topics, notes
 
+    def pit(self, item: Answers) -> tuple[set[str], list[str]]:
+        """Select the exception or the protection checks for one pit.
+
+        Args:
+            item: Structured pit answers, or an empty record for a legacy area.
+        Returns:
+            Checklist topics and the basis for the decision.
+        Raises:
+            No expected exceptions for validated answers.
+        """
+        limits = self.config["thresholds"]
+        depth = item.get("depth", "unknown")
+        geometry = item.get("geometry", "unknown")
+        conditions = [item.get(key, "unknown") for key in ("restricted", "boundary", "signs")]
+        if (
+            "unknown" not in (depth, geometry)
+            and depth < limits["pit_ft"]
+            and all(v == "yes" for v in conditions)
+        ):
+            return {"pit_exception"}, [self.passages["pit_eligible"]]
+        excluded = "no" in conditions or (depth != "unknown" and depth >= limits["pit_ft"])
+        notes = [self.passages["pit_required"]] if excluded else []
+        if not excluded or "unknown" in (depth, geometry):
+            notes.append(self.passages["pit_review"])
+        topics = set()
+        if depth == "unknown" or depth >= limits["fall_ft"]:
+            if geometry != "hole":
+                topics.add("edge_fall")
+            if geometry != "edge":
+                topics.add("hole_fall")
+        if geometry != "edge" and (depth == "unknown" or depth < limits["fall_ft"]):
+            topics.add("hole_trip")
+        return topics, notes
+
     def equipment(self, group: str, item: Answers) -> tuple[set[str], list[str]]:
         """Evaluate one asset or work activity against the supplied edition.
 
@@ -584,10 +618,17 @@ class Criteria:
         limits = self.config["thresholds"]
         if group == "stairs":
             return self.stairway(item)
+        if group == "pits":
+            return self.pit(item)
         topics = set()
         notes = []
         if group == "fixed_ladders":
             topics.update(set(item["protection"]) - {"none", "unknown"})
+            platform = item.get("platform", "unknown")
+            if platform != "no":
+                topics.add("fixed_platform")
+            if platform == "unknown":
+                notes.append(self.passages["platform_review"])
             if item["advertising"] == "yes":
                 topics.add("advertising")
             if item["height"] == "unknown" or item["height"] > limits["fixed_ft"]:
@@ -684,6 +725,8 @@ class Renderer:
         Raises:
             No expected exceptions.
         """
+        if isinstance(value, float) and value.is_integer():
+            return str(int(value))
         line = " ".join(str(value).strip().splitlines())
         line = re.sub(r"[\x00-\x1f\x7f]", " ", line)
         return re.sub(r"([\\*_\x60\[\]<>|])", r"\\\1", line)
@@ -731,6 +774,10 @@ class Renderer:
             scope.append(f"{place} — {area_types[area['area_type']]}")
             inventory.extend([f"### {place}", self.summary(self.questions, area)])
             topics = self.criteria.area(area)
+            if "pits" in topics and "pits" not in area:
+                checks, notes = self.criteria.pit({})
+                topics.update(self.criteria.expand(checks))
+                inventory.extend(notes)
             area_topics = topics.copy()
             for key in topics:
                 locations.setdefault(key, []).append(place)
