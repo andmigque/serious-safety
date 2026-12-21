@@ -149,7 +149,7 @@ Run `./skills/lab-testing/lab_testing.sh` with uv. Review one site and item, the
 
 Run `safety shp` from the directory where you want to keep the plan. At **View or Write Plan?**, choose **View** to read the draft or **Write** to create `plan/shp_plan.md`. An existing plan stays intact. Redirected input or output selects View.
 
-The [Safety and Health Plan](skills/safety-and-health/SKILL.md) covers OSHA 3885's 30 recommended actions. Complete the bracketed fields with workers and check procedures against site conditions before adoption. OSHA provides separate guidance for construction.
+The [Safety and Health Plan](skills/safety-and-health/SKILL.md) covers OSHA 3885's 30 recommended actions. Site details use template variables such as `$company` and `$worksite`. To fill known values, use [JSON input](skills/safety-and-health/SKILL.md#3-fill-template-variables). Review remaining fields and procedures with workers before adoption. OSHA provides separate guidance for construction.
 
 ### Draft an emergency action plan
 

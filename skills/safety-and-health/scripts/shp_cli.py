@@ -5,7 +5,9 @@ import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from string import Template
 from tempfile import NamedTemporaryFile
+from typing import Annotated
 
 import questionary
 import typer
@@ -67,7 +69,7 @@ class Section:
 
 @dataclass(frozen=True)
 class Plan:
-    """The complete draft shared by the display and file outputs."""
+    """The complete Markdown draft shared by display and file outputs."""
 
     markdown: str
 
@@ -80,7 +82,7 @@ class Plan:
         Returns:
             A single draft preserving internal spacing, lists and tables.
         Raises:
-            PlanError: The plan has no sections or a section is blank.
+            PlanError: Sections are missing, blank or have invalid template syntax.
         """
         if not sections:
             raise PlanError("The plan has no sections.")
@@ -88,19 +90,56 @@ class Plan:
         for section in sections:
             if not section.text.strip():
                 raise PlanError(f"Empty plan section. Check {section.name}.")
+            if not Template(section.text).is_valid():
+                raise PlanError(f"Invalid template variable in {section.name}.")
             parts.append(section.text.strip("\r\n"))
         return cls("\n\n".join(parts) + "\n")
+
+    def render(self, values: dict) -> "Plan":
+        """Fill supplied site variables and retain any unfilled names in the draft.
+
+        Args:
+            values: Site details keyed by template identifier without the dollar sign.
+        Returns:
+            A draft with all occurrences of each supplied variable filled once.
+        Raises:
+            PlanError: Input contains an unknown key or invalid field value.
+        """
+        template = Template(self.markdown)
+        field = {"type": "string", "pattern": r"\S", "not": {"pattern": r"[\r\n]"}}
+        schema = {
+            "type": "object",
+            "properties": dict.fromkeys(template.get_identifiers(), field),
+            "additionalProperties": False,
+        }
+        try:
+            Draft202012Validator(schema).validate(values)
+        except ValidationError as error:
+            raise PlanError(
+                f"Invalid plan values at {error.json_path}. {error.message}"
+            ) from error
+        fields = {key: value.replace("|", r"\|") for key, value in values.items()}
+        return Plan(template.safe_substitute(fields))
 
 
 class PlanError(Exception):
     """A problem with the plan definition, content or destination."""
 
 
-@dataclass(frozen=True)
 class Resources:
     """Read UTF-8 files from this checkout or the installed wheel."""
 
-    root: Path
+    def __init__(self, root: Path) -> None:
+        """Select the directory containing the skill's source files.
+
+        Args:
+            root: Directory containing data, schema and templates.
+        Returns:
+            Initializes the reader without opening files.
+        Raises:
+            No expected exceptions.
+        """
+        self._root = root
 
     def read(self, path: str) -> str:
         """Read a skill resource without consulting the working directory.
@@ -113,7 +152,7 @@ class Resources:
             PlanError: The resource is missing, unreadable or invalid UTF-8.
         """
         try:
-            return (self.root / path).read_text(encoding="utf-8")
+            return (self._root / path).read_text(encoding="utf-8")
         except (OSError, UnicodeError) as error:
             raise PlanError(f"Cannot read {path}. {error}") from error
 
@@ -189,11 +228,19 @@ class PlanWriter:
 
 
 @app.command(help="View or save an editable Safety and Health Plan based on OSHA 3885.")
-def main() -> None:
+def main(
+    stdin: Annotated[
+        bool,
+        typer.Option(
+            "--stdin",
+            help="Fill template variables from a JSON object on standard input.",
+        ),
+    ] = False,
+) -> None:
     """Build the complete plan before offering a destination.
 
     Args:
-        No arguments.
+        stdin: Read optional site values from standard input and display the draft.
     Returns:
         Displays the plan or confirms the new file location.
     Raises:
@@ -205,8 +252,10 @@ def main() -> None:
         schema = resources.read("schema/shp.schema.json")
         config = Configuration.parse(data, schema)
         sections = resources.sections(config)
-        plan = Plan.assemble(sections)
-        action = PlanMenu().choose(config)
+        template = Plan.assemble(sections)
+        values = json.load(sys.stdin) if stdin else {}
+        plan = template.render(values)
+        action = "view" if stdin else PlanMenu().choose(config)
         if action == "write":
             path = PlanWriter().write(plan, config.output)
             typer.echo(f"Plan saved to {path}")
@@ -216,6 +265,9 @@ def main() -> None:
             raise typer.Exit(130)
     except (KeyboardInterrupt, EOFError) as error:
         raise typer.Exit(130) from error
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        typer.echo(f"Supply one JSON object of plan values. {error}", err=True)
+        raise typer.Exit(1) from error
     except (PlanError, OSError) as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1) from error

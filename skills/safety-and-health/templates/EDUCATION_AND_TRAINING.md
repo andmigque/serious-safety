@@ -2,7 +2,7 @@
 
 ### 5.1 Introduce the program to everyone on site
 
-[Training lead] explains the site's safety and health goals, procedures, hazards and controls to managers, supervisors and workers, including contractor, subcontractor and temporary workers. Training uses languages and literacy levels participants understand. Trainers demonstrate procedures on site and invite questions during and after each session.
+$training_lead explains the site's safety and health goals, procedures, hazards and controls to managers, supervisors and workers, including contractor, subcontractor and temporary workers. Training uses languages and literacy levels participants understand. Trainers demonstrate procedures on site and invite questions during and after each session.
 
 Participants practice reporting a hazard, injury, illness or near miss using the options in section 2. They identify whom to contact with concerns and what to do in an emergency. Trainers explain employer responsibilities and workers' rights under the Occupational Safety and Health Act, including the right to report concerns and participate without retaliation.
 
