@@ -1,4 +1,17 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object"
+  "type": "object",
+  "required": ["question"],
+  "additionalProperties": false,
+  "properties": {
+    "question": {
+      "type": "object",
+      "required": ["message", "exit"],
+      "additionalProperties": false,
+      "properties": {
+        "message": {"type": "string", "pattern": "\\S"},
+        "exit": {"type": "string", "pattern": "\\S"}
+      }
+    }
+  }
 }

@@ -11,6 +11,8 @@
 - [Post-inspection source pages and Markdown templates](skills/post-inspection/templates/AGENTS.md)
 - [Hazard Communication skill layout and implementation](skills/hazard-communication/AGENTS.md)
 - [Hazard Communication source pages and Markdown templates](skills/hazard-communication/templates/AGENTS.md)
+- [Rules of Procedure skill layout and implementation](skills/rules-of-procedure/AGENTS.md)
+- [Rules of Procedure source pages and Markdown templates](skills/rules-of-procedure/templates/AGENTS.md)
 
 ## 3. Fuzzy Search Skill — Scaffolding Plan
 

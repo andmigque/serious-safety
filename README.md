@@ -9,6 +9,7 @@ Serious Safety is a ChatGPT plugin for occupational safety. You can also run its
 | Skill | Command | Purpose |
 |---|---|---|
 | [Post-Inspection](skills/post-inspection/SKILL.md) | `rights` | Employer rights and responsibilities after a federal OSHA inspection, including citations, contests and abatement (OSHA 3000-07R 2026) |
+| [Rules of Procedure](skills/rules-of-procedure/SKILL.md) | `oshrc` | Find a rule for proceedings before the Occupational Safety and Health Review Commission by citation, title or phrase (29 CFR Part 2200) |
 | [Hazard Communication](skills/hazard-communication/SKILL.md) | `hazcom` | Chemical labels, pictograms, associated hazards and sample labels (OSHA 3636, February 2013) |
 | [Emergency Action Plan](skills/emergency-action-plan/SKILL.md) | `eap` | Draft a workplace emergency action plan in ten steps. Display the Markdown or save it to `drafts/eap.md`. |
 
@@ -21,6 +22,8 @@ HazCom searches a historical brief. For current compliance questions, check the 
 With Serious Safety enabled, ask a question in plain language.
 
 > Where can I find the posting requirements for an OSHA citation?
+
+> What employee notice does § 2200.7(g)(4) provide after a citation is contested?
 
 > Which pictogram does OSHA 3636 show for oxidizers?
 
@@ -78,6 +81,17 @@ rights --help
 
 Each launcher uses `pipx` to install `uv` if needed. Then `uv` installs the command in an isolated Python 3.13+ environment. Keep the checkout in place because each command reads its files on every search. For manual installation, see [Hazard Communication](skills/hazard-communication/SKILL.md#manual-installation) or [Post-Inspection](skills/post-inspection/SKILL.md#manual-installation).
 
+### Look up an OSHRC rule
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run a search from the repository root.
+
+```bash
+./skills/rules-of-procedure/oshrc.sh "2200.7(g)(4)"
+./skills/rules-of-procedure/oshrc.sh "modification of the abatement period"
+```
+
+Select a heading to read the complete section with its citation and PDF pages. The [Rules of Procedure skill](skills/rules-of-procedure/SKILL.md) also explains how to install `oshrc` as a standalone command.
+
 ### Draft an emergency action plan
 
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, start the interview from the repository root.
@@ -90,15 +104,16 @@ Use Space to select each alert method and Enter to continue. After step 10, choo
 
 ## How the search skills work
 
-1. [HazCom](skills/hazard-communication/scripts/hazcom_cli.py) searches 11 Markdown sections, including the names and hazards of all nine [pictograms](skills/hazard-communication/templates/PICTOGRAMS.md). [Post-Inspection](skills/post-inspection/scripts/rights_cli.py) searches 18 sections. Each skill excludes its table of contents and extraction instructions.
+1. [HazCom](skills/hazard-communication/scripts/hazcom_cli.py) searches 11 Markdown sections, including the names and hazards of all nine [pictograms](skills/hazard-communication/templates/PICTOGRAMS.md). [Post-Inspection](skills/post-inspection/scripts/rights_cli.py) searches 18 sections. [Rules of Procedure](skills/rules-of-procedure/scripts/oshrc_cli.py) searches 75 sections and gives exact section numbers priority over cross-references. Each skill excludes its table of contents and extraction instructions.
 2. RapidFuzz scores each section against your phrase, ignoring case and allowing for typos. When scores tie, a matching heading takes priority, followed by the number of exact matches in the text.
 3. Questionary offers the three highest-ranked sections. Without an interactive terminal, the command prints the choices and exits so an agent can present them in chat.
 
-Search runs locally against the bundled edition. If the results look unrelated, try a more specific phrase or browse the contents of [Hazard Communication](skills/hazard-communication/templates/HAZCOM.md) or [Post-Inspection](skills/post-inspection/templates/RIGHTS.md).
+Search runs locally against the bundled edition. If the results look unrelated, try a more specific phrase or browse the contents of [Hazard Communication](skills/hazard-communication/templates/HAZCOM.md), [Post-Inspection](skills/post-inspection/templates/RIGHTS.md) or [Rules of Procedure](skills/rules-of-procedure/templates/OSHRC.md).
 
 ## Project references
 
 - [Hazard Communication Standard: Labels and Pictograms](https://www.osha.gov/sites/default/files/publications/OSHA3636.pdf) (OSHA 3636, February 2013)
 - [Employer Rights and Responsibilities Following a Federal OSHA Inspection](https://www.osha.gov/sites/default/files/publications/OSHA3000.pdf) (OSHA 3000-07R 2026, public domain PDF)
+- [29 CFR Part 2200, Rules of Procedure (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/subtitle-B/chapter-XX/part-2200)
 - The [Serious Safety specification](SPEC.md) defines the requirements for this repository and its skills.
 - The project code is licensed under [GPL-3.0](LICENSE).

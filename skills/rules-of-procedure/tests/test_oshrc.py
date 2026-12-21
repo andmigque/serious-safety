@@ -1,0 +1,270 @@
+"""Exercise the bundled Part 2200 rules and both CLI interaction modes."""
+
+import json
+import re
+import sys
+import unittest
+from contextlib import chdir
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from jsonschema import ValidationError, validate
+from typer.testing import CliRunner
+
+ROOT = Path(__file__).resolve().parents[1]
+TEMPLATES = ROOT / "templates"
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from oshrc_cli import RuleSearch, app
+
+
+class RulesOfProcedureTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Load the same menu and source files that ship with the skill.
+
+        Args:
+            No arguments.
+        Returns:
+            Stores the fixtures on the test class.
+        Raises:
+            OSError: A required file cannot be read.
+            ValueError: The bundled data cannot be decoded.
+        """
+        cls.runner = CliRunner()
+        cls.menu = json.loads((ROOT / "data/oshrc.json").read_text(encoding="utf-8"))
+        cls.question = cls.menu["question"]
+        cls.excluded = json.loads(
+            (ROOT / "data/template_exclude.json").read_text(encoding="utf-8")
+        )
+        cls.rules = RuleSearch.read(TEMPLATES, cls.excluded)
+
+    def test_menu(self) -> None:
+        """Validate the menu against its schema and check both labels.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes when both labels contain text.
+        Raises:
+            ValidationError: The menu violates its schema.
+            AssertionError: A label is empty or has the wrong type.
+        """
+        schema = (ROOT / "schema/oshrc.schema.json").read_text(encoding="utf-8")
+        definition = json.loads(schema)
+        validate(self.menu, definition)
+        for field in ("message", "exit"):
+            self.assertIsInstance(self.question[field], str)
+            self.assertTrue(self.question[field].strip())
+            with self.assertRaises(ValidationError):
+                validate({"question": {**self.question, field: " "}}, definition)
+
+    def test_searchable_sections(self) -> None:
+        """Match the contents links to all 75 complete, non-reserved rules.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the index, exclusions and headings.
+        Raises:
+            AssertionError: A section is missing, duplicated or misidentified.
+        """
+        self.assertCountEqual(self.excluded, ["AGENTS.md", "OSHRC.md"])
+        index = (TEMPLATES / "OSHRC.md").read_text(encoding="utf-8")
+        links = re.findall(r"\((?:\./)?(2200\.\d+)\.md\)", index)
+        self.assertEqual(len(set(links)), 75)
+        self.assertEqual(len(links), 75)
+        self.assertCountEqual(links, [rule.number for rule in self.rules])
+        for suffix in (11, 36, 41, 50, 57, 94):
+            self.assertNotIn(f"2200.{suffix}", links)
+        for rule in self.rules:
+            with self.subTest(section=rule.number):
+                self.assertTrue(rule.title.startswith(f"§ {rule.number} "))
+                self.assertTrue(rule.text.startswith(f"# {rule.title}\n"))
+                content, _, source = rule.text.partition("\n---\n")
+                self.assertTrue(content.partition("\n")[2].strip())
+                self.assertIn(f"29 CFR § {rule.number}", source)
+                self.assertIn("December 17, 2026", source)
+                self.assertRegex(source, r"PDF pp?\. \d+(?:–\d+)?\s*$")
+
+    def test_exact_citations(self) -> None:
+        """Prefer each exact section over longer numbers and cross-references.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after looking up each rule by number.
+        Raises:
+            AssertionError: The cited rule is missing or ranked below another.
+        """
+        for rule in self.rules:
+            with self.subTest(section=rule.number):
+                matches = RuleSearch.search(rule.number, self.rules)
+                self.assertEqual(len(matches), 3)
+                self.assertEqual(matches[0].number, rule.number)
+
+    def test_citation_boundaries(self) -> None:
+        """Rank full cross-references ahead of longer numbers with a shared prefix.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes when the available cross-references precede fuzzy matches.
+        Raises:
+            AssertionError: A partial citation displaces a direct reference.
+        """
+        matches = RuleSearch.search("29 CFR § 2200.4", self.rules)
+        self.assertEqual([rule.number for rule in matches[:2]], ["2200.4", "2200.8"])
+        matches = RuleSearch.search("2200.1", self.rules)
+        self.assertCountEqual(
+            [rule.number for rule in matches[1:]], ["2200.22", "2200.40"]
+        )
+
+    def test_invalid_query(self) -> None:
+        """Reject blank queries and unavailable sections before opening a menu.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes when each query produces a usage error.
+        Raises:
+            AssertionError: A missing rule silently redirects to another section.
+        """
+        for query in ("  ", "2200.11", "§ 2200.999(a)"):
+            with self.subTest(query=query):
+                result = self.runner.invoke(app, [query])
+                self.assertEqual(result.exit_code, 2, result.output)
+                self.assertNotIn(self.question["message"], result.output)
+
+    def test_paragraph_and_page_breaks(self) -> None:
+        """Keep the model notice, its replacement sentence and trailing notes.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking paragraphs spanning page boundaries.
+        Raises:
+            AssertionError: The lookup loses a passage or crosses a section boundary.
+        """
+        notice = RuleSearch.search("§ 2200.7(g)(4)", self.rules)[0]
+        self.assertEqual(notice.number, "2200.7")
+        self.assertIn("The citation has been contested", notice.text)
+        self.assertIn("The reasonableness of the period prescribed", notice.text)
+        contest = RuleSearch.search("2200.33", self.rules)[0]
+        self.assertIn("Note 1 to § 2200.33", contest.text)
+        review = RuleSearch.search("2200.96", self.rules)[0]
+        self.assertIn("shall be stamped by the court", review.text)
+        self.assertNotIn("Settlement is permitted and encouraged", review.text)
+
+    def test_text_search(self) -> None:
+        """Find headings, spelling variants and phrases inside a rule.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the three choices for each query.
+        Raises:
+            AssertionError: A relevant section is absent.
+        """
+        heading = RuleSearch.search("discretionary review", self.rules)
+        self.assertEqual(heading[0].number, "2200.91")
+        for query, number in (
+            ("COMPUTING TIME", "2200.4"),
+            ("computing tiem", "2200.4"),
+            ("modification of the abatement period", "2200.37"),
+            ("shall be stamped by the court", "2200.96"),
+        ):
+            with self.subTest(query=query):
+                matches = RuleSearch.search(query, self.rules)
+                self.assertIn(number, [rule.number for rule in matches])
+
+    def test_noninteractive_menu(self) -> None:
+        """Display the choices without prompting outside the checkout.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after validating the menu and section order.
+        Raises:
+            AssertionError: The command prompts or emits an incorrect menu.
+        """
+        with (
+            TemporaryDirectory() as folder,
+            chdir(folder),
+            patch("questionary.select") as select,
+        ):
+            result = self.runner.invoke(app, ["2200.1"])
+        select.assert_not_called()
+        self.assertEqual(result.exit_code, 0, result.output)
+        lines = result.stdout.splitlines()
+        self.assertEqual(len(lines), 5)
+        self.assertEqual(lines[0], self.question["message"])
+        self.assertEqual(lines[1], "§ 2200.1 Definitions.")
+        self.assertEqual(lines[-1], self.question["exit"])
+        self.assertEqual(len(set(lines[1:4])), 3)
+        self.assertTrue(set(lines[1:4]).issubset(rule.title for rule in self.rules))
+
+    def test_terminal_selection(self) -> None:
+        """Open the chosen section even when it is the second result.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the selected rule to the full output.
+        Raises:
+            AssertionError: The menu or displayed rule differs from the selection.
+        """
+        query = "simplified proceedings"
+        matches = RuleSearch.search(query, self.rules)
+        choices = [rule.title for rule in matches] + [self.question["exit"]]
+        with (
+            patch("oshrc_cli.sys") as terminal,
+            patch("questionary.select") as select,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.ask.return_value = matches[1].title
+            result = self.runner.invoke(app, [query])
+        select.assert_called_once_with(self.question["message"], choices=choices)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(result.stdout.strip(), matches[1].text.strip())
+
+    def test_exit_and_cancellation(self) -> None:
+        """Close the menu without opening a rule on Exit or cancellation.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after exercising both Questionary responses.
+        Raises:
+            AssertionError: The command displays a rule or fails.
+        """
+        with (
+            patch("oshrc_cli.sys") as terminal,
+            patch("questionary.select") as select,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.ask.side_effect = [self.question["exit"], None]
+            for action in ("exit", "cancel"):
+                with self.subTest(action=action):
+                    result = self.runner.invoke(app, ["2200.4"])
+                    self.assertEqual(result.exit_code, 0, result.output)
+                    self.assertEqual(result.stdout, "")
+            self.assertEqual(select.return_value.ask.call_count, 2)
+
+    def test_usage(self) -> None:
+        """Show help and reject a missing query outside the skill directory.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both Typer exit codes.
+        Raises:
+            AssertionError: Help fails or an empty invocation succeeds.
+        """
+        with TemporaryDirectory() as folder, chdir(folder):
+            help_result = self.runner.invoke(app, ["--help"])
+            missing = self.runner.invoke(app, [])
+        self.assertEqual(help_result.exit_code, 0, help_result.output)
+        self.assertIn("query", help_result.output.lower())
+        self.assertEqual(missing.exit_code, 2, missing.output)
