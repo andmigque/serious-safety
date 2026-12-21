@@ -8,4 +8,8 @@ Serious Safety
 
 </h1>
 
+<h3 align="center">
+  
 Serious Safety is a ChatGPT plugin that exposes a collection of occupational safety and health tools for searching OSHA reference material and generating workplace safety plans.
+
+</h3>
