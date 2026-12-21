@@ -1,0 +1,21 @@
+[project]
+name = "define"
+version = "0.1.0"
+description = "Look up the eight terms defined in 29 CFR § 1910.2."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "rapidfuzz",
+]
+
+[project.scripts]
+define = "define_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+py-modules = ["define_cli"]
