@@ -223,9 +223,9 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         )
         collected: Answers = {}
         with (
-            patch("sip_cli.questionary.checkbox") as checkbox,
-            patch("sip_cli.questionary.text") as text,
-            patch("sip_cli.questionary.confirm") as confirm,
+            patch("questionary.checkbox") as checkbox,
+            patch("questionary.text") as text,
+            patch("questionary.confirm") as confirm,
         ):
             checkbox.return_value.unsafe_ask.side_effect = [
                 ["unknown", "portable"],
@@ -489,7 +489,7 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         with (
             patch("sip_cli.sys") as terminal,
             patch("sip_cli.Prompts.ask", side_effect=lambda q: fields[q.name]),
-            patch("sip_cli.questionary.confirm") as confirm,
+            patch("questionary.confirm") as confirm,
             patch("sip_cli.Prompts.figure", return_value="Done"),
         ):
             terminal.stdin.isatty.return_value = True
@@ -717,9 +717,9 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         ask = self.enterContext(
             patch("sip_cli.Prompts.ask", side_effect=lambda q: fields[q.name])
         )
-        confirm = self.enterContext(patch("sip_cli.questionary.confirm"))
+        confirm = self.enterContext(patch("questionary.confirm"))
         confirm.return_value.unsafe_ask.return_value = False
-        menu = self.enterContext(patch("sip_cli.questionary.select"))
+        menu = self.enterContext(patch("questionary.select"))
         options = menu.return_value.unsafe_ask
         options.side_effect = lambda: (
             menu.call_args.kwargs["choices"][0].value
@@ -762,7 +762,7 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             AssertionError: The welcome prompt skips a topic or collects any answers.
         """
         self.enterContext(patch("sip_cli.sys")).stdin.isatty.return_value = True
-        select = self.enterContext(patch("sip_cli.questionary.select"))
+        select = self.enterContext(patch("questionary.select"))
         collect = self.enterContext(patch("sip_cli.Prompts.collect"))
         interview = Interview(*Resources(ROOT).load())
         welcome = interview.config["welcome"]
@@ -797,11 +797,9 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         bad = self.runner.invoke(app, ["--stdin", "--write"], input="{")
         self.assertEqual(bad.exit_code, 1)
         self.enterContext(patch("sip_cli.sys")).stdin.isatty.return_value = True
-        menu = self.enterContext(patch("sip_cli.questionary.select"))
+        menu = self.enterContext(patch("questionary.select"))
         menu.return_value.unsafe_ask.side_effect = [KeyboardInterrupt, "start"]
-        self.enterContext(
-            patch("sip_cli.questionary.text", side_effect=KeyboardInterrupt)
-        )
+        self.enterContext(patch("questionary.text", side_effect=KeyboardInterrupt))
         for prompt in ("welcome", "company"):
             with self.subTest(prompt=prompt):
                 cancelled = self.runner.invoke(app, ["--write"])

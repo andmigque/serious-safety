@@ -8,7 +8,7 @@ import sys
 import questionary
 import typer
 
-from ..exceptions import AnswerError
+from ..exceptions import AnswerError, FigureOpenError, PromptError
 from ..records import Answers, Figure, Question, Response
 from .interview import Dockboards, QuestionRules
 
@@ -23,15 +23,18 @@ class FigureViewer:
         Returns:
             Completes when the operating system accepts the request.
         Raises:
-            OSError: Image or opener unavailable.
+            FigureOpenError: The illustration or its viewer is unavailable.
         """
-        if not figure.path.is_file() or figure.path.is_symlink():
-            raise FileNotFoundError(figure.path)
-        if sys.platform == "win32":
-            os.startfile(figure.path)
-        # On macOS, waiting would keep the menu blocked until the app quits.
-        elif typer.launch(str(figure.path), wait=sys.platform != "darwin"):
-            raise OSError(f"Could not open {figure.path}")
+        try:
+            if not figure.path.is_file() or figure.path.is_symlink():
+                raise FileNotFoundError(figure.path)
+            if sys.platform == "win32":
+                os.startfile(figure.path)
+            # On macOS, waiting would keep the menu blocked until the app quits.
+            elif typer.launch(str(figure.path), wait=sys.platform != "darwin"):
+                raise OSError(f"Could not open {figure.path}")
+        except OSError as error:
+            raise FigureOpenError(f"Cannot open {figure.path}.") from error
 
 
 class Prompts:
@@ -55,6 +58,7 @@ class Prompts:
         Returns:
             The selected key, text, measurement or list.
         Raises:
+            PromptError: The terminal cannot collect a response.
             KeyboardInterrupt: User cancelled.
             EOFError: Input ended during the interview.
         """
@@ -71,18 +75,21 @@ class Prompts:
                 + hint["unknown"]
             )
         while True:
-            if question.multiple:
-                value = questionary.checkbox(message, choices=options).unsafe_ask()
-            elif options:
-                value = questionary.select(message, choices=options).unsafe_ask()
-            else:
-                value = questionary.text(message).unsafe_ask()
+            try:
+                if question.multiple:
+                    value = questionary.checkbox(message, choices=options).unsafe_ask()
+                elif options:
+                    value = questionary.select(message, choices=options).unsafe_ask()
+                else:
+                    value = questionary.text(message).unsafe_ask()
+            except OSError as error:
+                raise PromptError(f"Cannot read {question.label}. {error}") from error
             try:
                 if not options:
                     value = rules.convert(value)
                 rules.validate(value, question.name)
                 return value
-            except (ValueError, AnswerError):
+            except AnswerError:
                 message = (
                     self.config["messages"]["exclusive"]
                     if question.multiple
@@ -99,6 +106,7 @@ class Prompts:
         Returns:
             Updates the current record.
         Raises:
+            PromptError: The terminal cannot collect a response.
             KeyboardInterrupt: User cancelled.
             EOFError: Terminal input ended.
         """
@@ -119,26 +127,29 @@ class Prompts:
                 record: Answers = {}
                 self.collect(fields, record)
                 records.append(record)
-                if not questionary.confirm(
-                    question.another, default=False, auto_enter=False
-                ).unsafe_ask():
+                if not self.confirm(question.another):
                     break
             row[question.name] = records
 
-    def display(self) -> bool:
-        """Offer display if the selected draft already exists.
+    @staticmethod
+    def confirm(message: str) -> bool:
+        """Ask whether to repeat an entry or display a completed plan.
 
         Args:
-            No arguments.
+            message: Confirmation question from the interview.
         Returns:
-            Whether the user requested display instead.
+            Whether the user confirmed the action.
         Raises:
+            PromptError: The terminal cannot collect the choice.
             KeyboardInterrupt: User cancelled.
             EOFError: Terminal input ended.
         """
-        return questionary.confirm(
-            self.config["occupied"], default=False, auto_enter=False
-        ).unsafe_ask()
+        try:
+            return questionary.confirm(
+                message, default=False, auto_enter=False
+            ).unsafe_ask()
+        except OSError as error:
+            raise PromptError(f"Cannot read the confirmation. {error}") from error
 
     def figure(self, remaining: list[Figure]) -> Figure | str:
         """Offer the applicable illustrations in order with an explicit exit.
@@ -148,13 +159,17 @@ class Prompts:
         Returns:
             The highlighted figure or the Done label.
         Raises:
+            PromptError: The terminal cannot collect the selection.
             KeyboardInterrupt: User cancelled.
             EOFError: Terminal input ended.
         """
         menu = self.config["images"]
         options = [questionary.Choice(f.title, value=f) for f in remaining]
-        return questionary.select(
-            menu["message"],
-            choices=[*options, menu["done"]],
-            instruction=menu["instruction"],
-        ).unsafe_ask()
+        try:
+            return questionary.select(
+                menu["message"],
+                choices=[*options, menu["done"]],
+                instruction=menu["instruction"],
+            ).unsafe_ask()
+        except OSError as error:
+            raise PromptError(f"Cannot read the figure selection. {error}") from error

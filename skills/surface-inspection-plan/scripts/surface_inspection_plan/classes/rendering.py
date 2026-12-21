@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from string import Template
 from typing import cast
 
+from ..exceptions import ResourceError
 from ..records import Answers, Figure, Inventory, Plan, Procedure, Question
 from .criteria import Criteria
 from .interview import Dockboards
@@ -33,14 +33,19 @@ class Templates:
         Returns:
             The preamble and sections indexed by their unique comment keys.
         Raises:
-            KeyError: A source template is missing.
-            ValueError: A section is blank or repeated.
+            ResourceError: A source is missing or a section is blank or repeated.
         """
-        parts = re.split(r"^<!-- (\w+) -->\s*$", self.sources[name], flags=re.MULTILINE)
+        try:
+            source = self.sources[name]
+        except KeyError as error:
+            raise ResourceError(f"Missing template: {name}.md.") from error
+        parts = re.split(r"^<!-- (\w+) -->\s*$", source, flags=re.MULTILINE)
         result = {"document": parts[0].strip()}
+        if name == "SIP" and not result["document"]:
+            raise ResourceError("Missing plan layout in SIP.md.")
         for key, body in zip(parts[1::2], parts[2::2], strict=True):
             if key in result or not body.strip():
-                raise ValueError(f"Invalid section in {name}: {key}")
+                raise ResourceError(f"Invalid section in {name}: {key}")
             result[key] = body.strip()
         return result
 
@@ -52,19 +57,18 @@ class Templates:
         Returns:
             Reusable inspection procedures in publication order.
         Raises:
-            KeyError: A mapped template is missing.
-            ValueError: A procedure is incomplete or ambiguous.
+            ResourceError: A mapped procedure is missing, incomplete or ambiguous.
         """
         procedures = {}
         for source, category in sections.items():
             passages = self.fragments(source)
             passages.pop("document")
             if not passages:
-                raise ValueError(f"Missing inspection procedures in {source}.")
+                raise ResourceError(f"Missing inspection procedures in {source}.")
             for key, body in passages.items():
                 heading, *lines = body.splitlines()
                 if not heading.startswith("### ") or key in procedures:
-                    raise ValueError(f"Invalid heading or duplicate section: {key}")
+                    raise ResourceError(f"Invalid heading or duplicate section: {key}")
                 groups = {
                     "- [ ] ": [],
                     "**Frequency** ": [],
@@ -161,8 +165,8 @@ class Renderer:
         Returns:
             Scope, inventory, procedure locations and notices by plan section.
         Raises:
-            ValueError: Invalid statutory table.
-            KeyError: Unknown procedure or template.
+            ResourceError: A procedure, table or passage is missing or invalid.
+            RenderError: A required plan passage cannot be filled.
         """
         scope, inventory, locations, reviews = [], [], {}, []
         choices = {q.name: dict(q.choices) for q in self.questions}
@@ -183,9 +187,7 @@ class Renderer:
             records: list[tuple[Question, Answers, str]] = []
             for q in self.questions:
                 if q.review and area.get(q.name) in ("unknown", ["unknown"]):
-                    notice = Template(parts["verify"]).substitute(
-                        location=place, details=q.label
-                    )
+                    notice = parts.fill("verify", location=place, details=q.label)
                     reviews.append((q.review, notice))
                 if not q.questions or q.name not in area:
                     continue
@@ -197,8 +199,10 @@ class Renderer:
                     ]
                     recorded = {str(item["board_type"]) for item in items}
                     for kind in sorted(boards.selected - recorded):
-                        notice = Template(parts["dock_missing"]).substitute(
-                            location=place, details=choices["equipment"][kind]
+                        notice = parts.fill(
+                            "dock_missing",
+                            location=place,
+                            details=choices["equipment"][kind],
                         )
                         inventory.append(notice)
                         reviews.append(("equipment", notice))
@@ -207,9 +211,7 @@ class Renderer:
             shared = len({name.casefold() for _, _, name in records}) < len(records)
             for number, (q, item, asset) in enumerate(records, 1):
                 if shared:
-                    asset = Template(parts["configuration"]).substitute(
-                        asset=asset, number=number
-                    )
+                    asset = parts.fill("configuration", asset=asset, number=str(number))
                 target = f"{place} / {asset}"
                 inventory.extend(
                     [f"#### {q.label} — {asset}", self.summary(q.questions, item)]
@@ -224,9 +226,7 @@ class Renderer:
                         else "ladder_conflict"
                     )
                     detail = ", ".join(choices["systems"][p] for p in sorted(missing))
-                    notice = Template(parts[key]).substitute(
-                        location=target, details=detail
-                    )
+                    notice = parts.fill(key, location=target, details=detail)
                     notes.append(notice)
                     reviews.append(("protection", notice))
                 applicable = self.criteria.expand(keys)
@@ -248,8 +248,8 @@ class Renderer:
         Returns:
             Completed Markdown and the applicable illustration menu.
         Raises:
-            ValueError: A template or table is malformed.
-            KeyError: Required template data is missing.
+            ResourceError: A procedure, table or passage is missing or invalid.
+            RenderError: A required plan passage cannot be filled.
         """
         cfg, parts = self.criteria.config, self.criteria.passages
         scope, inventory, locations, reviews = self.inventory(
@@ -271,13 +271,12 @@ class Renderer:
         for category, notice in reviews:
             groups[category].append(notice)
             groups["checklists"].append(notice)
-        checklist = Template(parts["checklist"])
         citations = {"1910.21"}
         for key, p in self.criteria.procedures.items():
             if key not in locations:
                 continue
             places = ", ".join(dict.fromkeys(locations[key]))
-            applied = Template(parts["applies"]).substitute(locations=places)
+            applied = parts.fill("applies", locations=places)
             groups[p.category].append(
                 f"### {p.title}\n\n{applied}\n\n{p.instructions}".strip()
             )
@@ -289,8 +288,8 @@ class Renderer:
             )
             if p.checks:
                 rows = "\n".join(f"| {line} | ☐ | ☐ | ☐ |" for line in p.checks)
-                entry = checklist.substitute(
-                    heading=p.title, locations=places, rows=rows
+                entry = parts.fill(
+                    "checklist", heading=p.title, locations=places, rows=rows
                 )
                 groups["checklists"].append(entry)
             source = " ".join([p.instructions, *p.checks, *p.schedule, *p.actions])
@@ -299,7 +298,7 @@ class Renderer:
         values["references"] = " · ".join(f"§ {s}" for s in ordered)
         for name, blocks in groups.items():
             values[name] = "\n\n".join(blocks) or cfg["messages"]["no_items"]
-        rendered = Template(parts["document"]).substitute(values)
+        rendered = parts.fill("document", **values)
         markdown = re.sub(r"\n{3,}", "\n\n", rendered).rstrip() + "\n"
         figures = tuple(
             Figure(f["section"], f["title"], self.figures / f["file"])

@@ -1,19 +1,29 @@
 """Build and deliver a Surface Inspection Plan."""
 
 from .classes import (
+    AnswerReader,
     Criteria,
     Dockboards,
     Draft,
     FigureViewer,
     Form,
     Interview,
+    Passages,
     Prompts,
     QuestionRules,
     Renderer,
     Resources,
     Templates,
 )
-from .exceptions import AnswerError, ResourceError
+from .exceptions import (
+    AnswerError,
+    DraftExistsError,
+    DraftWriteError,
+    FigureOpenError,
+    PromptError,
+    RenderError,
+    ResourceError,
+)
 from .records import (
     Answer,
     Answers,
@@ -29,20 +39,27 @@ from .records import (
 __all__ = [
     "Answer",
     "AnswerError",
+    "AnswerReader",
     "Answers",
     "Criteria",
     "Dockboards",
     "Draft",
+    "DraftExistsError",
+    "DraftWriteError",
     "Figure",
+    "FigureOpenError",
     "FigureViewer",
     "Form",
     "Interview",
     "Inventory",
+    "Passages",
     "Plan",
     "Procedure",
+    "PromptError",
     "Prompts",
     "Question",
     "QuestionRules",
+    "RenderError",
     "Renderer",
     "ResourceError",
     "Resources",

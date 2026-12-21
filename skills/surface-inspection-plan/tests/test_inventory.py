@@ -137,10 +137,10 @@ class InventoryTest(SurfaceInspectionPlanCase):
         for equipment in (["fixed_dock"], ["fixed_dock", "portable_dock"]):
             with (
                 self.subTest(equipment=equipment),
-                patch("sip_cli.questionary.checkbox") as checkbox,
-                patch("sip_cli.questionary.text") as text,
-                patch("sip_cli.questionary.select") as select,
-                patch("sip_cli.questionary.confirm") as confirm,
+                patch("questionary.checkbox") as checkbox,
+                patch("questionary.text") as text,
+                patch("questionary.select") as select,
+                patch("questionary.confirm") as confirm,
             ):
                 checkbox.return_value.unsafe_ask.return_value = equipment
                 text.return_value.unsafe_ask.side_effect = [
