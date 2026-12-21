@@ -8,6 +8,8 @@ Serious Safety is a ChatGPT plugin for occupational safety. You can also run its
 
 The [Post-Inspection](skills/post-inspection/SKILL.md) searches OSHA 3000-07R 2026 for employer rights and responsibilities after a federal OSHA inspection, including citations, contests, and abatement.
 
+The [Emergency Action Plan](skills/emergency-action-plan/SKILL.md) guides you through ten steps for one workplace. Display the Markdown plan or save it to `drafts/eap.md`.
+
 ## Quick Start
 
 ### In ChatGPT
@@ -15,6 +17,8 @@ The [Post-Inspection](skills/post-inspection/SKILL.md) searches OSHA 3000-07R 20
 With Serious Safety enabled, ask a question in plain language.
 
 > Where can I find the posting requirements for an OSHA citation?
+
+> Walk me through an emergency action plan for my workplace.
 
 ### On Linux
 
@@ -48,7 +52,17 @@ rights --help
 
 The launcher uses `pipx` to install `uv` if needed. Then `uv` installs `rights` in an isolated Python 3.13+ environment. Keep the checkout in place because `rights` reads its files on every search. See [manual installation](skills/post-inspection/SKILL.md#manual-installation) for Debian and other Linux distributions.
 
-## How it works
+### Draft an emergency action plan
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, start the interview from the repository root.
+
+```bash
+./skills/emergency-action-plan/eap.sh
+```
+
+Use Space to select each alert method and Enter to continue. After step 10, choose whether to display the plan or save it. The launcher saves relative to your working directory and preserves any existing draft.
+
+## How Post-Inspection works
 
 1. The [CLI](skills/post-inspection/scripts/rights_cli.py) reads 18 Markdown files from the [templates directory](skills/post-inspection/templates), one per booklet section. The [exclusion list](skills/post-inspection/data/template_exclude.json) keeps the table of contents and extraction instructions out of the results.
 2. RapidFuzz scores each section against your phrase, ignoring case and allowing for typos. When scores tie, a matching heading takes priority, followed by the number of exact matches in the text.

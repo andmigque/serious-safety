@@ -1,0 +1,26 @@
+[project]
+name = "emergency-action-plan"
+version = "0.1.0"
+description = "Guide a workplace through a ten-step emergency action plan."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "jsonschema",
+]
+
+[project.scripts]
+eap = "eap_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+py-modules = ["eap_cli"]
+
+[tool.setuptools.data-files]
+"share/emergency-action-plan/data" = ["data/eap.json"]
+"share/emergency-action-plan/schema" = ["schema/eap.schema.json"]
+"share/emergency-action-plan/templates" = ["templates/EAP.md"]

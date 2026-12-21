@@ -1,4 +1,5 @@
 generated/
+**/drafts/eap.md
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
