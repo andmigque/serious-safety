@@ -2,7 +2,7 @@
 
 ## 1. Repository rules
 
-- **Do not commit directly to main.** Use a separate branch for review.
+- **Do not commit directly to main.** Use a separate branch and follow the [commit message guidance](REVIEW.md#1-commit-messages).
 - Keep the Python implementation in one file until it exceeds 1,000 lines.
 
 ### 1.1 Pull request check
