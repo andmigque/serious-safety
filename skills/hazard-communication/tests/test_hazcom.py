@@ -9,7 +9,15 @@ from unittest.mock import Mock, call, patch
 
 import questionary
 import typer
-from hazcom_cli import Document, DocumentSearch, Image, app
+from hazcom_cli import (
+    Document,
+    DocumentSearch,
+    Image,
+    ImageOpenError,
+    ImageReferences,
+    ImageViewer,
+    app,
+)
 from jsonschema import Draft202012Validator
 from prompt_toolkit.application import create_app_session
 from prompt_toolkit.input import create_pipe_input
@@ -222,9 +230,8 @@ class HazcomTest(unittest.TestCase):
             with self.subTest(filename=filename):
                 section = (self.templates / filename).read_text(encoding="utf-8")
                 self.assertEqual(re.findall(r"!\[[^\]]+\]\(([^)]+)\)", section), images)
-                document = Document(filename, section)
                 self.assertEqual(
-                    document.images(self.templates, labels),
+                    ImageReferences.find(section, self.templates, labels),
                     [Image(labels[name], self.templates / name) for name in images],
                 )
                 for image in images:
@@ -235,6 +242,33 @@ class HazcomTest(unittest.TestCase):
                     self.assertEqual(len(header), 24, image)
                     width, height = struct.unpack(">II", header[16:24])
                     self.assertGreaterEqual(min(width, height), 900, image)
+
+    def test_image_references(self) -> None:
+        """Extract only distinct local images without consulting the filesystem.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking order, label fallback and text-only sections.
+        Raises:
+            AssertionError: A link is lost, reordered, duplicated or misidentified.
+        """
+        folder = Path("uninstalled brief")
+        labels = {"Sample label.png": "Example 2A"}
+        text = (
+            "![Label](Sample label.png) ![Chart](chart.PNG)\n"
+            "![Repeat](Sample label.png) [Plain link](skip.png) "
+            "![Parent](../skip.png) ![URL](https://example.org/skip.png) "
+            r"![Subfolder](images\skip.png) ![Absolute](/skip.png)"
+        )
+        self.assertEqual(
+            ImageReferences.find(text, folder, labels),
+            [
+                Image("Example 2A", folder / "Sample label.png"),
+                Image("chart.PNG", folder / "chart.PNG"),
+            ],
+        )
+        self.assertEqual(ImageReferences.find("# Just text", folder, labels), [])
 
     def test_packaging_examples(self) -> None:
         """Keep both OXI252 examples and their distinct first aid wording.
@@ -337,7 +371,7 @@ class HazcomTest(unittest.TestCase):
         with (
             patch("hazcom_cli.typer.echo", wraps=typer.echo) as display,
             patch("hazcom_cli.questionary.select", wraps=questionary.select) as select,
-            patch.object(Image, "open", autospec=True) as view,
+            patch.object(ImageViewer, "open", autospec=True) as view,
         ):
             events.attach_mock(display, "display")
             events.attach_mock(select, "select")
@@ -360,9 +394,27 @@ class HazcomTest(unittest.TestCase):
         Raises:
             AssertionError: Choosing Done opens a viewer or fails.
         """
-        with patch.object(Image, "open") as view:
+        with patch.object(ImageViewer, "open") as view:
             result = self.review("oxidizers", "\r\x1b[B\r")
         self.assertEqual(result.exit_code, 0, result.exception)
+        view.assert_not_called()
+
+    def test_cancel_image_menu(self) -> None:
+        """Keep the displayed section when the image menu is cancelled.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after cancelling at the first illustration.
+        Raises:
+            AssertionError: Cancellation opens a file or loses the section.
+            OSError: The section cannot be read.
+        """
+        with patch.object(ImageViewer, "open") as view:
+            result = self.review("oxidizers", "\r\x03")
+        self.assertEqual(result.exit_code, 0, result.exception)
+        section = (self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")
+        self.assertTrue(result.stdout.startswith(section))
         view.assert_not_called()
 
     def test_selected_images_only(self) -> None:
@@ -385,7 +437,7 @@ class HazcomTest(unittest.TestCase):
             TemporaryDirectory() as directory,
             chdir(directory),
             patch("hazcom_cli.questionary.select", wraps=questionary.select) as select,
-            patch.object(Image, "open", autospec=True) as view,
+            patch.object(ImageViewer, "open", autospec=True) as view,
         ):
             down_enter = "\x1b[B\r"
             result = self.review("OXI252", "\r" + down_enter * 3)
@@ -424,10 +476,39 @@ class HazcomTest(unittest.TestCase):
         ):
             path = Path(directory) / "sample label.png"
             path.touch()
-            Image("Sample label", path).open()
+            ImageViewer.open(Image("Sample label", path))
         run.assert_called_once_with(
             ["/usr/bin/open", path], check=True, capture_output=True
         )
+
+    def test_missing_or_linked_image(self) -> None:
+        """Refuse missing files and symlinks before contacting the desktop.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both failures and their causes.
+        Raises:
+            OSError: A temporary path or link cannot be created.
+            AssertionError: An invalid file reaches the desktop.
+        """
+        with (
+            TemporaryDirectory() as directory,
+            patch("hazcom_cli.sys.platform", "linux"),
+            patch("hazcom_cli.subprocess.run") as run,
+        ):
+            folder = Path(directory)
+            linked = folder / "link.png"
+            linked.symlink_to(self.templates / "pictograms.png")
+            for path in (folder / "missing.png", linked):
+                with (
+                    self.subTest(path=path),
+                    self.assertRaises(ImageOpenError) as caught,
+                ):
+                    ImageViewer.open(Image("Figure", path))
+                self.assertIsInstance(caught.exception.__cause__, FileNotFoundError)
+                self.assertIn(str(path), str(caught.exception))
+        run.assert_not_called()
 
     def test_viewer_failure(self) -> None:
         """Report an unavailable viewer and still try the next chosen image.
@@ -439,13 +520,17 @@ class HazcomTest(unittest.TestCase):
         Raises:
             AssertionError: The failure hides the path or skips the remaining selection.
         """
-        with patch.object(Image, "open", autospec=True) as view:
-            view.side_effect = [OSError("No viewer"), True]
+        with patch(
+            "hazcom_cli.subprocess.run", side_effect=[OSError("No viewer"), 0]
+        ) as view:
             result = self.review("HS85", "\r\r\r")
         self.assertEqual(result.exit_code, 0, result.exception)
+        self.assertEqual(
+            result.stdout, (self.templates / "HS85.md").read_text(encoding="utf-8")
+        )
         self.assertIn(str(self.templates / "hs85-pictogram.png"), result.stderr)
         self.assertEqual(
-            [invocation.args[0].path.name for invocation in view.call_args_list],
+            [invocation.args[0][1].name for invocation in view.call_args_list],
             ["hs85-pictogram.png", "hs85-label.png"],
         )
 
