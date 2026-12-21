@@ -508,6 +508,27 @@ class Report:
         self._findings = dict(zip(blocks[::2], blocks[1::2], strict=True))
         self._references = dict(source.paragraphs)
 
+    # Private because only the report maps selected identifiers to Markdown resources.
+    def _required(self, name: str, *, paragraph: bool = False) -> str:
+        """Read one selected block or source paragraph and reject missing text.
+
+        Args:
+            name: Finding identifier or source filename without its extension.
+            paragraph: Read a source file instead of a block in the report template.
+        Returns:
+            The selected text without surrounding whitespace.
+        Raises:
+            ResourceError: The selected resource is missing or blank.
+        """
+        sections = self._references if paragraph else self._findings
+        content = sections.get(name, "").strip()
+        if not content:
+            resource = f"{name}.md" if paragraph else f"STANDARD.md block '{name}'"
+            raise ResourceError(
+                f"Cannot render the assessment. {resource} is missing or empty."
+            )
+        return content
+
     def render(
         self,
         answers: tuple[AnswerRecord, ...],
@@ -525,7 +546,7 @@ class Report:
         Returns:
             The complete Markdown review.
         Raises:
-            ResourceError: A required finding, paragraph or placeholder is missing.
+            ResourceError: A selected block or paragraph is empty or a resource is missing.
         """
         facts = []
         values = {a.question.name: a.value for a in answers}
@@ -536,18 +557,19 @@ class Report:
             value = dict(question.choices).get(answer.value, answer.value)
             facts.append(f"- **{question.label}** — {value.replace('\n', '\n  ')}")
         try:
-            references = self._findings["brief"].strip()
+            references = self._required("references" if include_sources else "brief")
             if include_sources:
                 paragraphs = "\n\n".join(
-                    self._references[name] for name in assessment.references
+                    self._required(name, paragraph=True)
+                    for name in assessment.references
                 )
-                references = self._findings["references"].strip() + "\n\n" + paragraphs
+                references += "\n\n" + paragraphs
             markdown = self._layout.substitute(
                 condition=values["condition"],
                 location=values["location"],
                 facts="\n".join(facts),
                 findings="\n\n".join(
-                    self._findings[name].strip() for name in assessment.findings
+                    self._required(name) for name in assessment.findings
                 ),
                 references=references,
             ).rstrip()

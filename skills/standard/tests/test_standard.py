@@ -97,6 +97,8 @@ class StandardTest(unittest.TestCase):
         """
         review = self._review(MILL)
         self.assertIn("Check the broader rule.", review)
+        self.assertIn("I checked and found no narrower rule for this work", review)
+        self.assertIn(MILL["general_scope"], review)
         self.assertIn("paperboard mills covered by § 1910.261", review)
         self.assertIn("§ 1910.95", review)
         self.assertNotIn(
@@ -104,6 +106,108 @@ class StandardTest(unittest.TestCase):
         )
         self.assertNotIn("ship repairmen", review)
         self.assertNotIn("What the narrower rule leaves out", review)
+
+    def test_paper_mill_interview(self) -> None:
+        """Distinguish a narrower rule from a cross-industry rule in both modes.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the two reports.
+        Raises:
+            AssertionError: The interview confuses the two scopes or changes the notes.
+        """
+        with (
+            patch.object(cli, "sys") as terminal,
+            patch.object(cli.questionary, "text") as text,
+            patch.object(cli.questionary, "select") as select,
+        ):
+            terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
+            text.return_value.unsafe_ask.side_effect = [
+                *WORKPLACE.values(),
+                MILL["general_scope"],
+                MILL["compliance"],
+            ]
+            select.return_value.unsafe_ask.side_effect = ["start", "no", "no", "yes"]
+            result = CliRunner().invoke(cli.app, ["--sources"], catch_exceptions=False)
+        self.assertEqual(result.exit_code, 0, result.output)
+        specific = select.call_args_list[2]
+        self.assertIn("narrower", specific.args[0])
+        self.assertIn("**Narrower rule", result.stdout)
+        self.assertTrue(result.stdout.endswith(self._review(MILL)))
+
+    def test_blank_finding(self) -> None:
+        """Reject an empty finding only when this review selects it.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking active and inactive branches.
+        Raises:
+            AssertionError: A partial report appears or an unrelated review fails.
+        """
+        source = cli.Resources(Path(cli.__file__)).read()
+        prefix, marker, rest = source.template.partition("<!-- general -->")
+        _, following, suffix = rest.partition("<!-- neither -->")
+        control = self._review(SHIPYARD)
+        for blank in ("", "  \t\n "):
+            template = f"{prefix}{marker}\n{blank}\n{following}{suffix}"
+            with (
+                self.subTest(blank=blank),
+                patch.object(
+                    cli.Resources,
+                    "read",
+                    return_value=replace(source, template=template),
+                ),
+            ):
+                result = CliRunner().invoke(
+                    cli.app, ["--stdin"], input=json.dumps(MILL)
+                )
+                self.assertEqual(result.exit_code, 1, result.exception)
+                self.assertIn("STANDARD.md", result.stderr)
+                self.assertIn("general", result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertEqual(self._review(SHIPYARD), control)
+
+    def test_blank_source(self) -> None:
+        """Require a selected source only when the report includes the OSHA text.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after testing JSON, full interview and compact interview output.
+        Raises:
+            AssertionError: An incomplete source is displayed or blocks a compact review.
+        """
+        source = cli.Resources(Path(cli.__file__)).read()
+        for blank in ("", "  \t\n "):
+            paragraphs = dict(source.paragraphs)
+            paragraphs["OTHER_CONDITIONS"] = blank
+            damaged = replace(source, paragraphs=tuple(paragraphs.items()))
+            with (
+                self.subTest(blank=blank),
+                patch.object(cli.Resources, "read", return_value=damaged),
+            ):
+                runner = CliRunner()
+                submitted = runner.invoke(cli.app, ["--stdin"], input=json.dumps(MILL))
+                with (
+                    patch.object(cli, "sys") as terminal,
+                    patch.object(cli.AnswerReader, "choose", return_value="start"),
+                    patch.object(cli.AnswerReader, "interview", return_value=MILL),
+                ):
+                    terminal.stdin.isatty.return_value = True
+                    terminal.stdout.isatty.return_value = True
+                    requested = runner.invoke(cli.app, ["--sources"])
+                    compact = runner.invoke(cli.app)
+                for result in (submitted, requested):
+                    self.assertEqual(result.exit_code, 1, result.exception)
+                    self.assertIn("OTHER_CONDITIONS.md", result.stderr)
+                    self.assertNotIn("Safety review —", result.stdout)
+                self.assertEqual(submitted.stdout, "")
+                self.assertEqual(compact.exit_code, 0, compact.output)
+                self.assertIn("Check the broader rule.", compact.stdout)
+                self.assertNotIn("OSHA text for this review", compact.stdout)
 
     def test_scope_relationships(self) -> None:
         """Distinguish overlapping, separate, identical and unresolved rules.
@@ -205,6 +309,8 @@ class StandardTest(unittest.TestCase):
         }
         review = self._review({**facts, "specific": "no"})
         self.assertIn("Keep looking for a rule", review)
+        self.assertIn("found no narrower rule", review)
+        self.assertIn("found no broader rule", review)
         self.assertIn(
             "Check which rules apply", self._review({**facts, "specific": "unknown"})
         )

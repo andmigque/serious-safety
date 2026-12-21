@@ -93,13 +93,13 @@
       "questions": [
         {
           "name": "specific",
-          "message": "Have you found an OSHA rule that directly addresses this task or hazard?",
+          "message": "Have you found a narrower OSHA rule written specifically for this work? We’ll check broader rules in the next step.",
           "choices": {
-            "unknown": "I’m not sure or haven’t looked yet",
-            "yes": "Yes, I have a rule to check",
-            "no": "I checked and found no rule for this task or hazard"
+            "unknown": "I’m not sure whether a narrower rule applies",
+            "yes": "Yes, I have a narrower rule to check",
+            "no": "I checked and found no narrower rule for this work"
           },
-          "label": "Rule for this task or hazard"
+          "label": "Narrower rule"
         },
         {
           "name": "specific_scope",
