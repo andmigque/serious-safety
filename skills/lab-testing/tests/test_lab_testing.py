@@ -464,7 +464,11 @@ class LabTestingTest(unittest.TestCase):
                 patch("questionary.select") as select,
             ):
                 size.return_value.columns = 44
-                item = "Electron Microscope" if provision == "unknown" else "Fire extinguishers"
+                item = (
+                    "Electron Microscope"
+                    if provision == "unknown"
+                    else "Fire extinguishers"
+                )
                 changes = {"laboratory": "Qubit Corner", "item": item}
                 answers = self.answers | changes | {"provision": provision}
                 expected = self.review(**answers)
