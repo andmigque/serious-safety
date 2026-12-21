@@ -125,12 +125,16 @@ class Glossary:
                 isinstance(name, str) for name in excluded
             ):
                 raise ValueError("Expected a list of filenames to exclude.")
-            contents = dict(self._files.documents)["DEFINE.md"].strip().split("\n\n")
+            documents = dict(self._files.documents)
+            index = documents["DEFINE.md"]
+            contents = index.strip().split("\n\n")
             scope, source = contents[1], contents[-1]
+            indexed = set(re.findall(r"\]\((?:\./)?([\w.-]+\.md)\)", index))
             definitions = []
-            for filename, markdown in self._files.documents:
-                if filename in excluded:
-                    continue
+            for filename in sorted(indexed.difference(excluded)):
+                if filename not in documents:
+                    raise ValueError(f"Missing indexed definition {filename}.")
+                markdown = documents[filename]
                 heading, _, body = markdown.strip().partition("\n\n")
                 text, _, citation = body.rpartition("\n\n")
                 term = heading.removeprefix("# ").strip()
@@ -145,7 +149,7 @@ class Glossary:
 
 
 class Search:
-    """Rank complete definitions for one query."""
+    """Resolve a paragraph citation or rank terms for one query."""
 
     def __init__(self, query: str) -> None:
         """Normalize case, punctuation and spacing for matching.
@@ -157,22 +161,55 @@ class Search:
         Raises:
             ValueError: The query contains no letters or digits.
         """
+        self._original = query.strip()
         self._query = " ".join(utils.default_process(query).split())
-        self._paragraphs = tuple(re.findall(r"\([a-z]\)", query.casefold()))
         if not self._query:
             raise ValueError("Enter a term or paragraph citation.")
 
     def closest(self, glossary: GlossaryRecord) -> tuple[DefinitionRecord, ...]:
-        """Rank each definition once and retain the three best matches.
+        """Resolve citations before using RapidFuzz for terms and phrases.
 
         Args:
             glossary: The definitions to search.
         Returns:
-            The highest-ranked definitions in descending order.
+            One cited definition or the three highest-ranked terms.
         Raises:
-            No expected exceptions.
+            ValueError: The citation does not identify a bundled paragraph.
         """
+        if re.search(r"§|\d+\.\d+|^(?:paragraph\s*)?\(", self._original, re.IGNORECASE):
+            return (self._resolve_citation(glossary),)
         return tuple(sorted(glossary.definitions, key=self._rank, reverse=True)[:RESULT_LIMIT])
+
+    # Private because only citation searches need the source's paragraph structure.
+    def _resolve_citation(self, glossary: GlossaryRecord) -> DefinitionRecord:
+        """Match the entire reference against the citation and numbered text.
+
+        Args:
+            glossary: The definitions in the bundled edition.
+        Returns:
+            The complete definition containing the requested paragraph.
+        Raises:
+            ValueError: The section or paragraph path is unavailable.
+        """
+        query = "".join(self._original.casefold().split())
+        for entry in glossary.definitions:
+            citation = "".join(entry.citation.partition("·")[0].casefold().split())
+            section = citation.partition("§")[2]
+            parent = entry.text.partition(" ")[0]
+            references = {
+                citation,
+                citation.replace("§", ""),
+                section,
+                f"§{section}",
+                parent,
+                f"paragraph{parent}",
+            }
+            if query in references:
+                return entry
+            for child in re.findall(r"^(\(\d+\)) ", entry.text, re.MULTILINE):
+                if query.removesuffix(child) in references:
+                    return entry
+        raise ValueError(f"{self._original} is not a paragraph in this edition of § 1910.2.")
 
     # Private because only this search decides how to break ties between definitions.
     def _rank(self, entry: DefinitionRecord) -> tuple[bool, bool, bool, float]:
@@ -189,7 +226,7 @@ class Search:
         text = " ".join(utils.default_process(entry.text).split())
         citation = " ".join(utils.default_process(entry.citation).split())
         return (
-            self._query == term or entry.text.startswith(self._paragraphs),
+            self._query == term,
             self._query in term,
             self._query in text or self._query in citation,
             fuzz.WRatio(self._query, term),
@@ -257,26 +294,26 @@ def main(term: Annotated[list[str], typer.Argument(help="Term, citation or phras
     Returns:
         Displays one definition or exits without a selection.
     Raises:
-        typer.BadParameter: The term is empty.
+        typer.BadParameter: The term is empty or a citation is unavailable.
         typer.Exit: The source cannot be loaded or the user cancels.
     """
     try:
         search = Search(" ".join(term))
-    except ValueError as error:
-        raise typer.BadParameter(str(error)) from error
-    try:
         files = Resources().read()
         catalog = Glossary(files).parse()
         matches = search.closest(catalog)
-        display = Display(catalog)
-        selected = matches[0]
-        if sys.stdin.isatty() and sys.stdout.isatty():
-            selected = display.choose(matches)
-        if isinstance(selected, DefinitionRecord):
-            print(display.render(selected))
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from error
     except ResourceError as error:
         print(error, file=sys.stderr)
         raise typer.Exit(1) from error
+    try:
+        display = Display(catalog)
+        selected = matches[0]
+        if len(matches) > 1 and sys.stdin.isatty() and sys.stdout.isatty():
+            selected = display.choose(matches)
+        if isinstance(selected, DefinitionRecord):
+            print(display.render(selected))
     except (KeyboardInterrupt, EOFError) as error:
         raise typer.Exit(130) from error
 

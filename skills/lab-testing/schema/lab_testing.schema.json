@@ -4,9 +4,11 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "reason_prompt",
     "steps"
   ],
   "properties": {
+    "reason_prompt": {"$ref": "#/$defs/text"},
     "steps": {
       "type": "array",
       "minItems": 5,

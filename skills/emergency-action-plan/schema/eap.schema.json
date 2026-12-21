@@ -3,8 +3,27 @@
   "title": "Emergency Action Plan interview",
   "type": "object",
   "additionalProperties": false,
-  "required": ["steps", "output", "occupied"],
+  "required": ["welcome", "steps", "output", "occupied"],
   "properties": {
+    "welcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "summary", "prepare", "display", "write", "message", "choices"],
+      "properties": {
+        "title": {"$ref": "#/$defs/text"},
+        "summary": {"$ref": "#/$defs/text"},
+        "prepare": {"$ref": "#/$defs/text"},
+        "display": {"$ref": "#/$defs/delivery"},
+        "write": {"$ref": "#/$defs/delivery"},
+        "message": {"$ref": "#/$defs/text"},
+        "choices": {
+          "type": "object",
+          "required": ["start", "preview", "exit"],
+          "maxProperties": 3,
+          "additionalProperties": {"$ref": "#/$defs/text"}
+        }
+      }
+    },
     "occupied": {"$ref": "#/$defs/text"},
     "steps": {
       "type": "array",
@@ -34,6 +53,7 @@
   },
   "$defs": {
     "text": {"type": "string", "pattern": "\\S"},
+    "delivery": {"type": "string", "pattern": "\\{draft\\}"},
     "question": {
       "type": "object",
       "additionalProperties": false,

@@ -320,7 +320,7 @@ def main(
             err=True,
         )
         raise typer.Exit(1)
-    interactive = not command and sys.stdin.isatty() and sys.stdout.isatty()
+    interactive = sys.stdin.isatty() and sys.stdout.isatty()
     if command == "list" or (not command and not interactive):
         if ctx.args == ["--help"]:
             typer.echo(
@@ -335,12 +335,12 @@ def main(
 
     try:
         menu = SkillMenu()
-        if interactive:
+        if not command:
             command = menu.select(skills)
             if not command:
                 return
         skill = registry.resolve(skills, command)
-        arguments = menu.arguments(skill) if interactive else ctx.args
+        arguments = menu.arguments(skill) if interactive and not ctx.args else ctx.args
         SkillRunner().run(skill, arguments)
     except (KeyboardInterrupt, EOFError) as error:
         raise typer.Exit(130) from error
