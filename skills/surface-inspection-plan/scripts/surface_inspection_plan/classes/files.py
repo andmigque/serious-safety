@@ -6,7 +6,9 @@ import json
 import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import TextIO
 
+from ..exceptions import AnswerError, DraftExistsError, DraftWriteError, ResourceError
 from ..records import Plan
 
 
@@ -23,6 +25,43 @@ class Resources:
         """
         self.root = root
 
+    # All bundled files use UTF-8. Keep path and decoding failures at this boundary.
+    @staticmethod
+    def _text(path: Path) -> str:
+        """Read one questionnaire, schema or template file.
+
+        Args:
+            path: Bundled resource to read.
+        Returns:
+            The contents of the file.
+        Raises:
+            ResourceError: The resource is missing, unreadable or invalid UTF-8.
+        """
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as error:
+            raise ResourceError(f"Cannot read {path.name}. {error}") from error
+
+    # Only the interview definition and its schema must decode to JSON objects.
+    @classmethod
+    def _object(cls, path: Path) -> dict:
+        """Decode one bundled JSON object.
+
+        Args:
+            path: Questionnaire or schema.
+        Returns:
+            Its fields and values.
+        Raises:
+            ResourceError: The file does not contain a readable JSON object.
+        """
+        try:
+            data = json.loads(cls._text(path))
+        except ValueError as error:
+            raise ResourceError(f"Invalid JSON in {path.name}. {error}") from error
+        if not isinstance(data, dict):
+            raise ResourceError(f"Expected a JSON object in {path.name}.")
+        return data
+
     def load(self) -> tuple[dict, dict, dict[str, str]]:
         """Read the questionnaire, schema and Markdown from the checkout or wheel.
 
@@ -31,19 +70,34 @@ class Resources:
         Returns:
             Decoded configurations and raw document templates.
         Raises:
-            OSError: A resource cannot be read.
-            ValueError: Invalid JSON or text encoding.
+            ResourceError: A file cannot be read or decoded.
         """
-        config = json.loads((self.root / "data/sip.json").read_text(encoding="utf-8"))
-        schema = json.loads(
-            (self.root / "schema/sip.schema.json").read_text(encoding="utf-8")
-        )
+        config = self._object(self.root / "data/sip.json")
+        schema = self._object(self.root / "schema/sip.schema.json")
         sources = {
-            p.stem: p.read_text(encoding="utf-8")
+            p.stem: self._text(p)
             for p in (self.root / "templates").glob("*.md")
             if p.stem != "AGENTS"
         }
         return config, schema, sources
+
+
+class AnswerReader:
+    @staticmethod
+    def read(stream: TextIO) -> object:
+        """Decode a single submission before applying the active question rules.
+
+        Args:
+            stream: Standard input or another text stream.
+        Returns:
+            Unvalidated JSON supplied by the caller.
+        Raises:
+            AnswerError: The stream is unreadable or contains invalid JSON.
+        """
+        try:
+            return json.load(stream)
+        except (OSError, ValueError) as error:
+            raise AnswerError(str(error)) from error
 
 
 class Draft:
@@ -67,13 +121,24 @@ class Draft:
         Returns:
             The saved path.
         Raises:
-            FileExistsError: A previous draft occupies this path.
-            OSError: The directory or file cannot be written.
+            DraftExistsError: A previous draft occupies this path.
+            DraftWriteError: The directory or file cannot be written.
         """
-        data = plan.markdown.encode("utf-8")
-        self.path.parent.mkdir(exist_ok=True)
-        with NamedTemporaryFile(dir=self.path.parent, delete_on_close=False) as draft:
-            draft.write(data)
-            draft.close()
-            os.link(draft.name, self.path)
-        return self.path.resolve()
+        try:
+            data = plan.markdown.encode("utf-8")
+            self.path.parent.mkdir(exist_ok=True)
+            with NamedTemporaryFile(
+                dir=self.path.parent, delete_on_close=False
+            ) as draft:
+                if draft.write(data) != len(data):
+                    raise OSError("Incomplete draft write.")
+                draft.close()
+                try:
+                    os.link(draft.name, self.path)
+                except FileExistsError as error:
+                    raise DraftExistsError(
+                        f"{self.path} already exists and was preserved."
+                    ) from error
+            return self.path.resolve()
+        except (OSError, UnicodeError) as error:
+            raise DraftWriteError(f"Cannot write {self.path}. {error}") from error

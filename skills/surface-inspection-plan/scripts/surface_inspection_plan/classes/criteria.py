@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from string import Template
 from typing import cast
 
+from ..exceptions import ResourceError
 from ..records import Answers, Procedure
+from .passages import Passages
 
 
 class Criteria:
@@ -25,7 +26,23 @@ class Criteria:
         """
         self.config = config
         self.procedures = procedures
-        self.passages = passages
+        self.passages = Passages(passages)
+
+    # Selection is the point where a topic must have a mapped source procedure.
+    def _procedure(self, key: str) -> Procedure:
+        """Find the cited procedure for a selected topic.
+
+        Args:
+            key: Topic selected from the inventory.
+        Returns:
+            The corresponding inspection procedure.
+        Raises:
+            ResourceError: The mapped procedure is missing.
+        """
+        try:
+            return self.procedures[key]
+        except KeyError as error:
+            raise ResourceError(f"Missing inspection procedure: {key}.") from error
 
     def expand(self, topics: set[str]) -> set[str]:
         """Include related protections and training once per selection.
@@ -35,7 +52,7 @@ class Criteria:
         Returns:
             The full set of related procedures, including indirect dependencies.
         Raises:
-            KeyError: A configured procedure is missing.
+            ResourceError: A configured procedure is missing.
         """
         result = set()
         pending = list(topics)
@@ -47,7 +64,7 @@ class Criteria:
             pending.extend(self.config["includes"].get(key, []))
             if key not in self.procedures and key in self.config["includes"]:
                 continue
-            category = self.procedures[key].category
+            category = self._procedure(key).category
             if category == "falls":
                 pending.append("fall_scope")
             if category == "protection":
@@ -62,7 +79,8 @@ class Criteria:
         Returns:
             Matching cell, or a verification note for uncertain and blank cases.
         Raises:
-            ValueError: Table D-2 has an unexpected shape.
+            ResourceError: Table D-2 is missing or has an unexpected shape.
+            RenderError: The result passage cannot be filled.
         """
         low, high = self.config["thresholds"]["widths_in"]
         width, sides = stair["width"], stair["sides"]
@@ -70,11 +88,11 @@ class Criteria:
             return self.passages["rail_review"]
         rows = [
             line.strip("|").split("|")
-            for line in self.procedures["stair_rails"].instructions.splitlines()
+            for line in self._procedure("stair_rails").instructions.splitlines()
             if line.startswith("|")
         ]
         if len(rows) != 6 or any(len(row) != 5 for row in rows):
-            raise ValueError("Check the shape of Table D-2.")
+            raise ResourceError("Check the shape of Table D-2.")
         band = 0 if width < low else 1 if width <= high else 2
         if sides == "earth" and width < low:
             band = 3
@@ -82,7 +100,7 @@ class Criteria:
         cell = rows[band + 2][column].strip()
         if not cell:
             return self.passages["rail_review"]
-        return Template(self.passages["rail_result"]).substitute(requirement=cell)
+        return self.passages.fill("rail_result", requirement=cell)
 
     def stairway(self, item: Answers) -> tuple[set[str], list[str]]:
         """Evaluate flight, landing and handrail duties independently.
@@ -92,7 +110,8 @@ class Criteria:
         Returns:
             Relevant procedures and the specific handrail requirement.
         Raises:
-            ValueError: Table D-2 cannot be interpreted.
+            ResourceError: Table D-2 cannot be interpreted.
+            RenderError: The result passage cannot be filled.
         """
         limits = self.config["thresholds"]
         topics = {"stairs"}
@@ -162,7 +181,8 @@ class Criteria:
         Returns:
             Selected procedures and record-specific guidance.
         Raises:
-            ValueError: The stairway table is malformed.
+            ResourceError: A procedure, table or review passage is missing or invalid.
+            RenderError: A required result cannot be rendered.
         """
         limits = self.config["thresholds"]
         if group == "stairs":
@@ -254,7 +274,7 @@ class Criteria:
         Returns:
             Applicable topics before evaluating individual assets.
         Raises:
-            KeyError: A selected procedure is missing.
+            ResourceError: A selected procedure is missing.
         """
         topics = {"general", "training"}
         # These five fields are multiple-choice lists validated by QuestionRules.schema.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, SchemaError, ValidationError
 
 from ..exceptions import AnswerError, ResourceError
 from ..records import Answer, Answers, Question, Step
@@ -93,14 +93,13 @@ class QuestionRules:
         validator = Draft202012Validator(
             self.schema(), format_checker=Draft202012Validator.FORMAT_CHECKER
         )
-        if (
-            not validator.is_valid(value)
-            or isinstance(value, float)
-            and not math.isfinite(value)
-        ):
-            raise AnswerError(
-                f"Invalid answer for {path}. Check the type, units and choices."
-            )
+        message = f"Invalid answer for {path}. Check the type, units and choices."
+        try:
+            validator.validate(value)
+        except ValidationError as error:
+            raise AnswerError(message) from error
+        if isinstance(value, float) and not math.isfinite(value):
+            raise AnswerError(message)
         if self.question.questions and isinstance(value, list):
             for index, record in enumerate(value, 1):
                 Form(self.question.questions).validate(record, f"{path}[{index}]")
@@ -113,15 +112,18 @@ class QuestionRules:
         Returns:
             Normalized answer for this field.
         Raises:
-            ValueError: Invalid measurement or count.
+            AnswerError: Invalid measurement or count.
         """
         value = value.strip()
         if value.lower() == "unknown":
             return "unknown" if self.question.kind != "text" else value
-        if self.question.kind == "integer":
-            return int(value)
-        if self.question.kind in ("number", "positive"):
-            return float(value)
+        try:
+            if self.question.kind == "integer":
+                return int(value)
+            if self.question.kind in ("number", "positive"):
+                return float(value)
+        except ValueError as error:
+            raise AnswerError(f"Invalid number for {self.question.name}.") from error
         return value
 
 
@@ -138,14 +140,14 @@ class Form:
         """
         self.questions = questions
 
-    def validate(self, row: object, path: str) -> None:
+    def validate(self, row: object, path: str) -> Answers:
         """Check only applicable fields and reject stale or misspelled keys.
 
         Args:
             row: Answers for one scope.
             path: Record name.
         Returns:
-            Completes when all applicable fields are valid.
+            The validated answer object for this scope.
         Raises:
             AnswerError: The submission is invalid for this scope.
         """
@@ -164,6 +166,7 @@ class Form:
             raise AnswerError(
                 f"Unexpected or inactive fields in {path}: {', '.join(sorted(extra))}."
             )
+        return row
 
 
 class Interview:
@@ -191,14 +194,15 @@ class Interview:
         Returns:
             Completes after checking configuration and threshold order.
         Raises:
-            SchemaError: Invalid definition schema.
-            ValidationError: Invalid interview definition.
-            ResourceError: Thresholds are out of order.
+            ResourceError: The schema, questionnaire or thresholds are invalid.
         """
-        Draft202012Validator.check_schema(self.schema)
-        Draft202012Validator(
-            self.schema, format_checker=Draft202012Validator.FORMAT_CHECKER
-        ).validate(self.config)
+        try:
+            Draft202012Validator.check_schema(self.schema)
+            Draft202012Validator(
+                self.schema, format_checker=Draft202012Validator.FORMAT_CHECKER
+            ).validate(self.config)
+        except (SchemaError, ValidationError) as error:
+            raise ResourceError(f"Invalid questionnaire. {error.message}") from error
         for field_name in ("widths_in", "roof_ft"):
             low, high = self.config["thresholds"][field_name]
             if low >= high:

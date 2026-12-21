@@ -2,27 +2,30 @@
 
 from __future__ import annotations
 
-import json
 import shutil
 import sys
 from pathlib import Path
 from textwrap import fill
 from typing import Annotated
 
-import questionary
 import typer
-from jsonschema import SchemaError, ValidationError
 from surface_inspection_plan import (
     AnswerError,
+    AnswerReader,
     Answers,
     Criteria,
     Draft,
+    DraftExistsError,
+    DraftWriteError,
     Figure,
+    FigureOpenError,
     FigureViewer,
     Interview,
+    PromptError,
     Prompts,
     Question,
     Renderer,
+    RenderError,
     ResourceError,
     Resources,
     Templates,
@@ -66,7 +69,7 @@ def main(
         criteria = Criteria(config, procedures, passages)
         prompts = Prompts(config)
         if stdin:
-            answers = json.load(sys.stdin)
+            answers = form.validate(AnswerReader.read(sys.stdin), "plan")
         elif sys.stdin.isatty() and sys.stdout.isatty():
             welcome = config["welcome"]
             width = max(20, min(76, shutil.get_terminal_size().columns - 2))
@@ -102,17 +105,15 @@ def main(
                         row: Answers = {}
                         prompts.collect(step.questions, row)
                         areas.append(row)
-                        if not questionary.confirm(
-                            config["another_area"], default=False, auto_enter=False
-                        ).unsafe_ask():
+                        if not prompts.confirm(config["another_area"]):
                             break
                 else:
                     for row in areas:
                         typer.echo(f"{config['messages']['area']} — {row['location']}")
                         prompts.collect(step.questions, row)
+            form.validate(answers, "plan")
         else:
-            raise ValueError(config["messages"]["no_input"])
-        form.validate(answers, "plan")
+            raise AnswerError(config["messages"]["no_input"])
         site_questions = tuple(q for step in steps if step.area for q in step.questions)
         plan = Renderer(criteria, site_questions, ROOT / "templates").render(answers)
         if not stdin and not write:
@@ -121,11 +122,9 @@ def main(
         if write:
             try:
                 path = Draft(DRAFT).write(plan)
-            except FileExistsError as error:
-                if stdin or not prompts.display():
-                    raise ValueError(
-                        f"{DRAFT} already exists and was preserved."
-                    ) from error
+            except DraftExistsError:
+                if stdin or not prompts.confirm(config["occupied"]):
+                    raise
             else:
                 typer.echo(f"Saved {path}")
                 return
@@ -139,7 +138,7 @@ def main(
                 remaining.remove(selected)
                 try:
                     FigureViewer.open(selected)
-                except OSError:
+                except FigureOpenError:
                     typer.echo(
                         f"{config['messages']['figure_error']} {selected.path}",
                         err=True,
@@ -147,16 +146,12 @@ def main(
     except (EOFError, KeyboardInterrupt) as error:
         typer.echo("Interview cancelled.", err=True)
         raise typer.Exit(130) from error
-    except (SchemaError, ValidationError) as error:
-        typer.echo(f"Invalid questionnaire. {error.message}", err=True)
-        raise typer.Exit(1) from error
     except (
         AnswerError,
         ResourceError,
-        OSError,
-        TypeError,
-        ValueError,
-        KeyError,
+        RenderError,
+        PromptError,
+        DraftWriteError,
     ) as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1) from error
