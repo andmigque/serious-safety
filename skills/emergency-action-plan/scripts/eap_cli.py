@@ -199,6 +199,12 @@ class Questionnaire:
         for step in self._data["steps"]:
             for question in step["questions"]:
                 choices = question.get("choices", {})
+                if (
+                    choices
+                    and question.get("optional")
+                    and (question.get("multiple") or question["empty"] not in choices)
+                ):
+                    raise ResourceError(f"Invalid empty choice for {question['name']}.")
                 for rule in question.get("conflicts", ()):
                     if (
                         rule["answer"] not in earlier.get(rule["question"], {})
@@ -335,6 +341,8 @@ class QuestionRules:
                     "minItems": 1,
                     "uniqueItems": True,
                 }
+            if question.optional:
+                return {"anyOf": [choice, {"type": "string", "pattern": r"^\s*$"}]}
             return choice
         if question.optional:
             return {"type": "string"}
@@ -396,7 +404,8 @@ class AnswerValidator:
         Args:
             answers: Raw fields collected in the terminal or supplied as JSON.
         Returns:
-            Validated responses in question order, including optional blank text.
+            Validated responses in question order. A missing optional selection
+            uses the questionnaire's key for an unresolved answer.
         Raises:
             AnswerError: A response is invalid, missing or inapplicable.
         """
@@ -428,7 +437,10 @@ class AnswerValidator:
             if isinstance(value, list):
                 responses.append(AnswerRecord(question, tuple(value)))
             else:
-                responses.append(AnswerRecord(question, value.strip()))
+                response = value.strip()
+                if question.choices and question.optional and not response:
+                    response = question.empty
+                responses.append(AnswerRecord(question, response))
         return tuple(responses)
 
 

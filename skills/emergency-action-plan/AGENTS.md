@@ -44,6 +44,7 @@ Test the launcher by path from an empty working directory. Select multiple alert
 
 - The interactive and chat paths use the same ten steps and choice definitions.
 - All nine company and contact fields and all applicable follow-ups appear in the plan.
+- Step 1 asks separately who can explain the plan or assigned duties. An optional single choice uses the key in `empty` for missing or blank input. For `plan_contact`, that key is `unknown`. Test the confirmed company contact, other employees and an unresolved role independently of emergency reporting.
 - Only selected policies, alert methods and assignments appear.
 - The displayed and saved Markdown match for the same answers.
 - Display, cancellation and invalid answers create no draft. A second save preserves the original.
