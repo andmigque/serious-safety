@@ -214,7 +214,7 @@ class HazcomTest(unittest.TestCase):
         self.assertEqual(len(documents), 11)
         self.assertCountEqual(
             [name for doc in documents for name in doc.images],
-            images.values(),
+            [name for filenames in images.values() for name in filenames],
         )
         for doc in documents:
             for name in doc.images:
@@ -348,7 +348,9 @@ class HazcomTest(unittest.TestCase):
             OSError: The section cannot be read.
             AssertionError: Enter skips the image or the menu precedes the document.
         """
-        section = Template((self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")).substitute(json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]["choices"])
+        template = Template((self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8"))
+        filenames = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]["choices"]["PICTOGRAMS.md"]
+        section = template.substitute(dict(zip(template.get_identifiers(), filenames, strict=True)))
         events = Mock()
         with (
             patch("hazcom_cli.typer.echo", wraps=typer.echo) as display,
@@ -395,7 +397,9 @@ class HazcomTest(unittest.TestCase):
         with patch.object(ImageViewer, "open") as view:
             result = self.review("oxidizers", "\r\x03")
         self.assertEqual(result.exit_code, 0, result.exception)
-        section = Template((self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")).substitute(json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]["choices"])
+        template = Template((self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8"))
+        filenames = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]["choices"]["PICTOGRAMS.md"]
+        section = template.substitute(dict(zip(template.get_identifiers(), filenames, strict=True)))
         self.assertTrue(result.stdout.startswith(section))
         view.assert_not_called()
 
@@ -411,7 +415,7 @@ class HazcomTest(unittest.TestCase):
             AssertionError: A key press opens the wrong label or repeats an image.
         """
         prompt = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]
-        names = ["oxi252-pictograms.png", "oxi252-2a.png", "oxi252-2b.png"]
+        names = prompt["choices"]["OXI252.md"]
         images = [
             Image(name, self.templates / name) for name in names
         ]
@@ -508,7 +512,9 @@ class HazcomTest(unittest.TestCase):
         Raises:
             AssertionError: The failure hides the path or skips the remaining selection.
         """
-        section = Template((self.templates / "HS85.md").read_text(encoding="utf-8")).substitute(json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]["choices"])
+        template = Template((self.templates / "HS85.md").read_text(encoding="utf-8"))
+        filenames = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]["choices"]["HS85.md"]
+        section = template.substitute(dict(zip(template.get_identifiers(), filenames, strict=True)))
         for failure in (OSError("No viewer"), 3):
             with (
                 self.subTest(failure=failure),

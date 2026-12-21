@@ -9,7 +9,7 @@ description: Search OSHA 3636 (February 2013) for chemical labels, HazCom pictog
 
 1. Choose a short phrase from the question. Preserve product identifiers, regulatory references and pictogram names such as `flame over circle`.
 2. Run `hazcom` with the phrase as one argument. If the command is unavailable, use the [contents](templates/HAZCOM.md) to locate the relevant sections.
-3. Without an interactive terminal the command prints the question, three ranked headings and **Exit**. Present those choices in chat. Open the selected heading through the contents or stop on **Exit**. Resolve image variables using the `images.choices` mapping in [hazcom.json](data/hazcom.json).
+3. Without an interactive terminal the command prints the question, three ranked headings and **Exit**. Present those choices in chat. Open the selected heading through the contents or stop on **Exit**. Resolve image variables in first-appearance order using the selected document’s filename array in `images.choices` in [hazcom.json](data/hazcom.json).
 4. Read the full section, including qualifications and footnotes. For a symbol, compare the [Figure 1 image and hazard table](templates/PICTOGRAMS.md) on page 4. For packaging, distinguish the [OSHA inner label (2A) and DOT shipping label (2B)](templates/OXI252.md) on page 8.
 5. Cite the publication, edition, section and printed page. For example, “OSHA 3636 (February 2013), Pictograms, Figure 1, p. 4.” If the selected text does not answer the question, try a more specific search or explain what the brief leaves unanswered.
 

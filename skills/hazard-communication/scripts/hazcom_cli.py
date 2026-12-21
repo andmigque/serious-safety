@@ -61,12 +61,12 @@ class DocumentSearch:
     menu = root / "data/hazcom.json"
 
     @staticmethod
-    def read(templates: Path, images: dict[str, str]) -> list[Document]:
+    def read(templates: Path, images: dict[str, list[str]]) -> list[Document]:
         """Read and render each searchable Markdown section.
 
         Args:
             templates: Directory containing the publication sections.
-            images: Template variables mapped to image filenames.
+            images: Ordered image filenames keyed by document filename.
         Returns:
             Documents in filename order to make tied rankings reproducible.
         Raises:
@@ -79,9 +79,11 @@ class DocumentSearch:
             if file.name in {"HAZCOM.md", "AGENTS.md"}:
                 continue
             template = Template(file.read_text(encoding="utf-8"))
-            text = template.substitute(images)
+            filenames = images.get(file.name, [])
+            variables = dict(zip(template.get_identifiers(), filenames, strict=True))
+            text = template.substitute(variables)
             title = text.partition("\n")[0].removeprefix("# ")
-            documents.append(Document(title, text, tuple(images[name] for name in template.get_identifiers())))
+            documents.append(Document(title, text, tuple(filenames)))
         if not documents:
             raise ValueError("No searchable sections.")
         return documents

@@ -8,12 +8,18 @@
     "instruction": "(Use arrow keys and Enter)",
     "done": "Done",
     "choices": {
-      "pictograms": "pictograms.png",
-      "hs85_pictogram": "hs85-pictogram.png",
-      "hs85_label": "hs85-label.png",
-      "oxi252_pictograms": "oxi252-pictograms.png",
-      "oxi252_2a": "oxi252-2a.png",
-      "oxi252_2b": "oxi252-2b.png"
+      "PICTOGRAMS.md": [
+        "pictograms.png"
+      ],
+      "HS85.md": [
+        "hs85-pictogram.png",
+        "hs85-label.png"
+      ],
+      "OXI252.md": [
+        "oxi252-pictograms.png",
+        "oxi252-2a.png",
+        "oxi252-2b.png"
+      ]
     }
   }
 }
