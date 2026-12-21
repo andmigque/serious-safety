@@ -131,7 +131,7 @@ Start the ten-step interview from the repository root.
 ./skills/emergency-action-plan/eap.sh
 ```
 
-**Review the draft before use.** The command can accept conflicting instructions, such as telling everyone to evacuate immediately while assigning someone to stay behind. Resolve conflicts with the site’s safety lead. Verify how employees report fires and other emergencies under [29 CFR 1910.38(c)(1)](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.38).
+**Review the draft before use.** If everyone must evacuate immediately, the interview asks you to resolve any conflicting extinguisher or shutdown assignments. Review custom procedures with the site’s safety lead. Verify how employees report fires and other emergencies under [29 CFR 1910.38(c)(1)](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.38).
 
 Use Space to select each alert method and Enter to continue. After step 10, display the Markdown or save it to `drafts/eap.md` under your working directory. An existing draft is preserved. See [noninteractive input](skills/emergency-action-plan/SKILL.md#3-render-collected-answers) for `--stdin` and `--write`.
 

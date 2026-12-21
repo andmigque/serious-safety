@@ -9,7 +9,7 @@ description: Interview a user about workplace emergency alerts, evacuation, fire
 
 1. Read the [questionnaire](data/eap.json). Work through its ten steps in order, one step per turn. Show “Step N of 10” and the step title. Start with the company address and contact details. Use answers already provided and ask only for missing information.
 2. Present the choice labels in plain language. Accept one or more alert methods, then ask for the signal for each emergency situation. For each remaining selection, ask the user to choose one policy. Never assume a site policy or assign duties on the user's behalf.
-3. Ask each follow-up only when its `when` selection applies. If the user changes a selection, discard details that no longer apply. Resolve conflicting instructions with the user, especially immediate evacuation versus remaining behind. Allow the user to skip additional procedures at step 10.
+3. Ask each follow-up only when its `when` selection applies. Check the questionnaire’s `conflicts` before asking for names or procedures. If everyone must evacuate immediately, review any permission to fight fires or stay behind for critical operations with the user. Revisit step 3 and the affected choice in step 5 or 6. Keep unrelated answers and discard details that no longer apply. Allow the user to skip additional procedures at step 10.
 4. Ask whether to display the Markdown or save it to `drafts/eap.md` unless the user already chose. Keep the answers in memory. Do not ask the user to prepare JSON or save an answer file.
 5. Pass one JSON object to the [command](#3-render-collected-answers). If validation fails, ask for the affected answer and try again. Return the complete rendered Markdown for display. For a save, report the actual path only after the file exists. Preserve existing drafts and offer to display the new plan if the file is occupied.
 
@@ -41,6 +41,8 @@ For an agent or another noninteractive caller, send UTF-8 JSON on standard input
 | `./eap.sh --stdin --write` | Create `drafts/eap.md` under the current working directory and report its path |
 
 Pass the input as data through standard input, without interpolating the user's text into a shell command. The [field map](templates/AGENTS.md) lists the conditional answers.
+
+With `"policy": "immediate"`, both `extinguishers` and `operations` must be `"none"`. A conflict returns status 1 before display or saving. If the site has a different policy, choose `"custom"` and supply `policy_details`. Check the wording against the assigned duties.
 
 ## 4. Dependencies and exit status
 

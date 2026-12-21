@@ -83,10 +83,18 @@
           "name": "extinguishers",
           "message": "Who is authorized to use portable fire extinguishers?",
           "choices": {
-            "none": "Employees are not authorized to fight fires with portable fire extinguishers. In the event of fire, employees shall evacuate immediately.",
+            "none": "Employees are not authorized to fight fires with portable fire extinguishers. Follow the evacuation policy in section 3.",
             "any": "Portable fire extinguishers are provided for employee use. Any employee may use an extinguisher to attempt to put out a fire before evacuating.",
             "designated": "Only the following individuals are authorized to use portable fire extinguishers to attempt to put out a fire before evacuating."
-          }
+          },
+          "conflicts": [
+            {
+              "question": "policy",
+              "answer": "immediate",
+              "choices": ["any", "designated"],
+              "message": "Requiring immediate evacuation for everyone conflicts with using extinguishers before leaving. Review the evacuation policy and who may use extinguishers."
+            }
+          ]
         },
         {
           "name": "authorized",
@@ -104,7 +112,15 @@
           "choices": {
             "none": "No employees are authorized to delay evacuation for critical operations. Shutdown procedures are therefore not required.",
             "assigned": "The following employees shall remain to shut down or monitor critical operations before evacuating."
-          }
+          },
+          "conflicts": [
+            {
+              "question": "policy",
+              "answer": "immediate",
+              "choices": ["assigned"],
+              "message": "Requiring immediate evacuation for everyone conflicts with staying behind for critical operations. Review the evacuation policy and shutdown duties."
+            }
+          ]
         },
         {
           "name": "shutdown",
