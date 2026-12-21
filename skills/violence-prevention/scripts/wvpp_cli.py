@@ -39,11 +39,20 @@ class PlanError(Exception):
     """A problem with the packaged plan or its destination."""
 
 
-@dataclass(frozen=True)
 class PlanResources:
     """Read the skill's files independently of the caller's working directory."""
 
-    root: Path
+    def __init__(self, root: Path) -> None:
+        """Store the directory containing the configuration and templates.
+
+        Args:
+            root: The skill's checkout or installed resource directory.
+        Returns:
+            Initializes the resource loader.
+        Raises:
+            No exceptions.
+        """
+        self._root = root
 
     def settings(self) -> PlanSettings:
         """Load and validate the assembly instructions before using any paths.
@@ -57,20 +66,36 @@ class PlanResources:
             OSError: A resource cannot be read.
             UnicodeError: A resource is not UTF-8.
         """
+        schema = (self._root / "schema/wvpp.schema.json").read_text(encoding="utf-8")
+        data = (self._root / "data/wvpp.json").read_text(encoding="utf-8")
+        return self._parse_settings(data, schema)
+
+    # Private: only the resource loader resolves its configuration into settings.
+    @staticmethod
+    def _parse_settings(data_text: str, schema_text: str) -> PlanSettings:
+        """Validate configuration text without reading files or opening a prompt.
+
+        Args:
+            data_text: JSON configuration contents.
+            schema_text: JSON Schema contents.
+        Returns:
+            Immutable settings with distinct View and Write labels.
+        Raises:
+            PlanError: Invalid JSON, schema, configuration or choice labels.
+        """
         try:
-            schema = json.loads(
-                (self.root / "schema/wvpp.schema.json").read_text(encoding="utf-8")
-            )
-            data = json.loads(
-                (self.root / "data/wvpp.json").read_text(encoding="utf-8")
-            )
+            schema = json.loads(schema_text)
+            data = json.loads(data_text)
             validate(data, schema)
         except json.JSONDecodeError as error:
             raise PlanError(f"Invalid plan configuration or schema. {error}") from error
         except (ValidationError, SchemaError) as error:
             raise PlanError(f"Invalid plan configuration. {error.message}") from error
+        question = data["question"]
+        if question["view"].strip().casefold() == question["write"].strip().casefold():
+            raise PlanError("The two plan choices must have distinct labels.")
         return PlanSettings(
-            tuple(data["templates"]), Path(data["output"]), **data["question"]
+            tuple(data["templates"]), Path(data["output"]), **question
         )
 
     def sections(self, settings: PlanSettings) -> tuple[Section, ...]:
@@ -84,7 +109,7 @@ class PlanResources:
             OSError: A template is missing or unreadable.
             UnicodeError: A template is not UTF-8.
         """
-        directory = self.root / "templates"
+        directory = self._root / "templates"
         return tuple(
             Section(name, (directory / name).read_text(encoding="utf-8"))
             for name in settings.templates
