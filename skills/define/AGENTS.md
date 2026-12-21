@@ -2,11 +2,11 @@
 
 ## 1. Objective
 
-Use `define` to look up the eight terms in 29 CFR § 1910.2, *Definitions* (eCFR, December 17, 2026). For example, `define "national consensus standard"` should return one definition containing all three criteria.
+Use `define` to look up the eight terms in 29 CFR § 1910.2, *Definitions* (eCFR, December 17, 2026). For example, `define "national consensus standard"` returns one definition containing all three criteria.
 
 ## 2. Source and layout
 
-Follow the [page map](templates/AGENTS.md) for both PDF pages. Reserve the launcher, Python modules and mapped Markdown files until implementation and extraction.
+Follow the [page map](templates/AGENTS.md) for both PDF pages. The contents page supplies the introductory qualifier and dated source link. Each term has its own Markdown page.
 
 | File | Responsibility |
 |---|---|
@@ -14,7 +14,7 @@ Follow the [page map](templates/AGENTS.md) for both PDF pages. Reserve the launc
 | [define.sh](define.sh) | Start the locked project from any working directory |
 | [pyproject.toml](pyproject.toml) and [uv.lock](uv.lock) | Package `define = define_cli:app` for Python 3.13 or later |
 | [data/define.json](data/define.json) | Set the Questionary prompt and exit choice |
-| [schema/define.schema.json](schema/define.schema.json) | Check the top-level menu object |
+| [schema/define.schema.json](schema/define.schema.json) | Validate both required menu labels in the test suite |
 | [data/template_exclude.json](data/template_exclude.json) | Exclude the contents page and extraction instructions |
 | [scripts/define_cli.py](scripts/define_cli.py) | Load, rank, select and display definitions |
 | [tests/test_define.py](tests/test_define.py) | Test the lookup and menu with unittest |
@@ -28,7 +28,16 @@ Follow the [page map](templates/AGENTS.md) for both PDF pages. Reserve the launc
 
 ## 4. Verification
 
-Follow the [scaffold checks](../../AGENTS.md#39-verification). Verify that both menu strings are nonblank and that the two exclusions leave exactly eight definitions.
+Run these checks from the skill directory.
+
+```bash
+uv lock --check
+uv run --locked python -m unittest discover -s tests -v
+uv build --wheel
+./define.sh standard
+```
+
+Confirm that the three choices for `standard` are the three definitions containing that word. Select each one and verify the paragraph. Run again and choose Exit. From a different working directory, invoke the launcher by path with `"1910.2(g)(3)"` and check all three criteria in the result. The wheel must include the menu, exclusions, schema and nine source files under `define_resources`.
 
 ## 5. Acceptance criteria for implementation
 

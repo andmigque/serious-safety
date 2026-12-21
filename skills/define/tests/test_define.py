@@ -1,0 +1,231 @@
+"""Exercise the Part 1910 glossary, search and interactive menu."""
+
+import json
+import subprocess
+import sys
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from jsonschema import Draft202012Validator
+from typer.testing import CliRunner
+
+from scripts import define_cli as cli
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class DefineTest(unittest.TestCase):
+    """Verify the complete bundled edition and both terminal modes."""
+
+    def setUp(self) -> None:
+        """Load a fresh copy of the glossary for each test.
+
+        Args:
+            No arguments.
+        Returns:
+            Initializes the CLI runner and source records.
+        Raises:
+            cli.ResourceError: The bundled glossary is unavailable.
+        """
+        self.runner = CliRunner()
+        self.files = cli.Resources().read()
+        self.catalog = cli.Glossary(self.files).parse()
+
+    def test_menu_schema(self) -> None:
+        """Validate the menu and confirm that blank labels are rejected.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the two required labels.
+        Raises:
+            AssertionError: Invalid menu data passes validation or the shipped menu fails.
+        """
+        schema = json.loads((ROOT / "schema/define.schema.json").read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(schema)
+        menu = json.loads(self.files.menu)
+        self.assertTrue(validator.is_valid(menu))
+        for key in ("message", "exit"):
+            with self.subTest(key=key):
+                bad = {"question": {**menu["question"], key: " "}}
+                self.assertFalse(validator.is_valid(bad))
+                with self.assertRaises(cli.ResourceError):
+                    cli.Glossary(replace(self.files, menu=json.dumps(bad))).parse()
+
+    def test_terms_and_paragraphs(self) -> None:
+        """Look up all eight terms and their paragraph identifiers.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after verifying the source, exclusions and exact matches.
+        Raises:
+            AssertionError: A definition or source location is missing or incorrect.
+        """
+        terms = (
+            "Act", "Assistant Secretary of Labor", "Employer", "Employee",
+            "Commerce", "Standard", "National consensus standard", "Established Federal standard",
+        )
+        self.assertCountEqual(json.loads(self.files.exclusions), ["DEFINE.md", "AGENTS.md"])
+        self.assertCountEqual((entry.term for entry in self.catalog.definitions), terms)
+        for letter, term in zip("abcdefgh", terms, strict=True):
+            with self.subTest(term=term):
+                result = self.runner.invoke(cli.app, term.upper().split())
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertTrue(result.stdout.startswith(f"# {term}\n"))
+                self.assertIn(
+                    "As used in this part, unless the context clearly requires otherwise:",
+                    result.stdout,
+                )
+                self.assertIn(f"({letter}) {term} means ", result.stdout)
+                self.assertIn(f"29 CFR § 1910.2({letter})", result.stdout)
+                self.assertIn("December 17, 2026", result.stdout)
+                self.assertEqual(cli.Search(f"({letter})").closest(self.catalog)[0].term, term)
+
+    def test_cross_page_definition(self) -> None:
+        """Keep all three criteria in paragraph (g) when searching by citation.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the joined source text.
+        Raises:
+            AssertionError: A subparagraph is missing or the following term leaks in.
+        """
+        result = self.runner.invoke(cli.app, ["29 CFR § 1910.2(g)(3)"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertIn("(1) has been adopted", result.stdout)
+        self.assertIn("(2) was formulated", result.stdout)
+        self.assertIn("(3) has been designated", result.stdout)
+        self.assertIn("consultation with other appropriate Federal agencies", result.stdout)
+        self.assertIn("PDF pages 1–2", result.stdout)
+        self.assertNotIn("(h) Established Federal standard", result.stdout)
+
+    def test_typo_and_phrase_matches(self) -> None:
+        """Rank misspellings, overlapping headings and phrases from the source.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the three distinct results for each query.
+        Raises:
+            AssertionError: The closest definition is wrong or a result repeats.
+        """
+        for query, term in (
+            ("standrd", "Standard"),
+            ("employr", "Employer"),
+            ("emplyee", "Employee"),
+            ("consesus", "National consensus standard"),
+            ("April 28, 1971", "Established Federal standard"),
+            ("political subdivision", "Employer"),
+            ("trust territory", "Commerce"),
+        ):
+            with self.subTest(query=query):
+                matches = cli.Search(query).closest(self.catalog)
+                self.assertEqual(matches[0].term, term)
+                self.assertEqual(len(matches), 3)
+                self.assertEqual(len(set(matches)), 3)
+
+    def test_redirected_lookup(self) -> None:
+        """Run the script outside the checkout with redirected input and output.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the best match and the working directory.
+        Raises:
+            AssertionError: The script prompts, creates a file or returns a wrong definition.
+        """
+        with TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/define_cli.py"), "employer"],
+                cwd=directory, stdin=subprocess.DEVNULL, capture_output=True,
+                text=True, timeout=10, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("political subdivision of a State", result.stdout)
+            self.assertNotIn(self.catalog.message, result.stdout)
+            self.assertNotIn("Employee means", result.stdout)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_interactive_selection(self) -> None:
+        """Offer the ranked choices and display the user's second selection.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the prompt, exit option and selected definition.
+        Raises:
+            AssertionError: The menu or output differs from the user's selection.
+        """
+        matches = cli.Search("standard").closest(self.catalog)
+        with patch.object(cli, "sys") as streams, patch.object(cli.questionary, "select") as select:
+            streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = True
+            select.return_value.unsafe_ask.return_value = matches[1]
+            result = self.runner.invoke(cli.app, ["standard"])
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(select.call_args.args, (self.catalog.message,))
+        choices = select.call_args.kwargs["choices"]
+        self.assertEqual([choice.value for choice in choices[:-1]], list(matches))
+        self.assertEqual(choices[-1], self.catalog.exit_label)
+        self.assertIn(matches[1].text, result.stdout)
+        self.assertNotIn(matches[0].text, result.stdout)
+
+    def test_exit_and_cancellation(self) -> None:
+        """Leave the menu without printing any definition.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking Exit, Ctrl-C and end of input.
+        Raises:
+            AssertionError: Cancellation displays a definition or reports the wrong status.
+        """
+        with patch.object(cli, "sys") as streams, patch.object(cli.questionary, "select") as select:
+            streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = True
+            select.return_value.unsafe_ask.side_effect = [
+                self.catalog.exit_label, KeyboardInterrupt, EOFError
+            ]
+            for expected in (0, 130, 130):
+                result = self.runner.invoke(cli.app, ["employee"])
+                self.assertEqual(result.exit_code, expected, result.output)
+                self.assertEqual(result.stdout, "")
+
+    def test_blank_or_missing_query(self) -> None:
+        """Reject blank, missing and punctuation-only searches.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking usage errors.
+        Raises:
+            AssertionError: Invalid input returns a definition.
+        """
+        for args in ([], ["   "], ["?!"]):
+            with self.subTest(args=args):
+                result = self.runner.invoke(cli.app, args)
+                self.assertEqual(result.exit_code, 2)
+                self.assertNotIn(self.catalog.scope, result.output)
+
+    def test_missing_or_malformed_source(self) -> None:
+        """Report unavailable resources without a traceback or a partial result.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking filesystem and parsing errors.
+        Raises:
+            AssertionError: A broken source is accepted or exposes a traceback.
+        """
+        with TemporaryDirectory() as directory, self.assertRaises(cli.ResourceError):
+            cli.Resources(Path(directory) / "scripts").read()
+        with patch.object(cli.Resources, "read", return_value=replace(self.files, documents=())):
+            result = self.runner.invoke(cli.app, ["standard"])
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("Invalid definition files", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(result.stdout, "")
