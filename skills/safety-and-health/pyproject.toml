@@ -1,0 +1,33 @@
+[project]
+name = "safety-and-health"
+version = "0.1.0"
+description = "Draft a safety and health plan from the seven core elements of OSHA 3885."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "jsonschema",
+]
+
+[project.scripts]
+shp = "shp_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+package-dir = {"" = "scripts", shp_resources = "."}
+packages = ["shp_resources"]
+py-modules = ["shp_cli"]
+
+[tool.setuptools.package-data]
+shp_resources = [
+    "data/shp.json",
+    "schema/shp.schema.json",
+    "templates/*.md",
+]
+
+[tool.setuptools.exclude-package-data]
+shp_resources = ["templates/AGENTS.md"]
