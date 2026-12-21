@@ -107,6 +107,58 @@ class PlanTest(unittest.TestCase):
         with self.assertRaises(PlanError):
             resources.settings()
 
+    def test_menu_labels(self) -> None:
+        """Reject indistinguishable or blank choices before preparing a plan.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking valid labels and both invalid delivery paths.
+        Raises:
+            OSError: The temporary resources cannot be prepared.
+            AssertionError: An invalid configuration reaches plan delivery.
+        """
+        directory = Path(self.enterContext(TemporaryDirectory()))
+        for name in ("data", "schema"):
+            shutil.copytree(ROOT / name, directory / name)
+        path = directory / "data/wvpp.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        resources = PlanResources(directory)
+        settings = resources.settings()
+        self.assertEqual((settings.view, settings.write), ("View", "Write"))
+
+        self.enterContext(patch.object(wvpp_cli, "ROOT", directory))
+        self.enterContext(chdir(directory))
+        sections = self.enterContext(patch.object(PlanResources, "sections"))
+        choose = self.enterContext(patch.object(Delivery, "choose"))
+        write = self.enterContext(patch.object(Delivery, "write"))
+        streams = self.enterContext(patch.object(wvpp_cli, "sys"))
+        for view, save in (
+            ("Write", "Write"),
+            ("WRITE", "write"),
+            ("  Write  ", "Write"),
+            (" ", "Write"),
+            ("View", " "),
+        ):
+            with self.subTest(view=view, write=save):
+                question = data["question"] | {"view": view, "write": save}
+                path.write_text(
+                    json.dumps(data | {"question": question}), encoding="utf-8"
+                )
+                with self.assertRaises(PlanError):
+                    resources.settings()
+                for terminal in (True, False):
+                    streams.stdin.isatty.return_value = terminal
+                    streams.stdout.isatty.return_value = terminal
+                    result = CliRunner().invoke(app)
+                    self.assertEqual(result.exit_code, 1, result.output)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("Cannot prepare the plan", result.stderr)
+        sections.assert_not_called()
+        choose.assert_not_called()
+        write.assert_not_called()
+        self.assertFalse(settings.output.exists())
+
     def test_incomplete_templates(self) -> None:
         """Stop before prompting or emitting a partial plan on resource failure.
 
