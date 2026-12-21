@@ -428,6 +428,47 @@ class SkillExecutionTest(unittest.TestCase):
                 self.assertEqual(self.run_search(second / script, " ").returncode, 2)
                 self.assertFalse((self.caller / "bin" / command).exists())
 
+    @unittest.skipUnless(hasattr(os, "openpty"), "Requires a pseudo-terminal")
+    def test_interviews_with_redirected_output(self) -> None:
+        """Leave redirected output empty when an interview has no JSON input.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after exercising each interview with terminal input.
+        Raises:
+            AssertionError: A prompt reaches the file or the command creates a draft.
+            OSError: The terminal or process could not be opened.
+            subprocess.TimeoutExpired: A command waits for an invisible prompt.
+        """
+        for name, command in (
+            ("emergency-action-plan", "eap"),
+            ("lab-testing", "lab-testing"),
+            ("standard", "standard"),
+            ("surface-inspection-plan", "sip"),
+        ):
+            with self.subTest(command=command):
+                self.copy_project(name)
+                master, slave = os.openpty()
+                try:
+                    result = subprocess.run(
+                        [sys.executable, str(self.launcher), command],
+                        cwd=self.caller,
+                        stdin=slave,
+                        capture_output=True,
+                        text=True,
+                        timeout=90,
+                        check=False,
+                    )
+                finally:
+                    os.close(slave)
+                    os.close(master)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("--stdin", result.stderr)
+                self.assertNotIn("Start interview", result.stderr)
+                self.assertFalse(any(self.caller.iterdir()))
+
     def test_write_draft(self) -> None:
         """Write the documented SIP example under the caller and preserve an existing draft.
 

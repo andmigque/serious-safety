@@ -548,6 +548,8 @@ def main(
         data, schema, template = Resources(Path(__file__)).read()
         interview = Questionnaire(data, schema, template).build()
         rules = InterviewRules(interview)
+        if not stdin and sys.stdin.isatty() and not sys.stdout.isatty():
+            raise AnswerError("To redirect the review, use --stdin with JSON answers.")
         if stdin:
             answers = AnswerReader(sys.stdin).read()
         elif sys.stdin.isatty():

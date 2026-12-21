@@ -675,7 +675,7 @@ def main(
         prompts = Prompts(interview, columns)
         if stdin:
             answers = AnswerReader(sys.stdin).read()
-        elif sys.stdin.isatty():
+        elif sys.stdin.isatty() and sys.stdout.isatty():
             welcome = interview.welcome
             width = max(20, min(76, columns - 2))
             delivery = welcome.write if write else welcome.display
