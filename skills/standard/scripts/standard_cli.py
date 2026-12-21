@@ -593,6 +593,8 @@ def main(
         questionnaire = Questionnaire(source)
         width = max(12, min(80, get_terminal_size().columns - 6))
         reader = AnswerReader(sys.stdin, width)
+        if not stdin and sys.stdin.isatty() and not sys.stdout.isatty():
+            raise AnswerError("To redirect the review, use --stdin with JSON answers.")
         if not stdin and sys.stdin.isatty():
             welcome = questionnaire.welcome
             typer.secho(

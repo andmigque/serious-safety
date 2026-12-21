@@ -451,7 +451,7 @@ class StandardTest(unittest.TestCase):
                 patch.object(cli.questionary, "select") as select,
             ):
                 terminal.stdin.isatty.return_value = True
-                terminal.stdout.isatty.return_value = False
+                terminal.stdout.isatty.return_value = True
                 text.return_value.unsafe_ask.side_effect = [
                     "Ohio",
                     "Heat Exposure",

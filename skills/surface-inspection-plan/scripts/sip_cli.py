@@ -922,7 +922,7 @@ def main(
         prompts = Prompts(config)
         if stdin:
             answers = json.load(sys.stdin)
-        elif sys.stdin.isatty():
+        elif sys.stdin.isatty() and sys.stdout.isatty():
             welcome = config["welcome"]
             width = max(20, min(76, shutil.get_terminal_size().columns - 2))
             typer.secho(f"\n{welcome['title']}  ·  {len(steps)} steps", bold=True)
