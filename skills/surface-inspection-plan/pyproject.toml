@@ -17,5 +17,18 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-package-dir = {"" = "scripts"}
+include-package-data = false
+package-dir = {"" = "scripts", sip_resources = "."}
+packages = ["sip_resources"]
 py-modules = ["sip_cli"]
+
+[tool.setuptools.package-data]
+sip_resources = [
+    "data/sip.json",
+    "schema/sip.schema.json",
+    "templates/*.md",
+    "templates/figure_d_*.svg",
+]
+
+[tool.setuptools.exclude-package-data]
+sip_resources = ["templates/AGENTS.md"]

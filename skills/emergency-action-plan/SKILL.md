@@ -31,7 +31,7 @@ Use the arrow keys and Enter for single selections. For alerts, toggle each appl
 
 If `drafts/eap.md` already exists, the interview offers to display the new plan and leaves the previous draft intact. A noninteractive save returns an error in this case.
 
-The launcher runs the locked project with Python 3.13 or later. To run `eap` from any directory, use `uv tool install --editable .` from the skill directory. Keep the checkout in place so the command can read its questionnaire, schema and Markdown template.
+The launcher runs the locked project with Python 3.13 or later. Run `uv tool install .` from the skill directory for a standalone `eap` command with its questionnaire, schema and template. For development, use `uv tool install --editable .` and keep the checkout in place.
 
 ## 3. Render collected answers
 
@@ -45,6 +45,23 @@ For an agent or another noninteractive caller, send UTF-8 JSON on standard input
 Pass the input as data through standard input, without interpolating the user's text into a shell command. The [field map](templates/AGENTS.md) lists the conditional answers.
 
 With `"policy": "immediate"`, both `extinguishers` and `operations` must be `"none"`. A conflict returns status 1 before display or saving. If the site has a different policy, choose `"custom"` and supply `policy_details`. Check the wording against the assigned duties.
+
+Use this fictional interview to test `eap --stdin`. Replace the example details and procedures with verified site answers before drafting a workplace plan.
+
+```json
+{
+  "company": "Maple Works", "street": "18 Lake Street",
+  "city": "Boston", "state": "MA", "zip": "02108",
+  "contact": "Ana Pérez", "title": "Site Manager",
+  "phone": "617-555-0123", "email": "ana@example.org",
+  "reporting": "Use the site radio to report the location to dispatch.",
+  "alerts": ["alarm"], "signals": "Three pulses mean evacuate.",
+  "policy": "immediate", "routes": "nearest",
+  "extinguishers": "none", "operations": "none", "duties": "none",
+  "assembly": "North parking lot",
+  "accounting": "Supervisors check the shift roster."
+}
+```
 
 ## 4. Dependencies and exit status
 

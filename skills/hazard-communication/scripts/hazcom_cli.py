@@ -72,7 +72,8 @@ class Question:
 
 
 class DocumentSearch:
-    root = Path(__file__).resolve().parents[1]
+    module = Path(__file__).resolve().parent
+    root = module.parent if module.name == "scripts" else module / "hazcom_resources"
     templates = root / "templates"
     exclusions = root / "data/template_exclude.json"
     menu = root / "data/hazcom.json"

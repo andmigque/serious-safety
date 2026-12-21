@@ -16,7 +16,8 @@ import typer
 from jsonschema import Draft202012Validator, SchemaError, ValidationError
 
 app = typer.Typer(add_completion=False)
-ROOT = Path(__file__).resolve().parents[1]
+MODULE = Path(__file__).resolve().parent
+ROOT = MODULE.parent if MODULE.name == "scripts" else MODULE / "eap_resources"
 DRAFT = Path("drafts/eap.md")
 type RawAnswers = dict[str, str | list[str]]
 
@@ -100,13 +101,13 @@ class DraftExistsError(DraftWriteError):
 
 
 class Resources:
-    """Load the interview definition from the editable skill directory."""
+    """Load the interview definition from the checkout or installed wheel."""
 
     def __init__(self, root: Path = ROOT) -> None:
         """Set the directory containing the interview files.
 
         Args:
-            root: Skill checkout containing data, schema and templates.
+            root: Directory containing data, schema and templates.
         Returns:
             Initializes the resource reader.
         Raises:
