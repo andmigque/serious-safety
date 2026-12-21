@@ -17,8 +17,85 @@ class Document:
     text: str
 
 
+@dataclass(frozen=True)
+class Question:
+    message: str
+    exit: str
+
+
+class ResourceError(Exception):
+    """A search configuration file is unavailable or invalid."""
+
+
+class Resources:
+    """Validate search configuration before ranking or displaying any sections."""
+
+    # Readers below check the shape of each file before returning it to the CLI.
+    @staticmethod
+    def _json(path: Path) -> object:
+        """Decode one UTF-8 configuration file.
+
+        Args:
+            path: Menu or template exclusion file.
+        Returns:
+            The decoded JSON value.
+        Raises:
+            ResourceError: The file cannot be read or decoded.
+        """
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise ResourceError(f"Cannot read {path.name}.") from error
+
+    @classmethod
+    def exclusions(cls, path: Path) -> list[str]:
+        """Keep the contents and extraction instructions out of search results.
+
+        Args:
+            path: Template exclusion file.
+        Returns:
+            Both reserved filenames in the configured order.
+        Raises:
+            ResourceError: The file is unavailable or excludes the wrong sections.
+        """
+        names = cls._json(path)
+        if (
+            not isinstance(names, list)
+            or len(names) != 2
+            or not all(name in names for name in ("RIGHTS.md", "AGENTS.md"))
+        ):
+            raise ResourceError(f"Invalid exclusions in {path.name}.")
+        return names
+
+    @classmethod
+    def menu(cls, path: Path) -> Question:
+        """Check the labels used by the section menu.
+
+        Args:
+            path: Menu configuration.
+        Returns:
+            The question and Exit label.
+        Raises:
+            ResourceError: The file is unavailable or a menu field is invalid.
+        """
+        menu = cls._json(path)
+        if not isinstance(menu, dict) or menu.keys() != {"question"}:
+            raise ResourceError(f"Invalid menu in {path.name}.")
+        question = menu["question"]
+        if (
+            not isinstance(question, dict)
+            or question.keys() != {"message", "exit"}
+            or not all(
+                isinstance(label, str) and label.strip() for label in question.values()
+            )
+        ):
+            raise ResourceError(f"Invalid question in {path.name}.")
+        return Question(**question)
+
+
 class DocumentSearch:
-    root = Path(__file__).resolve().parents[1]
+    module = Path(__file__).resolve().parent
+    root = module.parent if module.name == "scripts" else module / "rights_resources"
     exclusions = root / "data/template_exclude.json"
     templates = root / "templates"
     rights = root / "data/rights.json"
@@ -76,17 +153,21 @@ def main(query: str) -> None:
         Displays the selected Markdown document or exits without opening one.
     Raises:
         typer.BadParameter: The search phrase is blank.
-        typer.Exit: The booklet or one of its indexed sections is unavailable.
-        OSError: A configuration file cannot be read.
-        ValueError: A file cannot be decoded or contains invalid JSON.
+        typer.Exit: The configuration or an indexed section cannot be loaded.
     """
     query = query.strip()
     if not query:
         raise typer.BadParameter("Enter a search phrase.", param_hint="QUERY")
 
-    excluded: list[str] = json.loads(
-        DocumentSearch.exclusions.read_text(encoding="utf-8")
-    )
+    try:
+        question = Resources.menu(DocumentSearch.rights)
+        excluded = Resources.exclusions(DocumentSearch.exclusions)
+    except ResourceError as error:
+        typer.echo(
+            f"{error} Restore it in data/ from a clean copy of the skill.", err=True
+        )
+        raise typer.Exit(code=1) from error
+
     try:
         documents = DocumentSearch.read(DocumentSearch.templates, excluded)
     except (OSError, ValueError) as error:
@@ -95,13 +176,12 @@ def main(query: str) -> None:
     documents.sort(key=lambda doc: DocumentSearch.rank(query, doc), reverse=True)
     matches = {doc.title: doc for doc in documents[:3]}
 
-    question = json.loads(DocumentSearch.rights.read_text(encoding="utf-8"))["question"]
-    choices = [*matches, question["exit"]]
+    choices = [*matches, question.exit]
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        typer.echo("\n".join([question["message"], *choices]))
+        typer.echo("\n".join([question.message, *choices]))
         return
 
-    selected = questionary.select(question["message"], choices=choices).ask()
+    selected = questionary.select(question.message, choices=choices).ask()
     if selected in matches:
         typer.echo(matches[selected].text, nl=False)
 

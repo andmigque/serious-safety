@@ -51,7 +51,7 @@ Reopen your terminal and confirm that `uv --version` prints a version.
 
 ### Install rights
 
-From the directory containing this file, install `rights` once with Python 3.13 or later.
+Use Python 3.13 or later. From the directory containing this file, run `uv tool install .` for a standalone command with the booklet. To use the files in your checkout as you edit them, keep the checkout in place and run the following command.
 
 ```bash
 uv tool install --editable .
@@ -82,6 +82,10 @@ Choose a short phrase from the question. Preserve numbers and time units. Pass t
 - **Without command access**, open the [booklet contents](templates/RIGHTS.md#contents) and follow the relevant heading, such as [Posting Requirements](templates/POSTING.md). If several headings fit, offer them to the user and let them choose a section or **Exit**.
 
 Read the full section and verify any deadlines, conditions and exceptions. Try another phrase or check related headings if needed. Cite OSHA 3000-07R 2026 and the section heading in the response. If the booklet does not answer the question, say so.
+
+## Search errors
+
+A blank query exits with status 2. If the command reports a problem with [rights.json](data/rights.json) or [template_exclude.json](data/template_exclude.json), it exits with status 1 before showing any choices. Restore the named file from a clean copy of the same release and repeat the search.
 
 ## Sources
 

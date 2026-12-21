@@ -34,6 +34,8 @@ Before asking for the applicable provision, show the lookup instructions and exa
 
 From this skill directory, use [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.13 or later. Run `./lab_testing.sh` for the five-step interview. Use arrows and Enter for choices. Enter `unknown` for missing evidence. Press Ctrl-C to cancel. The command displays Markdown and creates no report file.
 
+Choose **Start interview** to enter the site and item, **Preview steps** to see the five topics and return to the menu, or **Exit** to leave without supplying any records.
+
 For a standalone command, run `uv tool install .` here, then run `lab-testing` from any directory.
 
 ### 3.1 JSON input

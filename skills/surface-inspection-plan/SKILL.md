@@ -43,7 +43,9 @@ After step 10, choose display or save. After display, select an applicable figur
 | `./sip.sh --stdin` | Read JSON and return only Markdown on standard output |
 | `./sip.sh --stdin --write` | Read JSON and create a new draft without prompts |
 
-An existing draft is preserved. An interactive save offers display instead. An unattended save reports the collision. To install the command for use from another directory, run `uv tool install --editable .` from this skill directory. Keep the checkout in place for the questionnaire, templates and figures.
+An existing draft is preserved. An interactive save offers display instead. An unattended save reports the collision.
+
+Run `uv tool install .` from this skill directory for a standalone `sip` command with its questionnaire, schema, templates and figures. For development, use `uv tool install --editable .` and keep the checkout in place.
 
 ## 3. Render collected answers
 
