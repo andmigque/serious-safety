@@ -1,6 +1,6 @@
 ---
 name: emergency-action-plan
-description: Interview a user about workplace emergency alerts, evacuation, fire extinguishers, critical operations, rescue duties, assembly and headcounts. Use to draft an emergency action plan (EAP), display it in Markdown or save it to drafts/eap.md.
+description: Interview a user about workplace emergency reporting, alerts, evacuation, fire extinguishers, critical operations, rescue duties, assembly and headcounts. Use to draft an emergency action plan (EAP), display it in Markdown or save it to drafts/eap.md.
 ---
 
 # Emergency Action Plan
@@ -8,7 +8,7 @@ description: Interview a user about workplace emergency alerts, evacuation, fire
 ## 1. In chat
 
 1. Read the [questionnaire](data/eap.json). Work through its ten steps in order, one step per turn. Show “Step N of 10” and the step title. Start with the company address and contact details. Use answers already provided and ask only for missing information.
-2. Present the choice labels in plain language. Accept one or more alert methods, then ask for the signal for each emergency situation. For each remaining selection, ask the user to choose one policy. Never assume a site policy or assign duties on the user's behalf.
+2. Present the choice labels in plain language. In step 2, ask how someone reports a fire or other emergency. Leave the procedure blank if it is unknown or unverified. Never infer it from the company contact or alarm signals. Accept one or more alert methods, then ask for the signal for each emergency situation. For each remaining selection, ask the user to choose one policy. Never assume a site policy or assign duties on the user's behalf.
 3. Ask each follow-up only when its `when` selection applies. If the user changes a selection, discard details that no longer apply. Resolve conflicting instructions with the user, especially immediate evacuation versus remaining behind. Allow the user to skip additional procedures at step 10.
 4. Ask whether to display the Markdown or save it to `drafts/eap.md` unless the user already chose. Keep the answers in memory. Do not ask the user to prepare JSON or save an answer file.
 5. Pass one JSON object to the [command](#3-render-collected-answers). If validation fails, ask for the affected answer and try again. Return the complete rendered Markdown for display. For a save, report the actual path only after the file exists. Preserve existing drafts and offer to display the new plan if the file is occupied.
@@ -33,7 +33,7 @@ The launcher runs the locked project with Python 3.13 or later. To run `eap` fro
 
 ## 3. Render collected answers
 
-For an agent or another noninteractive caller, send UTF-8 JSON on standard input. Use each question's `name` as a key. Text answers are strings, including ZIP codes and phone numbers. Use the matching choice key for single selections and an array of distinct keys for `alerts`. Include only applicable follow-ups. Omit `additional` if skipped. The delivery option is a command flag.
+For an agent or another noninteractive caller, send UTF-8 JSON on standard input. Use each question's `name` as a key. Text answers are strings, including ZIP codes and phone numbers. Use the matching choice key for single selections and an array of distinct keys for `alerts`. Include only applicable follow-ups. Omit `reporting` if unverified and `additional` if skipped. A missing or blank `reporting` answer leaves a warning in the draft. The delivery option is a command flag.
 
 | Command | Result |
 |---|---|

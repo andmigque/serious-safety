@@ -7,7 +7,7 @@ Use [EAP.md](EAP.md) for the Markdown layout and [eap.json](../data/eap.json) fo
 | Step | Section | Fields and follow-ups |
 |---|---|---|
 | 1 | Company and contact | `company`, `street`, `city`, `state`, `zip`, `contact`, `title`, `phone`, `email` |
-| 2 | Alerts | List each selected `alerts` label as a bullet. Replace Other with `other_alerts`. Include `signals` separately. |
+| 2 | Emergency reporting and alerts | Use `reporting` or its configured missing-procedure warning. Keep the site review notice in either case. List each selected `alerts` label as a bullet. Replace Other with `other_alerts`. Include `signals` separately. |
 | 3 | Evacuation policy | `policy` and, for a custom policy, `policy_details` |
 | 4 | Evacuation routes | `routes` and, for custom routes, `route_details` |
 | 5 | Portable fire extinguishers | `extinguishers` and, for designated users, `authorized` |
