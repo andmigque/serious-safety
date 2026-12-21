@@ -373,6 +373,66 @@ class StandardTest(unittest.TestCase):
             self.assertEqual(provider.call_count, len(submission))
             self.assertEqual(self._review(answers), self._review(submission))
 
+    def test_welcome_preview_and_exit(self) -> None:
+        """Repeat the preview without asking for work details or producing a report.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the configured choices and ordered titles.
+        Raises:
+            AssertionError: The preview differs from the interview or collects facts.
+        """
+        source = cli.Resources(Path(cli.__file__)).read()
+        data = json.loads(source.questionnaire)
+        menu = data["welcome"]
+        with (
+            patch.object(cli, "sys") as terminal,
+            patch.object(cli.questionary, "select") as select,
+            patch.object(cli.AnswerReader, "interview") as interview,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.unsafe_ask.side_effect = ["preview", "preview", "exit"]
+            result = CliRunner().invoke(cli.app, ["--sources"], catch_exceptions=False)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn(f"{menu['title']}  ·  5 steps", result.stdout)
+        self.assertEqual(select.call_count, 3)
+        self.assertEqual(select.call_args.args[0], menu["message"])
+        self.assertEqual(
+            [item.title for item in select.call_args.kwargs["choices"]],
+            ["Start interview", "Preview steps", "Exit"],
+        )
+        preview = "\n".join(
+            f"{number:>2}. {step['title']}"
+            for number, step in enumerate(data["steps"], 1)
+        )
+        self.assertEqual(result.stdout.count(preview), 2)
+        self.assertNotIn("Safety review —", result.stdout)
+        interview.assert_not_called()
+
+    def test_welcome_cancellation_and_json(self) -> None:
+        """Keep cancellation distinct from Exit and skip the menu with JSON.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both input modes.
+        Raises:
+            AssertionError: The command prompts for JSON or mishandles cancellation.
+        """
+        with patch.object(cli.questionary, "select") as select:
+            with patch.object(cli, "sys") as terminal:
+                terminal.stdin.isatty.return_value = True
+                select.return_value.unsafe_ask.side_effect = KeyboardInterrupt
+                result = CliRunner().invoke(cli.app, [], catch_exceptions=False)
+            self.assertEqual(result.exit_code, 130)
+            self.assertIn("Interview cancelled.", result.stderr)
+            select.reset_mock()
+            review = self._review(EXCEPTION)
+            select.assert_not_called()
+        self.assertNotIn("5 steps", review)
+        self.assertNotIn("without a rule number", review)
+
     def test_heat_exposure_walkthrough(self) -> None:
         """Help an unsure user finish the review without inventing safety records.
 
@@ -399,12 +459,19 @@ class StandardTest(unittest.TestCase):
                     "?",
                     "",
                 ]
-                select.return_value.unsafe_ask.return_value = "unknown"
+                select.return_value.unsafe_ask.side_effect = [
+                    "preview",
+                    "start",
+                    "unknown",
+                    "unknown",
+                    "unknown",
+                ]
                 result = CliRunner().invoke(cli.app, args, catch_exceptions=False)
                 self.assertEqual(result.exit_code, 0, result.output)
                 self.assertIn("without a rule number", result.stdout)
-                self.assertEqual(select.call_count, 3)
-                for selection in select.call_args_list:
+                self.assertIn("1. Describe the job", result.stdout)
+                self.assertEqual(select.call_count, 5)
+                for selection in select.call_args_list[2:]:
                     self.assertEqual(selection.kwargs["choices"][0].value, "unknown")
                 self.assertEqual(text.call_count, 5)
                 self.assertIn("The crew takes breaks", text.call_args.kwargs["qmark"])
@@ -536,6 +603,14 @@ class StandardTest(unittest.TestCase):
         """
         source = cli.Resources(Path(cli.__file__)).read()
         data = json.loads(source.questionnaire)
+        for choices in (
+            {"start": "Start", "exit": "Exit"},
+            {**data["welcome"]["choices"], "preview": " "},
+            {**data["welcome"]["choices"], "extra": "Extra"},
+        ):
+            bad_menu = {**data, "welcome": {**data["welcome"], "choices": choices}}
+            with self.assertRaises(cli.ResourceError):
+                cli.Questionnaire(replace(source, questionnaire=json.dumps(bad_menu)))
         data["steps"][1]["stop_when"] = {"authority_scope": "unrecognized"}
         for bad in (
             replace(source, schema="{"),

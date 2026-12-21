@@ -146,5 +146,13 @@
         }
       ]
     }
-  ]
+  ],
+  "welcome": {
+    "title": "NRTL readiness review",
+    "summary": "Check a lab’s readiness for OSHA recognition as a nationally recognized testing laboratory (NRTL). Review one site and one item at a time.",
+    "prepare": "Have the equipment details, test standard, lab records and any OSHA letters ready. Enter unknown for anything you need to verify.",
+    "display": "The review and open items appear here. No file is saved.",
+    "message": "What would you like to do?",
+    "choices": {"start": "Start interview", "preview": "Preview steps", "exit": "Exit"}
+  }
 }
