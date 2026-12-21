@@ -116,6 +116,54 @@ class EmergencyActionPlanTest(unittest.TestCase):
         self.assertNotIn("any employee may", plan)
         self.assertFalse(any(Path.cwd().iterdir()))
 
+    def test_reporting_procedure(self) -> None:
+        """Keep reporting separate from alerts in displayed and saved drafts.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing both outputs for each reporting answer.
+        Raises:
+            AssertionError: Reporting is missing, inferred or mixed with alerts.
+            OSError: A temporary directory or draft cannot be accessed.
+        """
+        procedure = "Use the site radio to report the location to dispatch."
+        for fields in (
+            {},
+            {"reporting": ""},
+            {"reporting": "  \t"},
+            {"reporting": "Pending"},
+            {"reporting": procedure},
+        ):
+            with (
+                self.subTest(fields=fields),
+                TemporaryDirectory() as folder,
+                chdir(folder),
+            ):
+                payload = json.dumps(self.answers | fields)
+                display = self.invoke(payload)
+                saved = self.invoke(payload, "--write")
+                self.assertEqual(display.exit_code, 0, display.output)
+                self.assertEqual(saved.exit_code, 0, saved.output)
+                self.assertEqual(self.draft.read_bytes(), display.stdout.encode())
+                reporting = display.stdout.split(
+                    "### Reporting a fire or other emergency"
+                )[-1]
+                section, heading, alerts = reporting.partition("### Employee alerts")
+                self.assertTrue(heading)
+                self.assertIn("Verify", section)
+                self.assertNotIn(self.answers["phone"], section)
+                self.assertNotIn(self.answers["contact"], section)
+                self.assertIn("Sounding of an alarm", alerts)
+                self.assertIn("Verbal announcement", alerts)
+                self.assertIn(self.answers["signals"], alerts)
+                answer = fields.get("reporting", "").strip()
+                if answer:
+                    self.assertIn(answer, section)
+                    self.assertNotIn("Procedure missing", section)
+                else:
+                    self.assertIn("Procedure missing", section)
+
     def test_immutable_answers(self) -> None:
         """Keep a validated plan independent of changes to the original inputs.
 
@@ -192,6 +240,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
             OSError: The draft cannot be read.
         """
         answers = self.answers | {
+            "reporting": "Notify dispatch by radio.",
             "alerts": ["verbal", "other"],
             "other_alerts": "Flashing strobes",
             "routes": "custom",
@@ -209,8 +258,9 @@ class EmergencyActionPlanTest(unittest.TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         order = [call.args[0].name for call in ask.call_args_list]
         self.assertEqual(
-            order[9:16],
+            order[9:17],
             [
+                "reporting",
                 "alerts",
                 "other_alerts",
                 "signals",
@@ -322,6 +372,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
             {"company": "  "},
             {"zip": "1234"},
             {"email": "no-address"},
+            {"reporting": []},
             {"alerts": []},
             {"alerts": ["alarm", "alarm"]},
             {"alerts": ["unknown"]},

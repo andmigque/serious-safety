@@ -13,7 +13,15 @@ $street, $city, $state $zip
 - **Telephone or cell** $phone
 - **Email** $email
 
-## 2. Alerts
+## 2. Emergency reporting and alerts
+
+### Reporting a fire or other emergency
+
+$reporting
+
+> **Site review required.** Verify the reporting procedure with the employer before using this draft.
+
+### Employee alerts
 
 Employees receive emergency alerts through the following methods.
 

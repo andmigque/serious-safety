@@ -15,8 +15,14 @@
       ]
     },
     {
-      "title": "Alerts",
+      "title": "Emergency reporting and alerts",
       "questions": [
+        {
+          "name": "reporting",
+          "message": "How does someone who discovers a fire or other emergency report it at this site? Include who receives the report, how to reach them and what to tell them. Leave blank if the procedure is unverified.",
+          "optional": true,
+          "empty": "**Procedure missing.** Add the site's reporting method, recipient and information to provide."
+        },
         {
           "name": "alerts",
           "message": "How are employees alerted in an emergency? Choose one or more methods.",
