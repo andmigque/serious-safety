@@ -9,8 +9,11 @@ app = typer.Typer()
 
 
 @app.command()
-def main(query: str):
-    templates = Path(__file__).resolve().parent.joinpath("templates")
+def main():
+    root = Path(__file__).resolve().parent
+    questions = json.loads((root / "data/rights.json").read_text(encoding="utf-8"))["questions"]
+    query = questionary.text(questions["query"]).unsafe_ask()
+    templates = root.joinpath("templates")
 
     content = "\n\n".join(
         file.read_text(encoding="utf-8")
