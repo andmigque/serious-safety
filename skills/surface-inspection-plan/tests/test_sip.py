@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from sip_cli import ROOT, Interview, Resources, Templates, app
+from sip_cli import ROOT, Answers, Interview, Prompts, Resources, Templates, app
 from typer.testing import CliRunner, Result
 
 
@@ -178,6 +178,14 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
             AssertionError: An invalid payload succeeds, fails silently or writes a draft.
         """
         invalid = [{"extra": "unexpected"}, {"company": "  "}, {"areas": []}]
+        invalid.extend({"areas": rows} for rows in (["unknown"], [self.area, 1]))
+        for change in (
+            {"height": "25.5"}, {"height": float("inf")}, {"height": ["unknown"]},
+            {"installed": "unsure"}, {"protection": "unknown"}, {"protection": ["unknown", "cages"]},
+        ):
+            ladders = [self.fixed, self.fixed | change]
+            area = self.area | {"access": ["fixed"], "fixed_ladders": ladders}
+            invalid.append({"areas": [self.area, area]})
         for change in (
             {"stairs": [self.stair]},
             {"surfaces_other": "Inactive"},
@@ -185,7 +193,10 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
             {"systems": ["unknown", "guardrails"]},
             {"surfaces": ["floors", "floors"]},
             {"access": ["fixed"]},
+            {"access": "fixed"},
+            {"access": ["fixed"], "fixed_ladders": ["unknown"]},
             {"access": ["fixed"], "fixed_ladders": []},
+            {"systems": [self.fixed]},
             {"area_type": "other"},
             {"unknown_field": 42},
         ):
@@ -208,6 +219,47 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
                 self.assertNotEqual(result.exit_code, 0)
                 self.assertTrue(result.stderr.strip())
                 self.assertFalse(self.draft.exists())
+
+    def test_prompted_equipment_types(self) -> None:
+        """Validate prompted selections and measurements through the JSON path.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing a repeated ladder group in two areas.
+        Raises:
+            AssertionError: A retry, number, unknown value or nested answer is lost.
+        """
+        interview = Interview(*Resources().load())
+        step = next(s for s in interview.steps() if any(q.name == "access" for q in s.questions))
+        collected: Answers = {}
+        with (
+            patch("sip_cli.questionary.checkbox") as checkbox,
+            patch("sip_cli.questionary.text") as text,
+            patch("sip_cli.questionary.confirm") as confirm,
+        ):
+            checkbox.return_value.unsafe_ask.side_effect = [
+                ["unknown", "portable"], ["portable"]
+            ]
+            text.return_value.unsafe_ask.side_effect = [
+                "L1", "Wood", "nan", "-1", "7.5", "L2", "Steel", "unknown"
+            ]
+            confirm.return_value.unsafe_ask.side_effect = [True, False]
+            Prompts(interview.config).collect(step.questions, collected)
+        expected = self.area | {
+            "location": "Warehouse",
+            "access": ["portable"],
+            "portable_ladders": [
+                {"id": "L1", "construction": "Wood", "height": 7.5},
+                {"id": "L2", "construction": "Steel", "height": "unknown"},
+            ],
+        }
+        prompted = self.area | {"location": "Warehouse"} | collected
+        self.assertEqual(prompted, expected)
+        plan = self.render(self.area, prompted)
+        self.assertEqual(plan, self.render(self.area, expected))
+        self.assertIn("**Ladder height (ft)** 7.5", plan)
+        self.assertIn("**Ladder height (ft)** Needs verification", plan)
 
     def test_mixed_areas(self) -> None:
         """Keep multiple areas, repeated items, mandatory intervals and external rules.

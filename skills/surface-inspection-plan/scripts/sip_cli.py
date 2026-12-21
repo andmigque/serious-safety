@@ -22,7 +22,9 @@ from jsonschema import Draft202012Validator, SchemaError, ValidationError
 app = typer.Typer(add_completion=False)
 ROOT = Path(__file__).resolve().parents[1]
 DRAFT = Path("drafts/sip.md")
-type Answers = dict[str, str | int | float | list[str] | list[Answers]]
+type Response = str | int | float | list[str]
+type Answer = Response | list[Answers]
+type Answers = dict[str, Answer]
 type Inventory = tuple[str, str, dict[str, list[str]], list[tuple[str, str]]]
 
 
@@ -90,7 +92,7 @@ class Question:
             rule = {"type": self.kind, "minimum": 0}
         return {"anyOf": [rule, {"const": "unknown"}]}
 
-    def validate(self, value: object, path: str) -> None:
+    def validate(self, value: Answer, path: str) -> None:
         """Check one answer, including nested configurations.
 
         Args:
@@ -106,7 +108,7 @@ class Question:
         )
         if not validator.is_valid(value) or isinstance(value, float) and not math.isfinite(value):
             raise ValueError(f"Invalid answer for {path}. Check the type, units and choices.")
-        if self.questions:
+        if self.questions and isinstance(value, list):
             for index, record in enumerate(value, 1):
                 Form(self.questions).validate(record, f"{path}[{index}]")
 
@@ -134,7 +136,7 @@ class Question:
 class Form:
     questions: tuple[Question, ...]
 
-    def validate(self, row: Answers, path: str) -> None:
+    def validate(self, row: object, path: str) -> None:
         """Check only applicable fields and reject stale or misspelled keys.
 
         Args:
@@ -319,7 +321,7 @@ class Interview:
 class Prompts:
     config: dict
 
-    def ask(self, question: Question) -> object:
+    def ask(self, question: Question) -> Response:
         """Collect a validated scalar or multiple selection.
 
         Args:
@@ -373,9 +375,9 @@ class Prompts:
             if not question.questions:
                 row[question.name] = self.ask(question)
                 continue
-            records = []
+            records: list[Answers] = []
             while True:
-                record = {}
+                record: Answers = {}
                 self.collect(question.questions, record)
                 records.append(record)
                 if not questionary.confirm(
@@ -555,7 +557,7 @@ class Criteria:
         topics = {"stairs"}
         notes = []
         style = item["style"]
-        if style != "unknown":
+        if isinstance(style, str) and style != "unknown":
             topics.add(style)
         if style == "standard" and (
             item["installed"] == "unknown" or item["installed"] < limits["stairs_date"]
@@ -625,7 +627,8 @@ class Criteria:
         topics = set()
         notes = []
         if group == "fixed_ladders":
-            topics.update(set(item["protection"]) - {"none", "unknown"})
+            protection = set(cast(list[str], item["protection"]))
+            topics.update(protection - {"none", "unknown"})
             platform = item.get("platform", "unknown")
             if platform != "no":
                 topics.add("fixed_platform")
@@ -635,14 +638,14 @@ class Criteria:
                 topics.add("advertising")
             if item["height"] == "unknown" or item["height"] > limits["fixed_ft"]:
                 topics.add("fixed_fall")
-                modern = {"personal", "ladder_safety"} & set(item["protection"])
+                modern = {"personal", "ladder_safety"} & protection
                 if item["height"] == "unknown" or item["installed"] == "unknown":
                     notes.append(self.passages["fixed_uncertain"])
                 elif not modern and (
                     item["installed"] >= limits["fixed_date"] or item["replacement"] == "yes"
                 ):
                     notes.append(self.passages["fixed_gap"])
-                elif "none" in item["protection"]:
+                elif "none" in protection:
                     notes.append(self.passages["fixed_absent"])
                 notes.append(self.passages["fixed_deadline"])
                 date = item["installed"]
@@ -701,14 +704,15 @@ class Criteria:
             KeyError: A selected procedure is missing.
         """
         topics = {"general", "training"}
+        # These five fields are multiple-choice lists validated by Question.schema.
+        other = {"hazards": "other_falls", "systems": "systems"}
         for key in ("access", "equipment", "hazards", "systems"):
-            topics.update(set(row[key]) - {"none", "unknown", "other", "dangerous", "roof"})
-        if set(row["surfaces"]) & {"runways", "walkways"}:
+            selected = set(cast(list[str], row[key]))
+            topics.update(selected - {"none", "unknown", "other", "dangerous", "roof"})
+            if "other" in selected and key in other:
+                topics.add(other[key])
+        if set(cast(list[str], row["surfaces"])) & {"runways", "walkways"}:
             topics.add("runways")
-        if "other" in row["systems"]:
-            topics.add("systems")
-        if "other" in row["hazards"]:
-            topics.add("other_falls")
         return self.expand(topics)
 
 
@@ -749,8 +753,9 @@ class Renderer:
         for q in questions:
             if q.name not in row or q.questions or q.name in {"id", "location", "area_type"}:
                 continue
-            values = row[q.name] if q.multiple else [row[q.name]]
-            labels = [verify if v == "unknown" else self.text(q.choices.get(v, v)) for v in values]
+            answer = row[q.name]
+            values = answer if isinstance(answer, list) else [answer]
+            labels = [verify if v == "unknown" else self.text(q.choices.get(str(v), v)) for v in values]
             lines.append(f"- **{q.label}** {', '.join(labels)}")
         return "\n".join(lines)
 
@@ -787,12 +792,12 @@ class Renderer:
                     reviews.append((q.review, notice))
                 if not q.questions:
                     continue
-                for item in area.get(q.name, []):
+                for item in cast(list[Answers], area.get(q.name, [])):
                     asset = self.text(item["id"])
                     target = f"{place} / {asset}"
                     inventory.extend([f"#### {q.label} — {asset}", self.summary(q.questions, item)])
                     keys, notes = self.criteria.equipment(q.name, item)
-                    protection = item.get("protection", [])
+                    protection = cast(list[str], item.get("protection", []))
                     missing = set(protection) - systems - {"none", "unknown"}
                     if missing or protection == ["unknown"]:
                         key = "ladder_unknown" if protection == ["unknown"] else "ladder_conflict"
@@ -821,7 +826,7 @@ class Renderer:
             KeyError: Required template data is missing.
         """
         cfg, parts = self.criteria.config, self.criteria.passages
-        scope, inventory, locations, reviews = self.inventory(answers["areas"])
+        scope, inventory, locations, reviews = self.inventory(cast(list[Answers], answers["areas"]))
         values = {
             k: cfg["messages"]["verify"] if v == "unknown" else self.text(v)
             for k, v in answers.items()
@@ -915,7 +920,7 @@ def main(
         criteria = Criteria(config, procedures, passages)
         prompts = Prompts(config)
         if stdin:
-            answers = json.load(sys.stdin)
+            answers: Answers = json.load(sys.stdin)
         elif sys.stdin.isatty():
             welcome = config["welcome"]
             width = max(20, min(76, shutil.get_terminal_size().columns - 2))
@@ -931,7 +936,7 @@ def main(
                 typer.echo()
             if action == "exit":
                 return
-            areas = []
+            areas: list[Answers] = []
             answers = {"areas": areas}
             for number, step in enumerate(steps, 1):
                 typer.secho(f"\nStep {number} of {len(steps)} — {step.title}", bold=True)
@@ -939,7 +944,7 @@ def main(
                     prompts.collect(step.questions, answers)
                 elif not areas:
                     while True:
-                        row = {}
+                        row: Answers = {}
                         prompts.collect(step.questions, row)
                         areas.append(row)
                         if not questionary.confirm(
