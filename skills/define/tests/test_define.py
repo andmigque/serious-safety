@@ -45,7 +45,9 @@ class DefineTest(unittest.TestCase):
         Raises:
             AssertionError: Invalid menu data passes validation or the shipped menu fails.
         """
-        schema = json.loads((ROOT / "schema/define.schema.json").read_text(encoding="utf-8"))
+        schema = json.loads(
+            (ROOT / "schema/define.schema.json").read_text(encoding="utf-8")
+        )
         Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema)
         menu = json.loads(self.files.menu)
@@ -68,10 +70,18 @@ class DefineTest(unittest.TestCase):
             AssertionError: A definition or source location is missing or incorrect.
         """
         terms = (
-            "Act", "Assistant Secretary of Labor", "Employer", "Employee",
-            "Commerce", "Standard", "National consensus standard", "Established Federal standard",
+            "Act",
+            "Assistant Secretary of Labor",
+            "Employer",
+            "Employee",
+            "Commerce",
+            "Standard",
+            "National consensus standard",
+            "Established Federal standard",
         )
-        self.assertCountEqual(json.loads(self.files.exclusions), ["DEFINE.md", "AGENTS.md"])
+        self.assertCountEqual(
+            json.loads(self.files.exclusions), ["DEFINE.md", "AGENTS.md"]
+        )
         self.assertCountEqual((entry.term for entry in self.catalog.definitions), terms)
         for letter, term in zip("abcdefgh", terms, strict=True):
             with self.subTest(term=term):
@@ -85,7 +95,9 @@ class DefineTest(unittest.TestCase):
                 self.assertIn(f"({letter}) {term} means ", result.stdout)
                 self.assertIn(f"29 CFR § 1910.2({letter})", result.stdout)
                 self.assertIn("December 17, 2026", result.stdout)
-                self.assertEqual(cli.Search(f"({letter})").closest(self.catalog)[0].term, term)
+                self.assertEqual(
+                    cli.Search(f"({letter})").closest(self.catalog)[0].term, term
+                )
 
     # Private because these stream settings only apply to citation tests.
     def _cite(self, query: str, terminal: bool) -> Result:
@@ -99,8 +111,13 @@ class DefineTest(unittest.TestCase):
         Raises:
             AssertionError: The command offers ranked suggestions.
         """
-        with patch.object(cli, "sys") as streams, patch.object(cli.questionary, "select") as select:
-            streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = terminal
+        with (
+            patch.object(cli, "sys") as streams,
+            patch.object(cli.questionary, "select") as select,
+        ):
+            streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = (
+                terminal
+            )
             result = self.runner.invoke(cli.app, query.split())
             select.assert_not_called()
             return result
@@ -171,7 +188,9 @@ class DefineTest(unittest.TestCase):
         self.assertIn("(1) has been adopted", result.stdout)
         self.assertIn("(2) was formulated", result.stdout)
         self.assertIn("(3) has been designated", result.stdout)
-        self.assertIn("consultation with other appropriate Federal agencies", result.stdout)
+        self.assertIn(
+            "consultation with other appropriate Federal agencies", result.stdout
+        )
         self.assertIn("PDF pages 1–2", result.stdout)
         self.assertNotIn("(h) Established Federal standard", result.stdout)
 
@@ -213,8 +232,12 @@ class DefineTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             result = subprocess.run(
                 [sys.executable, str(ROOT / "scripts/define_cli.py"), "employer"],
-                cwd=directory, stdin=subprocess.DEVNULL, capture_output=True,
-                text=True, timeout=10, check=False,
+                cwd=directory,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=10,
+                check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("political subdivision of a State", result.stdout)
@@ -233,8 +256,13 @@ class DefineTest(unittest.TestCase):
             AssertionError: The menu or output differs from the user's selection.
         """
         matches = cli.Search("standard").closest(self.catalog)
-        with patch.object(cli, "sys") as streams, patch.object(cli.questionary, "select") as select:
-            streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = True
+        with (
+            patch.object(cli, "sys") as streams,
+            patch.object(cli.questionary, "select") as select,
+        ):
+            streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = (
+                True
+            )
             select.return_value.unsafe_ask.return_value = matches[1]
             result = self.runner.invoke(cli.app, ["standard"])
         self.assertEqual(result.exit_code, 0, result.output)
@@ -255,10 +283,17 @@ class DefineTest(unittest.TestCase):
         Raises:
             AssertionError: Cancellation displays a definition or reports the wrong status.
         """
-        with patch.object(cli, "sys") as streams, patch.object(cli.questionary, "select") as select:
-            streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = True
+        with (
+            patch.object(cli, "sys") as streams,
+            patch.object(cli.questionary, "select") as select,
+        ):
+            streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = (
+                True
+            )
             select.return_value.unsafe_ask.side_effect = [
-                self.catalog.exit_label, KeyboardInterrupt, EOFError
+                self.catalog.exit_label,
+                KeyboardInterrupt,
+                EOFError,
             ]
             for expected in (0, 130, 130):
                 result = self.runner.invoke(cli.app, ["employee"])
@@ -325,7 +360,9 @@ class DefineTest(unittest.TestCase):
         """
         with TemporaryDirectory() as directory, self.assertRaises(cli.ResourceError):
             cli.Resources(Path(directory) / "scripts").read()
-        with patch.object(cli.Resources, "read", return_value=replace(self.files, documents=())):
+        with patch.object(
+            cli.Resources, "read", return_value=replace(self.files, documents=())
+        ):
             result = self.runner.invoke(cli.app, ["standard"])
         self.assertEqual(result.exit_code, 1)
         self.assertIn("Invalid definition files", result.stderr)

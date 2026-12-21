@@ -353,7 +353,30 @@ uv run --locked python -m unittest discover -s tests
 uv build --wheel
 ```
 
+Only the root `safety` command requires the checkout. Install it with `uv tool install --editable .` from the repository root. All eight individual commands can run from a wheel. An editable skill installation reads changes from its checkout. A wheel contains the resources from the time of the build.
+
+Run the [installation test](tests/test_skill_wheels.py) from the repository root when changing resource lookup or packaging.
+
+```bash
+uv run --locked python -m unittest discover -s tests -p test_skill_wheels.py
+```
+
+The test runs `rights "posting requirements"`, `hazcom "oxidizers"`, `eap --stdin` and `sip --stdin` from an empty directory. It compares editable output with wheel output after moving the checkout and checks the bundled artwork. It uses the sample [emergency](skills/emergency-action-plan/SKILL.md#3-render-collected-answers) and [inspection](skills/surface-inspection-plan/SKILL.md#3-render-collected-answers) interviews. For older wheels that report missing data, reinstall the current skill with `uv tool install --reinstall .` from its directory.
+
 Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Describe the change and checks under **1. Summary**. Link related issues under **2. Related issues** or state that none apply.
+
+### Check Python style
+
+Run Ruff 0.17.8 from the repository root. The working directory affects how Ruff groups imports. Check the launcher and the independent skill projects separately.
+
+```bash
+uvx ruff@0.17.8 check --no-cache scripts tests
+uvx ruff@0.17.8 format --check --no-cache scripts tests
+uvx ruff@0.17.8 check --no-cache skills
+uvx ruff@0.17.8 format --check --no-cache skills
+```
+
+The skill checks include Python examples in Markdown. Review each finding and limit formatting to the files you changed. Preserve the wording, tables and citations in the source templates. Run the affected projects’ tests after formatting.
 
 ### Verify a plugin release
 

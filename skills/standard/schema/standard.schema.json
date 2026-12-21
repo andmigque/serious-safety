@@ -4,11 +4,27 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "welcome",
     "introduction",
     "steps",
     "evidence_hint"
   ],
   "properties": {
+    "welcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "message", "choices"],
+      "properties": {
+        "title": {"$ref": "#/$defs/text"},
+        "message": {"$ref": "#/$defs/text"},
+        "choices": {
+          "type": "object",
+          "required": ["start", "preview", "exit"],
+          "maxProperties": 3,
+          "additionalProperties": {"$ref": "#/$defs/text"}
+        }
+      }
+    },
     "introduction": {
       "$ref": "#/$defs/text"
     },

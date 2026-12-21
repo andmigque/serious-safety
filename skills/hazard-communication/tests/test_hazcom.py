@@ -10,7 +10,16 @@ from unittest.mock import Mock, call, patch
 
 import questionary
 import typer
-from hazcom_cli import Document, DocumentSearch, Image, app
+from hazcom_cli import (
+    DocumentSearch,
+    Image,
+    ImageOpenError,
+    ImageReferences,
+    ImageViewer,
+    ResourceError,
+    Resources,
+    app,
+)
 from jsonschema import Draft202012Validator
 from prompt_toolkit.application import create_app_session
 from prompt_toolkit.input import create_pipe_input
@@ -271,9 +280,8 @@ class HazcomTest(unittest.TestCase):
             with self.subTest(filename=filename):
                 section = (self.templates / filename).read_text(encoding="utf-8")
                 self.assertEqual(re.findall(r"!\[[^\]]+\]\(([^)]+)\)", section), images)
-                document = Document(filename, section)
                 self.assertEqual(
-                    document.images(self.templates, labels),
+                    ImageReferences.find(section, self.templates, labels),
                     [Image(labels[name], self.templates / name) for name in images],
                 )
                 for image in images:
@@ -284,6 +292,33 @@ class HazcomTest(unittest.TestCase):
                     self.assertEqual(len(header), 24, image)
                     width, height = struct.unpack(">II", header[16:24])
                     self.assertGreaterEqual(min(width, height), 900, image)
+
+    def test_image_references(self) -> None:
+        """Extract only distinct local images without consulting the filesystem.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking order, label fallback and text-only sections.
+        Raises:
+            AssertionError: A link is lost, reordered, duplicated or misidentified.
+        """
+        folder = Path("uninstalled brief")
+        labels = {"Sample label.png": "Example 2A"}
+        text = (
+            "![Label](Sample label.png) ![Chart](chart.PNG)\n"
+            "![Repeat](Sample label.png) [Plain link](skip.png) "
+            "![Parent](../skip.png) ![URL](https://example.org/skip.png) "
+            r"![Subfolder](images\skip.png) ![Absolute](/skip.png)"
+        )
+        self.assertEqual(
+            ImageReferences.find(text, folder, labels),
+            [
+                Image("Example 2A", folder / "Sample label.png"),
+                Image("chart.PNG", folder / "chart.PNG"),
+            ],
+        )
+        self.assertEqual(ImageReferences.find("# Just text", folder, labels), [])
 
     def test_packaging_examples(self) -> None:
         """Keep both OXI252 examples and their distinct first aid wording.
@@ -339,7 +374,7 @@ class HazcomTest(unittest.TestCase):
                 self.subTest(stdin=stdin, stdout=stdout),
                 patch("hazcom_cli.sys") as terminal,
                 patch("hazcom_cli.questionary.select") as select,
-                patch.object(Image, "open") as view,
+                patch.object(ImageViewer, "open") as view,
             ):
                 terminal.stdin.isatty.return_value = stdin
                 terminal.stdout.isatty.return_value = stdout
@@ -412,7 +447,7 @@ class HazcomTest(unittest.TestCase):
         with (
             patch("hazcom_cli.typer.echo", wraps=typer.echo) as display,
             patch("hazcom_cli.questionary.select", wraps=questionary.select) as select,
-            patch.object(Image, "open", autospec=True) as view,
+            patch.object(ImageViewer, "open", autospec=True) as view,
         ):
             events.attach_mock(display, "display")
             events.attach_mock(select, "select")
@@ -435,9 +470,27 @@ class HazcomTest(unittest.TestCase):
         Raises:
             AssertionError: Choosing Done opens a viewer or fails.
         """
-        with patch.object(Image, "open") as view:
+        with patch.object(ImageViewer, "open") as view:
             result = self.review("oxidizers", "\r\x1b[B\r")
         self.assertEqual(result.exit_code, 0, result.exception)
+        view.assert_not_called()
+
+    def test_cancel_image_menu(self) -> None:
+        """Keep the displayed section when the image menu is cancelled.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after cancelling at the first illustration.
+        Raises:
+            AssertionError: Cancellation opens a file or loses the section.
+            OSError: The section cannot be read.
+        """
+        with patch.object(ImageViewer, "open") as view:
+            result = self.review("oxidizers", "\r\x03")
+        self.assertEqual(result.exit_code, 0, result.exception)
+        section = (self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")
+        self.assertTrue(result.stdout.startswith(section))
         view.assert_not_called()
 
     def test_selected_images_only(self) -> None:
@@ -460,7 +513,7 @@ class HazcomTest(unittest.TestCase):
             TemporaryDirectory() as directory,
             chdir(directory),
             patch("hazcom_cli.questionary.select", wraps=questionary.select) as select,
-            patch.object(Image, "open", autospec=True) as view,
+            patch.object(ImageViewer, "open", autospec=True) as view,
         ):
             down_enter = "\x1b[B\r"
             result = self.review("OXI252", "\r" + down_enter * 3)
@@ -491,18 +544,53 @@ class HazcomTest(unittest.TestCase):
             OSError: A temporary path cannot be created.
             AssertionError: The image is opened through a shell or split into arguments.
         """
-        with (
-            TemporaryDirectory(prefix="hazcom test ") as directory,
-            patch("hazcom_cli.sys.platform", "linux"),
-            patch("hazcom_cli.shutil.which", return_value="/usr/bin/open"),
-            patch("hazcom_cli.subprocess.run") as run,
-        ):
+        with TemporaryDirectory(prefix="hazcom test ") as directory:
             path = Path(directory) / "sample label.png"
             path.touch()
-            Image("Sample label", path).open()
-        run.assert_called_once_with(
-            ["/usr/bin/open", path], check=True, capture_output=True
-        )
+            image = Image("Sample label", path)
+            for system, wait in (("linux", True), ("darwin", False)):
+                with (
+                    self.subTest(system=system),
+                    patch("hazcom_cli.sys.platform", system),
+                    patch("hazcom_cli.typer.launch", return_value=0) as launch,
+                ):
+                    ImageViewer.open(image)
+                    launch.assert_called_once_with(str(path), wait=wait)
+            with (
+                patch("hazcom_cli.sys.platform", "win32"),
+                patch("hazcom_cli.os.startfile", create=True) as start,
+            ):
+                ImageViewer.open(image)
+                start.assert_called_once_with(path)
+
+    def test_missing_or_linked_image(self) -> None:
+        """Refuse missing files and symlinks before contacting the desktop.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both failures and their causes.
+        Raises:
+            OSError: A temporary path or link cannot be created.
+            AssertionError: An invalid file reaches the desktop.
+        """
+        with (
+            TemporaryDirectory() as directory,
+            patch("hazcom_cli.sys.platform", "linux"),
+            patch("hazcom_cli.typer.launch") as launch,
+        ):
+            folder = Path(directory)
+            linked = folder / "link.png"
+            linked.symlink_to(self.templates / "pictograms.png")
+            for path in (folder / "missing.png", linked):
+                with (
+                    self.subTest(path=path),
+                    self.assertRaises(ImageOpenError) as caught,
+                ):
+                    ImageViewer.open(Image("Figure", path))
+                self.assertIsInstance(caught.exception.__cause__, FileNotFoundError)
+                self.assertIn(str(path), str(caught.exception))
+        launch.assert_not_called()
 
     def test_viewer_failure(self) -> None:
         """Report an unavailable viewer and still try the next chosen image.
@@ -514,15 +602,20 @@ class HazcomTest(unittest.TestCase):
         Raises:
             AssertionError: The failure hides the path or skips the remaining selection.
         """
-        with patch.object(Image, "open", autospec=True) as view:
-            view.side_effect = [OSError("No viewer"), True]
-            result = self.review("HS85", "\r\r\r")
-        self.assertEqual(result.exit_code, 0, result.exception)
-        self.assertIn(str(self.templates / "hs85-pictogram.png"), result.stderr)
-        self.assertEqual(
-            [invocation.args[0].path.name for invocation in view.call_args_list],
-            ["hs85-pictogram.png", "hs85-label.png"],
-        )
+        section = (self.templates / "HS85.md").read_text(encoding="utf-8")
+        for failure in (OSError("No viewer"), 3):
+            with (
+                self.subTest(failure=failure),
+                patch("hazcom_cli.typer.launch", side_effect=[failure, 0]) as launch,
+            ):
+                result = self.review("HS85", "\r\r\r")
+                self.assertEqual(result.exit_code, 0, result.exception)
+                self.assertEqual(result.stdout, section)
+                self.assertIn(str(self.templates / "hs85-pictogram.png"), result.stderr)
+                self.assertEqual(
+                    [Path(c.args[0]).name for c in launch.call_args_list],
+                    ["hs85-pictogram.png", "hs85-label.png"],
+                )
 
     def test_exit(self) -> None:
         """End a terminal search without opening a section.
@@ -561,6 +654,97 @@ class HazcomTest(unittest.TestCase):
         self.assertIn("Usage:", result.stdout)
         self.assertIn("query", result.stdout)
         self.assertIn("OSHA 3636", result.stdout)
+
+    def test_resource_failures(self) -> None:
+        """Report the affected file and preserve the original failure.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after restoring both files and repeating the search.
+        Raises:
+            AssertionError: A bad file starts a search or loses the original error.
+            OSError: The temporary files cannot be prepared.
+        """
+        query = "oxidizers"
+        expected = self.runner.invoke(app, [query])
+        self.assertEqual(expected.exit_code, 0, expected.output)
+        for attribute, reader in (
+            ("menu", Resources.menu),
+            ("exclusions", Resources.exclusions),
+        ):
+            source = getattr(DocumentSearch, attribute)
+            with (
+                self.subTest(resource=source.name),
+                TemporaryDirectory() as folder,
+                patch.object(
+                    DocumentSearch, attribute, Path(folder) / source.name
+                ) as path,
+            ):
+                with self.assertRaises(ResourceError) as missing:
+                    reader(path)
+                self.assertIsInstance(missing.exception.__cause__, FileNotFoundError)
+                path.mkdir()
+                with self.assertRaises(ResourceError) as unreadable:
+                    reader(path)
+                self.assertIsInstance(unreadable.exception.__cause__, OSError)
+                path.rmdir()
+                for content, cause in (
+                    (b"{", json.JSONDecodeError),
+                    (b"\xff", UnicodeDecodeError),
+                ):
+                    path.write_bytes(content)
+                    with self.assertRaises(ResourceError) as caught:
+                        reader(path)
+                    self.assertIsInstance(caught.exception.__cause__, cause)
+                path.write_bytes(source.read_bytes())
+                recovered = self.runner.invoke(app, [query])
+                self.assertEqual(recovered.exit_code, 0, recovered.output)
+                self.assertEqual(recovered.stdout, expected.stdout)
+
+    def test_invalid_configuration(self) -> None:
+        """Stop before ranking sections when a menu or exclusion list is unusable.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the diagnostic and blank-query behavior.
+        Raises:
+            AssertionError: Search continues, shows a traceback or blames the user.
+            OSError: The temporary files cannot be prepared.
+        """
+        menu = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))
+        for attribute, invalid in (
+            ("menu", {}),
+            ("menu", {**menu, "question": {"message": "Choose"}}),
+            ("menu", {**menu, "question": {"message": " ", "exit": "Exit"}}),
+            ("menu", {**menu, "images": {}}),
+            ("menu", {**menu, "images": {**menu["images"], "choices": {}}}),
+            ("menu", {**menu, "images": {**menu["images"], "instruction": 42}}),
+            ("exclusions", {}),
+            ("exclusions", ["AGENTS.md", []]),
+            ("exclusions", ["AGENTS.md", "PICTOGRAMS.md"]),
+        ):
+            source = getattr(DocumentSearch, attribute)
+            with (
+                self.subTest(resource=source.name, data=invalid),
+                TemporaryDirectory() as folder,
+                patch.object(
+                    DocumentSearch, attribute, Path(folder) / source.name
+                ) as path,
+                patch.object(DocumentSearch, "read") as read,
+                patch("questionary.select") as select,
+            ):
+                path.write_text(json.dumps(invalid), encoding="utf-8")
+                result = self.runner.invoke(app, ["oxidizers"])
+                self.assertEqual(result.exit_code, 1, result.output)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(source.name, result.stderr)
+                self.assertIn("Restore", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(self.runner.invoke(app, [" "]).exit_code, 2)
+                read.assert_not_called()
+                select.assert_not_called()
 
     def test_blank_query(self) -> None:
         """Reject blank input before reading sections or presenting choices.

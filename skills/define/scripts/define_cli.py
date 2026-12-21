@@ -12,6 +12,7 @@ import typer
 from rapidfuzz import fuzz, utils
 
 app = typer.Typer(add_completion=False)
+MODULE = Path(__file__).resolve().parent
 RESULT_LIMIT = 3
 
 
@@ -51,7 +52,7 @@ class ResourceError(Exception):
 class Resources:
     """Read the skill's files from the checkout or installed package."""
 
-    def __init__(self, directory: Path = Path(__file__).resolve().parent) -> None:
+    def __init__(self, directory: Path = MODULE) -> None:
         """Locate the data and templates beside the CLI.
 
         Args:
@@ -143,7 +144,9 @@ class Glossary:
                 definitions.append(DefinitionRecord(term, text, citation))
             if len(definitions) < RESULT_LIMIT:
                 raise ValueError(f"The menu needs at least {RESULT_LIMIT} definitions.")
-            return GlossaryRecord(message, exit_label, scope, source, tuple(definitions))
+            return GlossaryRecord(
+                message, exit_label, scope, source, tuple(definitions)
+            )
         except (ValueError, TypeError, KeyError, IndexError) as error:
             raise ResourceError(f"Invalid definition files. {error}") from error
 
@@ -178,7 +181,9 @@ class Search:
         """
         if re.search(r"§|\d+\.\d+|^(?:paragraph\s*)?\(", self._original, re.IGNORECASE):
             return (self._resolve_citation(glossary),)
-        return tuple(sorted(glossary.definitions, key=self._rank, reverse=True)[:RESULT_LIMIT])
+        return tuple(
+            sorted(glossary.definitions, key=self._rank, reverse=True)[:RESULT_LIMIT]
+        )
 
     # Private because only citation searches need the source's paragraph structure.
     def _resolve_citation(self, glossary: GlossaryRecord) -> DefinitionRecord:
@@ -209,7 +214,9 @@ class Search:
             for child in re.findall(r"^(\(\d+\)) ", entry.text, re.MULTILINE):
                 if query.removesuffix(child) in references:
                     return entry
-        raise ValueError(f"{self._original} is not a paragraph in this edition of § 1910.2.")
+        raise ValueError(
+            f"{self._original} is not a paragraph in this edition of § 1910.2."
+        )
 
     # Private because only this search decides how to break ties between definitions.
     def _rank(self, entry: DefinitionRecord) -> tuple[bool, bool, bool, float]:
@@ -286,7 +293,9 @@ class Display:
 
 
 @app.command(help="Look up a term or paragraph in 29 CFR § 1910.2.")
-def main(term: Annotated[list[str], typer.Argument(help="Term, citation or phrase.")]) -> None:
+def main(
+    term: Annotated[list[str], typer.Argument(help="Term, citation or phrase.")],
+) -> None:
     """Display a definition selected by the user or the best match when redirected.
 
     Args:
