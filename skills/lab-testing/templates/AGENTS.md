@@ -8,7 +8,7 @@
 
 | Template | Printed pages | PDF pages | Content |
 |---|---:|---:|---|
-| `LAB-TESTING.md` | 1–10 | 1–10 | Readiness report layout, section index and source citation |
+| `LAB_TESTING.md` | 1–10 | 1–10 | Readiness report layout, section index and source citation |
 | `APPLICATION.md` | 1 | 1 | (a) Use of the term in Part 1910 and (b) opening definition of an NRTL |
 | `CAPABILITY.md` | 1 | 1 | (b)(1) Item-specific capability and both testing paths |
 | `CONTROLS.md` | 1 | 1 | (b)(2) Identification, production inspections and field monitoring as needed |
@@ -30,7 +30,7 @@
 
 ## 3. Interview to report
 
-Use the active fields from [lab-testing.json](../data/lab-testing.json) in [LAB-TESTING.md](LAB-TESTING.md). Cite the applicable provisions next to each observation.
+Use the active fields from [lab-testing.json](../data/lab-testing.json) in [LAB_TESTING.md](LAB_TESTING.md). Cite the applicable provisions next to each observation.
 
 | Step | Fields | Source |
 |---|---|---|

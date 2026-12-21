@@ -28,7 +28,7 @@ Follow the [Emergency Action Plan interview](../emergency-action-plan/AGENTS.md)
 3. Record evidence separately for each laboratory requirement under (b). Mark missing documentation for follow-up.
 4. Check the user's basis for the test standard under (c) or (d). Keep a change to an existing standard under Appendix A, II.A, separate from the initial choice of a standard.
 5. Use the selected procedure to identify applicable notices, fees and time periods. State the event that starts each period. Show an unresolved date when the necessary record is missing.
-6. Render the active answers and paragraph references in `LAB-TESTING.md`. Identify the scope supported by the supplied records and any outstanding questions.
+6. Render the active answers and paragraph references in `LAB_TESTING.md`. Identify the scope supported by the supplied records and any outstanding questions.
 
 ## 4. Verification
 
