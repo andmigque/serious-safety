@@ -133,6 +133,7 @@ class SkillWheelTest(unittest.TestCase):
             ("emergency-action-plan", "eap", "--stdin", "# Emergency Action Plan"),
             ("safety-and-health", "shp", "", "# Safety and Health Plan"),
             ("surface-inspection-plan", "sip", "--stdin", "# Surface Inspection Plan"),
+            ("violence-prevention", "wvpp", "", "# Workplace Violence Prevention Plan"),
         ):
             with self.subTest(command=command):
                 self.check_installation(name, command, argument, heading)
