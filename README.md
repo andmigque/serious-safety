@@ -355,6 +355,19 @@ uv build --wheel
 
 Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Describe the change and checks under **1. Summary**. Link related issues under **2. Related issues** or state that none apply.
 
+### Check Python style
+
+Run Ruff 0.17.8 from the repository root. The working directory affects how Ruff groups imports. Check the launcher and the independent skill projects separately.
+
+```bash
+uvx ruff@0.17.8 check --no-cache scripts tests
+uvx ruff@0.17.8 format --check --no-cache scripts tests
+uvx ruff@0.17.8 check --no-cache skills
+uvx ruff@0.17.8 format --check --no-cache skills
+```
+
+The skill checks include Python examples in Markdown. Review each finding and limit formatting to the files you changed. Preserve the wording, tables and citations in the source templates. Run the affected projects’ tests after formatting.
+
 ### Verify a plugin release
 
 1. Record the ChatGPT version and the source commit used for the package. From a clean checkout of that commit, run `git rev-parse HEAD` and `git ls-files 'skills/*/SKILL.md'`.
