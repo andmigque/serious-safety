@@ -1,5 +1,5 @@
 ---
-name: post-inspection-employer-rights
+name: post-inspection
 description: Placeholder for employer rights and responsibilities after a federal OSHA inspection.
 ---
 
