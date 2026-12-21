@@ -177,6 +177,10 @@ class Renderer:
             scope.append(f"{place} — {choices['area_type'][str(area['area_type'])]}")
             inventory.extend([f"### {place}", self.summary(self.questions, area)])
             topics = self.criteria.area(area)
+            if systems & {"handrails", "stair_rails_criteria"}:
+                notice = parts.fill("rail_location", location=place)
+                inventory.append(notice)
+                reviews.append(("protection", notice))
             if "pits" in topics and "pits" not in area:
                 checks, notes = self.criteria.pit({})
                 topics.update(self.criteria.expand(checks))
@@ -216,7 +220,11 @@ class Renderer:
                 inventory.extend(
                     [f"#### {q.label} — {asset}", self.summary(q.questions, item)]
                 )
-                keys, notes = self.criteria.equipment(q.name, item)
+                keys, notes = self.criteria.equipment(q.name, item, systems)
+                if q.name == "stairs" and item["style"] == "unknown":
+                    notice = parts.fill("stair_type_review", location=target)
+                    notes.append(notice)
+                    reviews.extend((("falls", notice), ("protection", notice)))
                 protection = cast(list[str], item.get("protection", []))
                 missing = set(protection) - systems - {"none", "unknown"}
                 if missing or protection == ["unknown"]:
@@ -270,7 +278,8 @@ class Renderer:
         }
         for category, notice in reviews:
             groups[category].append(notice)
-            groups["checklists"].append(notice)
+        # One decision may affect both the duty and the protection criteria.
+        groups["checklists"] = list(dict.fromkeys(notice for _, notice in reviews))
         citations = {"1910.21"}
         for key, p in self.criteria.procedures.items():
             if key not in locations:

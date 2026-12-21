@@ -130,11 +130,17 @@ $asset (configuration $number)
 <!-- ladder_conflict -->
 **Needs verification** $location — The fixed ladder lists protection missing from the area inventory ($details). Reconcile the two records before using these checks.
 
+<!-- rail_location -->
+**Needs verification** $location — Identify the equipment each reported rail serves. Apply the height check for that equipment.
+
 <!-- rail_result -->
 Table D-2 (§ 1910.28(b)(11)(ii)) — $requirement
 
 <!-- rail_review -->
 Verify the applicable Table D-2 row, column and any special stair requirements before choosing rails (§ 1910.28(b)(11)).
+
+<!-- stair_type_review -->
+**Needs verification** $location — Confirm the stair type. If this is a ship stair or an alternating tread-type stair, check for handrails on both sides regardless of the number of treads and risers (§ 1910.28(b)(11)(iii)).
 
 <!-- dock_missing -->
 **Needs verification** $location — $details have no matching dockboard record. Confirm the inventory and add each missing board and its fall exposure before using the checklist.

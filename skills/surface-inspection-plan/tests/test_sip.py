@@ -706,7 +706,7 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         Raises:
             AssertionError: The menu, answers or selected viewer call differs.
         """
-        self.area["systems"] = ["guardrails", "covers", "handrails"]
+        self.area["systems"] = ["guardrails", "covers", "handrails", "cages"]
         expected = self.render()
         fields = (
             self.answers
@@ -745,7 +745,10 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         )
         self.assertEqual(ask.call_args.args[0].name, "output")
         self.assertEqual(menu.call_count, 2)
-        self.assertEqual(len(menu.call_args.kwargs["choices"]), 2)
+        remaining = menu.call_args.kwargs["choices"]
+        self.assertEqual(
+            [option.value.section for option in remaining[:-1]], ["cages", "cages"]
+        )
         path = ROOT / "templates/figure_d_11.svg"
         viewer.assert_called_once_with(str(path), wait=True)
         self.assertIn(f"Could not open {path}", result.stderr)

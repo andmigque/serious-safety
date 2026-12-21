@@ -102,11 +102,12 @@ class Criteria:
             return self.passages["rail_review"]
         return self.passages.fill("rail_result", requirement=cell)
 
-    def stairway(self, item: Answers) -> tuple[set[str], list[str]]:
+    def stairway(self, item: Answers, systems: set[str]) -> tuple[set[str], list[str]]:
         """Evaluate flight, landing and handrail duties independently.
 
         Args:
             item: A validated stairway configuration.
+            systems: Protection reported for the surrounding area.
         Returns:
             Relevant procedures and the specific handrail requirement.
         Raises:
@@ -116,6 +117,11 @@ class Criteria:
         limits = self.config["thresholds"]
         topics = {"stairs"}
         notes = []
+        # Check existing rails even on a flight below the Table D-2 threshold.
+        if "handrails" in systems:
+            topics.add("stair_handrails")
+        if "stair_rails_criteria" in systems:
+            topics.add("stair_rails_criteria")
         style = item["style"]
         if isinstance(style, str) and style != "unknown":
             topics.add(style)
@@ -172,12 +178,15 @@ class Criteria:
             topics.add("hole_trip")
         return topics, notes
 
-    def equipment(self, group: str, item: Answers) -> tuple[set[str], list[str]]:
+    def equipment(
+        self, group: str, item: Answers, systems: set[str]
+    ) -> tuple[set[str], list[str]]:
         """Evaluate one asset or work activity against the supplied edition.
 
         Args:
             group: Equipment question name.
             item: Validated configuration, with explicit unknowns retained.
+            systems: Protection reported for the surrounding area.
         Returns:
             Selected procedures and record-specific guidance.
         Raises:
@@ -186,7 +195,7 @@ class Criteria:
         """
         limits = self.config["thresholds"]
         if group == "stairs":
-            return self.stairway(item)
+            return self.stairway(item, systems)
         if group == "pits":
             return self.pit(item)
         topics = set()
@@ -283,6 +292,9 @@ class Criteria:
         other = {"hazards": "other_falls", "systems": "systems"}
         for key in ("access", "equipment", "hazards", "systems"):
             selected = set(cast(list[str], row[key]))
+            if key == "systems":
+                # Stair rail measurements and figures belong to individual flights.
+                selected.discard("stair_rails_criteria")
             topics.update(selected - {"none", "unknown", "other", "dangerous", "roof"})
             if "other" in selected and key in other:
                 topics.add(other[key])

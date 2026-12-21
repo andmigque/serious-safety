@@ -72,6 +72,7 @@ skills/surface-inspection-plan/
     ├── test_drafts.py
     ├── test_errors.py
     ├── test_figures.py
+    ├── test_handrails.py
     ├── test_inventory.py
     ├── test_records.py
     └── test_sip.py

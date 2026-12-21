@@ -616,8 +616,9 @@
     "equipment_training": ["training"],
     "fall_training": ["training"],
     "objects": ["toeboards"],
-    "stair_rails": ["handrails", "stair_rails_criteria"],
-    "ship_rails": ["handrails"]
+    "stair_rails": ["stair_handrails", "stair_rails_criteria"],
+    "ship_rails": ["stair_handrails"],
+    "stair_handrails": ["handrails"]
   },
   "figures": [
     {"section": "portable", "file": "figure_d_1.svg", "title": "Figure D-1 — Portable ladder set-up"},
@@ -631,7 +632,7 @@
     {"section": "ship", "file": "figure_d_9.svg", "title": "Figure D-9 — Ship stairs"},
     {"section": "stairs", "file": "figure_d_10.svg", "title": "Figure D-10 — Angles for stairs, ramps and ladders"},
     {"section": "guardrails", "file": "figure_d_11.svg", "title": "Figure D-11 — Guardrail systems"},
-    {"section": "handrails", "file": "figure_d_12.svg", "title": "Figure D-12 — Handrail measurement"},
+    {"section": "stair_handrails", "file": "figure_d_12.svg", "title": "Figure D-12 — Stairway handrail measurement"},
     {"section": "stair_rails_criteria", "file": "figure_d_13.svg", "title": "Figure D-13 — Combination handrail and stair rail"},
     {"section": "cages", "file": "figure_d_14.svg", "title": "Figure D-14 — Fixed ladders in wells"},
     {"section": "cages", "file": "figure_d_15.svg", "title": "Figure D-15 — Example of cage construction"}

@@ -67,13 +67,19 @@ Identify the heaviest simultaneous load from people, tools, materials and equipm
 - [ ] Each cover supports at least twice the maximum intended load at any one time without failure (§ 1910.29(e)(1)).
 - [ ] Each cover is secured against accidental displacement (§ 1910.29(e)(2)).
 
+<!-- stair_handrails -->
+### Stairway handrail height
+
+Where a flight has or requires a handrail, measure from the leading edge of the stair tread to the top surface of the handrail.
+
+- [ ] Stairway handrail height is 30 to 38 inches (76 to 97 cm) measured from the leading edge of the stair tread (§ 1910.29(f)(1)(i)).
+- [ ] A stair rail top used as a handrail is 36 to 38 inches (91 to 97 cm) high and meets every other handrail requirement (§ 1910.29(f)(1)(iii)(A)–(B)).
+
 <!-- handrails -->
 ### Handrails
 
-Measure from the leading edge of the tread to the top surface of the handrail. Follow the handhold along the flight and measure the narrowest clearance at walls, posts and other obstructions.
+Follow each handhold and measure the narrowest clearance at walls, posts and other obstructions.
 
-- [ ] Handrail height is 30 to 38 inches (76 to 97 cm) measured from the leading edge of the tread (§ 1910.29(f)(1)(i)).
-- [ ] A stair rail top used as a handrail is 36 to 38 inches (91 to 97 cm) high and meets every other handrail requirement (§ 1910.29(f)(1)(iii)(A)–(B)).
 - [ ] Clearance to any other object is at least 2.25 inches (5.7 cm) (§ 1910.29(f)(2)).
 - [ ] Surfaces are smooth enough to prevent injury and clothing snags (§ 1910.29(f)(3)).
 - [ ] The handrail shape and dimensions allow a firm grasp (§ 1910.29(f)(5)).
