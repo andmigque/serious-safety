@@ -26,7 +26,6 @@ py-modules = ["rights_cli"]
 [tool.setuptools.package-data]
 rights_resources = [
     "data/rights.json",
-    "data/template_exclude.json",
     "schema/rights.schema.json",
     "templates/*.md",
 ]

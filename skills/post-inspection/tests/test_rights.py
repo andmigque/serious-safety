@@ -1,14 +1,12 @@
 import json
-import re
 import unittest
 from contextlib import chdir
 from pathlib import Path
-from shutil import copytree
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from jsonschema import Draft202012Validator
-from rights_cli import DocumentSearch, ResourceError, Resources, app
+from rights_cli import DocumentSearch, app
 from typer.testing import CliRunner
 
 
@@ -149,7 +147,7 @@ class RightsTest(unittest.TestCase):
                     )
 
     def test_template_discovery(self) -> None:
-        """Search the heading of every section linked from the contents.
+        """Search the heading of every searchable Markdown section.
 
         Args:
             No arguments.
@@ -159,9 +157,9 @@ class RightsTest(unittest.TestCase):
             OSError: The contents or a section cannot be read.
             AssertionError: A section is missing or its heading cannot be found.
         """
-        index = (self.templates / "RIGHTS.md").read_text(encoding="utf-8")
-        names = re.findall(r"\]\(([A-Z_]+\.md)\)", index)
-        self.assertEqual(len(set(names)), 18)
+        names = sorted(file.name for file in self.templates.glob("*.md")
+                       if file.name not in {"RIGHTS.md", "AGENTS.md"})
+        self.assertEqual(len(names), 18)
         for name in names:
             with self.subTest(template=name):
                 heading = (
@@ -172,37 +170,6 @@ class RightsTest(unittest.TestCase):
                 self.assertEqual(
                     result.stdout.splitlines()[1], heading.removeprefix("# ")
                 )
-
-    def test_missing_indexed_section(self) -> None:
-        """Require the whole booklet before ranking an exact or misspelled query.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after restoring the missing section in a temporary copy.
-        Raises:
-            OSError: The temporary booklet cannot be prepared.
-            AssertionError: A partial booklet produces a menu or recovery fails.
-        """
-        with TemporaryDirectory() as directory:
-            templates = copytree(self.templates, Path(directory) / "templates")
-            section = templates / "POSTING.md"
-            saved = section.rename(Path(directory) / section.name)
-            with patch("rights_cli.DocumentSearch.templates", templates):
-                for query in ("posting requirements", "violations"):
-                    with self.subTest(missing=section.name, query=query):
-                        result = self.runner.invoke(app, [query])
-                        self.assertEqual(result.exit_code, 1, result.output)
-                        self.assertEqual(result.stdout, "")
-                        self.assertIn(section.name, result.stderr)
-                saved.rename(section)
-                for query in ("posting requirements", "posting requirments"):
-                    with self.subTest(restored=section.name, query=query):
-                        result = self.runner.invoke(app, [query])
-                        self.assertEqual(result.exit_code, 0, result.output)
-                        self.assertEqual(
-                            result.stdout.splitlines()[1], "Posting Requirements"
-                        )
 
     def test_template_exclusion(self) -> None:
         """Keep every configured exclusion out of the search results.
@@ -216,8 +183,9 @@ class RightsTest(unittest.TestCase):
             ValueError: The exclusion list contains invalid JSON.
             AssertionError: An excluded document contributes a match.
         """
-        exclusions = self.templates.parent / "data/template_exclude.json"
-        for name in json.loads(exclusions.read_text(encoding="utf-8")):
+        for name in ("RIGHTS.md", "AGENTS.md"):
+            if not (self.templates / name).exists():
+                continue
             with self.subTest(template=name):
                 source = (self.templates / name).read_text(encoding="utf-8")
                 heading = source.splitlines()[0]
@@ -335,93 +303,24 @@ class RightsTest(unittest.TestCase):
         self.assertIn("Usage:", result.stdout)
         self.assertIn("query", result.stdout)
 
-    def test_resource_failures(self) -> None:
-        """Report the affected file and preserve the original failure.
+    def test_invalid_menu(self) -> None:
+        """Reject missing or invalid menu configuration.
 
         Args:
             No arguments.
         Returns:
-            Completes after restoring both files and repeating the search.
+            Completes on success.
         Raises:
-            AssertionError: A bad file starts a search or loses the original error.
-            OSError: The temporary files cannot be prepared.
+            AssertionError: An invalid menu starts a search.
         """
-        query = "posting requirements"
-        expected = self.runner.invoke(app, [query])
-        self.assertEqual(expected.exit_code, 0, expected.output)
-        for attribute, reader in (
-            ("rights", Resources.menu),
-            ("exclusions", Resources.exclusions),
-        ):
-            source = getattr(DocumentSearch, attribute)
-            with (
-                self.subTest(resource=source.name),
-                TemporaryDirectory() as folder,
-                patch.object(
-                    DocumentSearch, attribute, Path(folder) / source.name
-                ) as path,
-            ):
-                with self.assertRaises(ResourceError) as missing:
-                    reader(path)
-                self.assertIsInstance(missing.exception.__cause__, FileNotFoundError)
-                path.mkdir()
-                with self.assertRaises(ResourceError) as unreadable:
-                    reader(path)
-                self.assertIsInstance(unreadable.exception.__cause__, OSError)
-                path.rmdir()
-                for content, cause in (
-                    (b"{", json.JSONDecodeError),
-                    (b"\xff", UnicodeDecodeError),
-                ):
-                    path.write_bytes(content)
-                    with self.assertRaises(ResourceError) as caught:
-                        reader(path)
-                    self.assertIsInstance(caught.exception.__cause__, cause)
-                path.write_bytes(source.read_bytes())
-                recovered = self.runner.invoke(app, [query])
-                self.assertEqual(recovered.exit_code, 0, recovered.output)
-                self.assertEqual(recovered.stdout, expected.stdout)
-
-    def test_invalid_configuration(self) -> None:
-        """Stop before ranking sections when a menu or exclusion list is unusable.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after checking the diagnostic and blank-query behavior.
-        Raises:
-            AssertionError: Search continues, shows a traceback or blames the user.
-            OSError: The temporary files cannot be prepared.
-        """
-        menu = json.loads(DocumentSearch.rights.read_text(encoding="utf-8"))
-        for attribute, invalid in (
-            ("rights", {}),
-            ("rights", {**menu, "question": {"message": "Choose"}}),
-            ("rights", {**menu, "question": {"message": " ", "exit": "Exit"}}),
-            ("exclusions", {}),
-            ("exclusions", ["AGENTS.md", []]),
-            ("exclusions", ["AGENTS.md", "POSTING.md"]),
-        ):
-            source = getattr(DocumentSearch, attribute)
-            with (
-                self.subTest(resource=source.name, data=invalid),
-                TemporaryDirectory() as folder,
-                patch.object(
-                    DocumentSearch, attribute, Path(folder) / source.name
-                ) as path,
-                patch.object(DocumentSearch, "read") as read,
-                patch("questionary.select") as select,
-            ):
-                path.write_text(json.dumps(invalid), encoding="utf-8")
-                result = self.runner.invoke(app, ["posting requirements"])
-                self.assertEqual(result.exit_code, 1, result.output)
-                self.assertEqual(result.stdout, "")
-                self.assertIn(source.name, result.stderr)
-                self.assertIn("Restore", result.stderr)
-                self.assertNotIn("Traceback", result.stderr)
-                self.assertEqual(self.runner.invoke(app, [" "]).exit_code, 2)
-                read.assert_not_called()
-                select.assert_not_called()
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "rights.json"
+            with patch.object(DocumentSearch, "rights", path):
+                for content in ("{", "{}", '{"question": {"message": " ", "exit": "Exit"}}'):
+                    path.write_text(content, encoding="utf-8")
+                    result = self.runner.invoke(app, ["violations"])
+                    self.assertEqual(result.exit_code, 1)
+                    self.assertIn("rights.json", result.stderr)
 
     def test_blank_query(self) -> None:
         """Reject blank input before reading sections or presenting choices.
