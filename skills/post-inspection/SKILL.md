@@ -51,7 +51,7 @@ Reopen your terminal and confirm that `uv --version` prints a version.
 
 ### Install rights
 
-From the directory containing this file, install `rights` once with Python 3.13 or later.
+Use Python 3.13 or later. From the directory containing this file, run `uv tool install .` for a standalone command with the booklet. To use the files in your checkout as you edit them, keep the checkout in place and run the following command.
 
 ```bash
 uv tool install --editable .

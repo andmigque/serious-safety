@@ -20,7 +20,8 @@ import typer
 from jsonschema import Draft202012Validator, SchemaError, ValidationError
 
 app = typer.Typer(add_completion=False)
-ROOT = Path(__file__).resolve().parents[1]
+MODULE = Path(__file__).resolve().parent
+ROOT = MODULE.parent if MODULE.name == "scripts" else MODULE / "sip_resources"
 DRAFT = Path("drafts/sip.md")
 type Response = str | int | float | list[str]
 type Answer = Response | list[Answers]
@@ -216,7 +217,7 @@ class Resources:
     root: Path = ROOT
 
     def load(self) -> tuple[dict, dict, dict[str, str]]:
-        """Read the interview, definition schema and Markdown from the checkout.
+        """Read the questionnaire, schema and Markdown from the checkout or wheel.
 
         Args:
             No arguments.

@@ -31,7 +31,7 @@ Choose **Exit** at the document menu to quit. Run `./hazcom.sh` without a phrase
 
 The launcher runs this checkout’s locked project in its own `.venv`. It can install a missing `uv` through `pipx` and may prompt for `sudo` to install `pipx`.
 
-To use `hazcom` from any directory, [install it separately](#manual-installation). Running the launcher leaves that installation unchanged. Keep this checkout in place. The command reads its [11 sections](templates/HAZCOM.md) and configuration on each search.
+To use `hazcom` from any directory, [install it separately](#manual-installation). Running the launcher leaves that installation unchanged. The command reads its [11 sections](templates/HAZCOM.md) and configuration on each search.
 
 ```bash
 hazcom "signal words"
@@ -44,9 +44,9 @@ hazcom --help
 
 ## Manual installation
 
-Use Python 3.13 or later. If `uv` is already available, skip to the editable installation. Otherwise, install `pipx` through the system package manager if needed, then run `pipx install uv` and `pipx ensurepath`. Reopen the terminal.
+Use Python 3.13 or later. If `uv` is missing, install `pipx` through the system package manager if needed, then run `pipx install uv` and `pipx ensurepath`. Reopen the terminal.
 
-From the directory containing this file, install and check the command.
+From the directory containing this file, run `uv tool install .` for a standalone command with the brief and illustrations. To use the files in your checkout as you edit them, keep the checkout in place and run the following commands.
 
 ```bash
 uv tool install --editable .

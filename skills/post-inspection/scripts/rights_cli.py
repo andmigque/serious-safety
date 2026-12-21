@@ -94,7 +94,8 @@ class Resources:
 
 
 class DocumentSearch:
-    root = Path(__file__).resolve().parents[1]
+    module = Path(__file__).resolve().parent
+    root = module.parent if module.name == "scripts" else module / "rights_resources"
     exclusions = root / "data/template_exclude.json"
     templates = root / "templates"
     rights = root / "data/rights.json"
