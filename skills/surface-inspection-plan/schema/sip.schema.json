@@ -158,6 +158,7 @@
         "review": {"enum": ["general", "equipment", "falls", "protection"]},
         "message": {"$ref": "#/$defs/text"},
         "pattern": {"$ref": "#/$defs/text", "format": "regex"},
+        "format": {"enum": ["has-letter", "name-or-role"]},
         "accepted": {"$ref": "#/$defs/triggers"},
         "limit": {"type": "integer", "minimum": 1},
         "hint": {"$ref": "#/$defs/text"},
@@ -180,6 +181,7 @@
       },
       "dependentRequired": {
         "pattern": ["hint"],
+        "format": ["hint"],
         "accepted": ["hint"],
         "limit": ["hint"],
         "multiple": ["choices"],
@@ -189,7 +191,11 @@
       "dependentSchemas": {
         "hint": {
           "required": ["limit"],
-          "oneOf": [{"required": ["pattern"]}, {"required": ["accepted"]}],
+          "oneOf": [
+            {"required": ["pattern"]},
+            {"required": ["accepted"]},
+            {"required": ["format"]}
+          ],
           "properties": {
             "kind": false, "choices": false, "questions": false,
             "optional": {"const": false}

@@ -25,6 +25,7 @@ class Question:
     another: str = ""
     review: str = ""
     pattern: str = r"\S"
+    format: str = ""
     accepted: tuple[str, ...] = ()
     limit: int = 0
     hint: str = ""

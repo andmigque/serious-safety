@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import math
+import unicodedata
 from typing import cast
 
-from jsonschema import Draft202012Validator, SchemaError, ValidationError
+from jsonschema import Draft202012Validator, FormatChecker, SchemaError, ValidationError
 
 from ..exceptions import AnswerError, ResourceError
 from ..records import Answer, Answers, Question, Step
@@ -54,6 +55,43 @@ class Dockboards:
 
 
 class QuestionRules:
+    formats = FormatChecker()
+
+    @staticmethod
+    @formats.checks("has-letter")
+    def has_letter(value: object) -> bool:
+        """Require a Unicode letter independently of digits and other numbers.
+
+        Args:
+            value: Candidate city, contact or job title.
+        Returns:
+            Whether the text contains a character in a Unicode letter category.
+        Raises:
+            No expected exceptions.
+        """
+        return isinstance(value, str) and any(char.isalpha() for char in value)
+
+    @staticmethod
+    @formats.checks("name-or-role")
+    def name_or_role(value: object) -> bool:
+        """Allow combining marks and joining characters in names and roles.
+
+        Args:
+            value: Candidate contact name or job title.
+        Returns:
+            Whether the value contains a letter and only supported characters.
+        Raises:
+            No expected exceptions.
+        """
+        if not isinstance(value, str) or not QuestionRules.has_letter(value):
+            return False
+        return all(
+            char.isalnum()
+            or unicodedata.category(char).startswith("M")
+            or char in " .,'’&()–—/+#:_-\u200c\u200d"
+            for char in value
+        )
+
     def __init__(self, question: Question) -> None:
         """Use one definition for interactive and submitted answers.
 
@@ -117,6 +155,8 @@ class QuestionRules:
                 text["not"] = {"pattern": r"[\x00-\x1f\x7f]"}
             if self.question.accepted:
                 text["enum"] = list(self.question.accepted)
+            if self.question.format:
+                text["format"] = self.question.format
             return text
         if self.question.kind == "date":
             rule = {"type": "string", "format": "date"}
@@ -137,14 +177,15 @@ class QuestionRules:
         Raises:
             AnswerError: Invalid value or nested record.
         """
-        validator = Draft202012Validator(
-            self.schema(), format_checker=Draft202012Validator.FORMAT_CHECKER
-        )
+        validator = Draft202012Validator(self.schema(), format_checker=self.formats)
         hint = self.question.hint or "Check the type, units and choices."
         message = f"Invalid answer for {path}. {hint}"
         try:
             if self.question.accepted and isinstance(value, str):
                 value = value.casefold()
+            if self.question.format and isinstance(value, str):
+                # Use the same length test for equivalent spellings. Keep the original answer.
+                value = unicodedata.normalize("NFC", value)
             validator.validate(value)
         except ValidationError as error:
             raise AnswerError(message) from error

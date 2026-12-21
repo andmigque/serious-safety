@@ -25,7 +25,7 @@
         },
         {
           "name": "city", "label": "City", "message": "City",
-          "limit": 100, "pattern": "[^\\W\\d_]",
+          "limit": 100, "format": "has-letter",
           "hint": "Enter a city name with at least one letter on one line, up to $limit characters."
         },
         {
@@ -61,12 +61,12 @@
         },
         {
           "name": "contact", "label": "Company contact", "message": "Company contact",
-          "limit": 100, "pattern": "^(?=.*[^\\W\\d_])[\\w\\u0300-\\u036f .,'’&()–—/#\\-]+$",
+          "limit": 100, "format": "name-or-role",
           "hint": "Enter a name or role with letters and common punctuation, up to $limit characters. For example, María O’Neill."
         },
         {
           "name": "title", "label": "Job title", "message": "Job title",
-          "limit": 120, "pattern": "^(?=.*[^\\W\\d_])[\\w\\u0300-\\u036f .,'’&()–—/+#:\\-]+$",
+          "limit": 120, "format": "name-or-role",
           "hint": "Enter a title with letters and common punctuation, up to $limit characters. For example, EHS Manager – R&D."
         },
         {

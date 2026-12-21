@@ -1,6 +1,7 @@
 """Verify expected failures and preserve unexpected errors for debugging."""
 
 import json
+import unicodedata
 from io import StringIO
 from pathlib import Path
 from shutil import copytree
@@ -118,6 +119,58 @@ class ErrorTest(SurfaceInspectionPlanCase):
         plan = self.render()
         for value in collected.values():
             self.assertIn(value, plan)
+
+    def test_contact_spelling(self) -> None:
+        """Keep international spellings intact through prompts, display and save.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking composed and decomposed forms in both modes.
+        Raises:
+            AssertionError: A valid spelling changes or a nonletter passes.
+            OSError: A temporary draft cannot be read or removed.
+        """
+        interview = Interview(*Resources(ROOT).load())
+        prompts = Prompts(interview.config)
+        fields = {q.name: q for q in interview.steps()[0].questions}
+        contact = fields["contact"]
+        boundary = "é" * contact.limit
+        for spelling in (boundary, unicodedata.normalize("NFD", boundary)):
+            QuestionRules(contact).validate(spelling, "contact")
+            with self.assertRaises(AnswerError):
+                QuestionRules(contact).validate(spelling + "A", "contact")
+        examples = (
+            "鈴木 みずき",
+            unicodedata.normalize("NFD", "鈴木 みずき"),
+            "रवि कुमार",
+            "শান্তা দাস",
+            "María O’Neill",
+            "EHS Manager – R&D",
+        )
+        for name in examples:
+            with self.subTest(name=name), patch("questionary.text") as prompt:
+                prompt.return_value.unsafe_ask.side_effect = ["½", "!!!", name]
+                self.assertEqual(prompts.ask(contact), name)
+                self.assertEqual(prompt.call_count, 3)
+                self.assertIn(contact.hint, prompt.call_args.args[0])
+                answers = self.answers | {"contact": name, "title": name}
+                shown = self.invoke(answers)
+                self.assertEqual(shown.exit_code, 0, shown.output)
+                self.assertIn(f"**Contact** {name}, {name}", shown.stdout)
+                saved = self.invoke(answers, "--write")
+                self.assertEqual(saved.exit_code, 0, saved.output)
+                self.assertEqual(self.draft.read_bytes(), shown.stdout.encode("utf-8"))
+                self.draft.unlink()
+        for key in ("city", "contact", "title"):
+            for value in ("½", "!!!", "\u0301"):
+                with self.subTest(key=key, value=value):
+                    for flags in ((), ("--write",)):
+                        result = self.invoke(self.answers | {key: value}, *flags)
+                        self.assertEqual(result.exit_code, 1)
+                        self.assertEqual(result.stdout, "")
+                        self.assertIn(fields[key].hint, result.stderr)
+                    self.assertFalse(self.draft.exists())
 
     def test_company_formats(self) -> None:
         """Keep leading zeros, accepted postal names and common phone formats.
