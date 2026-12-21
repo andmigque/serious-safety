@@ -128,11 +128,16 @@ def main(query: str) -> None:
         Displays choices in chat. In a terminal, shows the section and
         offers its images for optional viewing.
     Raises:
+        typer.BadParameter: The search phrase is blank.
         OSError: A template or configuration file cannot be read.
         ValueError: The input contains invalid UTF-8 or JSON.
         KeyError: A required menu field is missing.
         TypeError: The question does not match the menu fields.
     """
+    query = query.strip()
+    if not query:
+        raise typer.BadParameter("Enter a search phrase.", param_hint="QUERY")
+
     excluded = json.loads(DocumentSearch.exclusions.read_text(encoding="utf-8"))
     menu = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))
     question = Question(**menu["question"])

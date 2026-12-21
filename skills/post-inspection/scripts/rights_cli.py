@@ -72,9 +72,14 @@ def main(query: str) -> None:
     Returns:
         Displays the selected Markdown document or exits without opening one.
     Raises:
+        typer.BadParameter: The search phrase is blank.
         OSError: A template or configuration file cannot be read.
         ValueError: A file cannot be decoded or contains invalid JSON.
     """
+    query = query.strip()
+    if not query:
+        raise typer.BadParameter("Enter a search phrase.", param_hint="QUERY")
+
     excluded: list[str] = json.loads(
         DocumentSearch.exclusions.read_text(encoding="utf-8")
     )
