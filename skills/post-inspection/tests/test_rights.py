@@ -3,6 +3,7 @@ import re
 import unittest
 from contextlib import chdir
 from pathlib import Path
+from shutil import copytree
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -171,6 +172,37 @@ class RightsTest(unittest.TestCase):
                 self.assertEqual(
                     result.stdout.splitlines()[1], heading.removeprefix("# ")
                 )
+
+    def test_missing_indexed_section(self) -> None:
+        """Require the whole booklet before ranking an exact or misspelled query.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after restoring the missing section in a temporary copy.
+        Raises:
+            OSError: The temporary booklet cannot be prepared.
+            AssertionError: A partial booklet produces a menu or recovery fails.
+        """
+        with TemporaryDirectory() as directory:
+            templates = copytree(self.templates, Path(directory) / "templates")
+            section = templates / "POSTING.md"
+            saved = section.rename(Path(directory) / section.name)
+            with patch("rights_cli.DocumentSearch.templates", templates):
+                for query in ("posting requirements", "violations"):
+                    with self.subTest(missing=section.name, query=query):
+                        result = self.runner.invoke(app, [query])
+                        self.assertEqual(result.exit_code, 1, result.output)
+                        self.assertEqual(result.stdout, "")
+                        self.assertIn(section.name, result.stderr)
+                saved.rename(section)
+                for query in ("posting requirements", "posting requirments"):
+                    with self.subTest(restored=section.name, query=query):
+                        result = self.runner.invoke(app, [query])
+                        self.assertEqual(result.exit_code, 0, result.output)
+                        self.assertEqual(
+                            result.stdout.splitlines()[1], "Posting Requirements"
+                        )
 
     def test_template_exclusion(self) -> None:
         """Keep every configured exclusion out of the search results.

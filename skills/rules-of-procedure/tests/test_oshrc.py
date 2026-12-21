@@ -6,6 +6,7 @@ import sys
 import unittest
 from contextlib import chdir
 from pathlib import Path
+from shutil import copytree
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -87,6 +88,40 @@ class RulesOfProcedureTest(unittest.TestCase):
                 self.assertIn(f"29 CFR § {rule.number}", source)
                 self.assertIn("December 17, 2026", source)
                 self.assertRegex(source, r"PDF pp?\. \d+(?:–\d+)?\s*$")
+
+    def test_missing_indexed_rule(self) -> None:
+        """Distinguish missing text from a section absent from the edition.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after restoring the missing rule in a temporary copy.
+        Raises:
+            OSError: The temporary rules cannot be prepared.
+            AssertionError: Missing text produces choices or the wrong exit status.
+        """
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            copytree(ROOT / "data", root / "data")
+            templates = copytree(TEMPLATES, root / "templates")
+            rule = templates / "2200.4.md"
+            saved = rule.rename(root / rule.name)
+            with patch("oshrc_cli.ROOT", root):
+                for query in ("2200.4", "computing time", "2200.1"):
+                    with self.subTest(missing=rule.name, query=query):
+                        result = self.runner.invoke(app, [query])
+                        self.assertEqual(result.exit_code, 1, result.output)
+                        self.assertEqual(result.stdout, "")
+                        self.assertIn(rule.name, result.stderr)
+                saved.rename(rule)
+                for query in ("2200.4", "computing tiem"):
+                    with self.subTest(restored=rule.name, query=query):
+                        result = self.runner.invoke(app, [query])
+                        self.assertEqual(result.exit_code, 0, result.output)
+                        self.assertEqual(
+                            result.stdout.splitlines()[1], "§ 2200.4 Computing time."
+                        )
+                self.assertEqual(self.runner.invoke(app, ["2200.11"]).exit_code, 2)
 
     def test_exact_citations(self) -> None:
         """Prefer each exact section over longer numbers and cross-references.
