@@ -8,9 +8,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from typer.testing import CliRunner
-
 from scripts.lab_testing_cli import Resources, app
+from typer.testing import CliRunner
 
 
 class WelcomeTest(unittest.TestCase):
