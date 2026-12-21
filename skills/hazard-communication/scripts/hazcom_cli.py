@@ -43,8 +43,21 @@ def main():
         scorer = fuzz.partial_ratio,
         processor = str.lower,
         score_cutoff = fuzzy_score,
-        limit = fuzzy_limit,
+        limit = None,
     )
+
+    matches = sorted(
+        matches,
+        key=lambda match: (
+            match[1],
+            fuzz.partial_ratio(
+                query,
+                match[2].stem,
+                processor=str.lower,
+            ),
+        ),
+        reverse=True,
+    )[:fuzzy_limit]
 
     if not matches:
         typer.echo(no_match)
