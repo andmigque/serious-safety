@@ -46,6 +46,16 @@ Use a pull request for every change to `main`, including documentation, configur
 
 On December 21, 2026, GitHub reported `main` as unprotected. Anyone with write access must follow this procedure even when GitHub offers a direct commit. See [#47](https://github.com/andmigque/serious-safety/issues/47). Recheck [branch protection](https://github.com/andmigque/serious-safety/settings/branches) and [rulesets](https://github.com/andmigque/serious-safety/settings/rules) after a settings or plan change. Verify the target branch and bypass permissions without pushing a test commit.
 
+#### 1.2.1 Dependent pull requests
+
+Before merging a dependent PR, check its destination and the parent PR’s current state. A branch can still accept changes after its PR has merged.
+
+1. If the parent is open, merge the dependent change into its review branch first. Review the combined diff against `main` and repeat the checks in [§1.1.1](#111-minimum-evidence-by-change) before merging the parent.
+2. If the parent has already merged, retarget the open dependent PR to `main` and inspect the diff. If the dependent PR already merged into the old branch or retargeting includes unrelated changes, start a new review branch from current `main`. Carry forward only the missing changes and tests. Preserve intervening edits and repeat the checks against the new destination.
+3. After integration, inspect the affected source and regression tests on `main`. Run the regression cases there and record the revision and results. A squash or cherry-pick can change the commit ID. A merged PR alone does not verify delivery.
+
+Use `Refs #N` while delivery is pending. Keep the issue open until the behavior is verified on `main`.
+
 ### 1.3 Commit messages
 
 Start each commit with a one-line subject naming the change and its target. If the reason, safety consequence or compatibility impact needs explanation, add a blank line and a short body. An optional final line such as `Refs #23` points to the issue behind the decision.
