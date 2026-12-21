@@ -109,11 +109,15 @@ class QuestionRules:
                 "then": {"maxItems": 1},
             }
         if self.question.kind == "text":
-            return (
-                {"type": "string", "pattern": r"\S"}
-                if not self.question.optional
-                else {"type": "string"}
-            )
+            if self.question.optional:
+                return {"type": "string"}
+            text: dict = {"type": "string", "pattern": self.question.pattern}
+            if self.question.limit:
+                text["maxLength"] = self.question.limit
+                text["not"] = {"pattern": r"[\x00-\x1f\x7f]"}
+            if self.question.accepted:
+                text["enum"] = list(self.question.accepted)
+            return text
         if self.question.kind == "date":
             rule = {"type": "string", "format": "date"}
         elif self.question.kind == "positive":
@@ -136,8 +140,11 @@ class QuestionRules:
         validator = Draft202012Validator(
             self.schema(), format_checker=Draft202012Validator.FORMAT_CHECKER
         )
-        message = f"Invalid answer for {path}. Check the type, units and choices."
+        hint = self.question.hint or "Check the type, units and choices."
+        message = f"Invalid answer for {path}. {hint}"
         try:
+            if self.question.accepted and isinstance(value, str):
+                value = value.casefold()
             validator.validate(value)
         except ValidationError as error:
             raise AnswerError(message) from error
@@ -279,6 +286,10 @@ class Interview:
             questions[name] = Question(
                 **{
                     **item,
+                    "accepted": tuple(v.casefold() for v in item.get("accepted", [])),
+                    "hint": item.get("hint", "").replace(
+                        "$limit", str(item.get("limit", 0))
+                    ),
                     "choices": tuple(item.get("choices", {}).items()),
                     "when": tuple(
                         (parent, tuple(keys))

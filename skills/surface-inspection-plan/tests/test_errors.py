@@ -35,6 +35,139 @@ else:
 
 
 class ErrorTest(SurfaceInspectionPlanCase):
+    def test_company_constraints(self) -> None:
+        """Reject damaged field rules before collecting company information.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after testing the bundled definition and invalid variants.
+        Raises:
+            AssertionError: A broken rule can disable validation or hide guidance.
+        """
+        config, schema, sources = Resources(ROOT).load()
+        interview = Interview(config, schema, sources)
+        interview.validate()
+        company = config["steps"][0]["questions"][0]
+        for change in ({"hint": " "}, {"pattern": "["}, {"limit": 0}, {"kind": "date"}):
+            with (
+                self.subTest(change=change),
+                patch.dict(company, change),
+                self.assertRaises(ResourceError),
+            ):
+                interview.validate()
+        with patch.dict(company):
+            for key in ("hint", "pattern", "limit"):
+                del company[key]
+            with self.assertRaises(ResourceError):
+                interview.validate()
+
+    def test_company_corrections(self) -> None:
+        """Use the same correction in the terminal and before a JSON write.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after correcting each field once and rendering the result.
+        Raises:
+            AssertionError: An invalid answer survives or a prior answer is lost.
+        """
+        interview = Interview(*Resources(ROOT).load())
+        fields = interview.steps()[0].questions
+        invalid = {
+            "company": "!!!",
+            "street": "10 Maple\nStreet",
+            "city": "123",
+            "state": "ZZ",
+            "zip": "34443243424323424234",
+            "contact": "@#(%&#(p57TEFHPIWGHEDS:Kfnjs",
+            "title": (
+                "213q4ajer5sth gebfrwedrv 'rdfkvenhlkdsfnhkjsda flkh klsdh "
+                "fkl;sjdhfks;ahf;ksdhfks;ahf;skhas;kzh;dfasj"
+            ),
+            "phone": "letters and punctuation ;!?",
+            "email": "ewo rop[uu 49[uy4",
+        }
+        self.answers.update(
+            state="Massachusetts",
+            zip="02108-1234",
+            contact="María O’Neill",
+            title="EHS Manager – R&D",
+            phone="+1 (617) 555-0113 ext. 6",
+            email="safety+site@example.org",
+        )
+        replies, messages = [], []
+        for field in fields:
+            with self.subTest(field=field.name):
+                bad = invalid[field.name]
+                result = self.invoke(self.answers | {field.name: bad}, "--write")
+                self.assertEqual(result.exit_code, 1)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(f"plan.{field.name}", result.stderr)
+                self.assertIn(field.hint, result.stderr)
+                self.assertNotIn("$limit", result.stderr)
+                self.assertFalse(self.draft.parent.exists())
+                replies.extend([bad, self.answers[field.name]])
+                messages.extend([field.message, f"{field.hint} {field.message}"])
+        collected = {}
+        with patch("questionary.text") as prompt:
+            prompt.return_value.unsafe_ask.side_effect = replies
+            Prompts(interview.config).collect(fields, collected)
+        self.assertEqual([call.args[0] for call in prompt.call_args_list], messages)
+        self.assertEqual(collected, {key: self.answers[key] for key in invalid})
+        plan = self.render()
+        for value in collected.values():
+            self.assertIn(value, plan)
+
+    def test_company_formats(self) -> None:
+        """Keep leading zeros, accepted postal names and common phone formats.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the text limits and format boundaries.
+        Raises:
+            AssertionError: A valid field fails or an invalid field succeeds.
+        """
+        fields = Interview(*Resources(ROOT).load()).steps()[0].questions
+        rules = {q.name: QuestionRules(q) for q in fields}
+        for field in fields:
+            with self.subTest(field=field.name), self.assertRaises(AnswerError):
+                rules[field.name].validate("A" * (field.limit + 1), field.name)
+        for name, values in {
+            "state": ("oh", "New York", "DC", "Puerto Rico", "VI"),
+            "zip": ("00501", "00601-1234"),
+            "contact": ("Safety Officer #2", "Jean-Luc O'Neil"),
+            "phone": (
+                "937.555.0100",
+                "(937) 555-0100 x12",
+                "+44 20 7946 0123",
+                "555-0100 extension 22",
+            ),
+        }.items():
+            for value in values:
+                with self.subTest(name=name, value=value):
+                    rules[name].validate(value, name)
+        for name, values in {
+            "state": ("O", "Ohioo"),
+            "zip": (12345, "4540", "45402-123", "45402\n"),
+            "contact": ("!!!", "123"),
+            "phone": ("555", "1234567890123456", "12345 ext. 99"),
+            "email": (
+                "a b@example.org",
+                "name@@example.org",
+                "name@.org",
+                "<>@example.org",
+                "a:b@example.org",
+            ),
+        }.items():
+            for value in values:
+                with (
+                    self.subTest(name=name, value=value),
+                    self.assertRaises(AnswerError),
+                ):
+                    rules[name].validate(value, name)
+
     def test_invalid_resource_causes(self) -> None:
         """Keep source failures distinct from invalid answers.
 

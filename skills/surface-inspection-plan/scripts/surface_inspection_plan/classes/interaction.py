@@ -93,7 +93,7 @@ class Prompts:
                 message = (
                     self.config["messages"]["exclusive"]
                     if question.multiple
-                    else self.config["hints"]["invalid"]
+                    else question.hint or self.config["hints"]["invalid"]
                 )
                 message += " " + question.message
 

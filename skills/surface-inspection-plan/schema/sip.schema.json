@@ -28,6 +28,9 @@
     },
     "steps": {
       "type": "array",
+      "allOf": [
+        {"prefixItems": [{"properties": {"questions": {"items": {"required": ["hint"]}}}}]}
+      ],
       "minItems": 10,
       "maxItems": 10,
       "uniqueItems": true,
@@ -154,6 +157,10 @@
         "label": {"$ref": "#/$defs/text"},
         "review": {"enum": ["general", "equipment", "falls", "protection"]},
         "message": {"$ref": "#/$defs/text"},
+        "pattern": {"$ref": "#/$defs/text", "format": "regex"},
+        "accepted": {"$ref": "#/$defs/triggers"},
+        "limit": {"type": "integer", "minimum": 1},
+        "hint": {"$ref": "#/$defs/text"},
         "optional": {"type": "boolean"},
         "kind": {"enum": ["number", "positive", "integer", "date"]},
         "choices": {
@@ -172,11 +179,22 @@
         "another": {"$ref": "#/$defs/text"}
       },
       "dependentRequired": {
+        "pattern": ["hint"],
+        "accepted": ["hint"],
+        "limit": ["hint"],
         "multiple": ["choices"],
         "questions": ["another"],
         "another": ["questions"]
       },
       "dependentSchemas": {
+        "hint": {
+          "required": ["limit"],
+          "oneOf": [{"required": ["pattern"]}, {"required": ["accepted"]}],
+          "properties": {
+            "kind": false, "choices": false, "questions": false,
+            "optional": {"const": false}
+          }
+        },
         "questions": {"properties": {"kind": false, "choices": false}},
         "choices": {"properties": {"kind": false}}
       },

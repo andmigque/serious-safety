@@ -12,15 +12,74 @@
     {
       "title": "Company Information",
       "questions": [
-        {"name": "company", "label": "Company name", "message": "What company name should appear on the plan?"},
-        {"name": "street", "label": "Street address", "message": "Street address"},
-        {"name": "city", "label": "City", "message": "City"},
-        {"name": "state", "label": "State", "message": "State"},
-        {"name": "zip", "label": "ZIP code", "message": "ZIP code"},
-        {"name": "contact", "label": "Company contact", "message": "Company contact"},
-        {"name": "title", "label": "Job title", "message": "Job title"},
-        {"name": "phone", "label": "Telephone", "message": "Telephone"},
-        {"name": "email", "label": "Email address", "message": "Email address"}
+        {
+          "name": "company", "label": "Company name",
+          "message": "What company name should appear on the plan?",
+          "limit": 160, "pattern": "[^\\W_]",
+          "hint": "Enter a company name with a letter or number on one line, up to $limit characters."
+        },
+        {
+          "name": "street", "label": "Street address", "message": "Street address",
+          "limit": 200, "pattern": "[^\\W_]",
+          "hint": "Enter a street address with a letter or number on one line, up to $limit characters."
+        },
+        {
+          "name": "city", "label": "City", "message": "City",
+          "limit": 100, "pattern": "[^\\W\\d_]",
+          "hint": "Enter a city name with at least one letter on one line, up to $limit characters."
+        },
+        {
+          "name": "state", "label": "State", "message": "State or territory (e.g. OH or Ohio)",
+          "limit": 40,
+          "accepted": [
+            "AL", "Alabama", "AK", "Alaska", "AZ", "Arizona",
+            "AR", "Arkansas", "CA", "California", "CO", "Colorado",
+            "CT", "Connecticut", "DE", "Delaware", "DC", "District of Columbia",
+            "FL", "Florida", "GA", "Georgia", "HI", "Hawaii",
+            "ID", "Idaho", "IL", "Illinois", "IN", "Indiana",
+            "IA", "Iowa", "KS", "Kansas", "KY", "Kentucky",
+            "LA", "Louisiana", "ME", "Maine", "MD", "Maryland",
+            "MA", "Massachusetts", "MI", "Michigan", "MN", "Minnesota",
+            "MS", "Mississippi", "MO", "Missouri", "MT", "Montana",
+            "NE", "Nebraska", "NV", "Nevada", "NH", "New Hampshire",
+            "NJ", "New Jersey", "NM", "New Mexico", "NY", "New York",
+            "NC", "North Carolina", "ND", "North Dakota", "OH", "Ohio",
+            "OK", "Oklahoma", "OR", "Oregon", "PA", "Pennsylvania",
+            "RI", "Rhode Island", "SC", "South Carolina", "SD", "South Dakota",
+            "TN", "Tennessee", "TX", "Texas", "UT", "Utah",
+            "VT", "Vermont", "VA", "Virginia", "WA", "Washington",
+            "WV", "West Virginia", "WI", "Wisconsin", "WY", "Wyoming",
+            "AS", "American Samoa", "GU", "Guam", "MP", "Northern Mariana Islands",
+            "PR", "Puerto Rico", "VI", "Virgin Islands", "US Virgin Islands", "U.S. Virgin Islands"
+          ],
+          "hint": "Enter a U.S. state or territory name or its two-letter postal code, such as OH."
+        },
+        {
+          "name": "zip", "label": "ZIP code", "message": "ZIP code",
+          "limit": 10, "pattern": "^[0-9]{5}(-[0-9]{4})?$",
+          "hint": "Enter a five-digit ZIP code such as 45402 or ZIP+4 such as 45402-1234."
+        },
+        {
+          "name": "contact", "label": "Company contact", "message": "Company contact",
+          "limit": 100, "pattern": "^(?=.*[^\\W\\d_])[\\w\\u0300-\\u036f .,'’&()–—/#\\-]+$",
+          "hint": "Enter a name or role with letters and common punctuation, up to $limit characters. For example, María O’Neill."
+        },
+        {
+          "name": "title", "label": "Job title", "message": "Job title",
+          "limit": 120, "pattern": "^(?=.*[^\\W\\d_])[\\w\\u0300-\\u036f .,'’&()–—/+#:\\-]+$",
+          "hint": "Enter a title with letters and common punctuation, up to $limit characters. For example, EHS Manager – R&D."
+        },
+        {
+          "name": "phone", "label": "Telephone", "message": "Telephone",
+          "limit": 50,
+          "pattern": "(?i)^\\+?(?=(?:[ ().-]*[0-9]){7,15}(?![ ().-]*[0-9]))(?:[0-9]+[ .-]?)?(?:\\([0-9]{1,5}\\)[ .-]?)?[0-9]+(?:[ .-][0-9]+)*(?: *(?:ext(?:ension|\\.?)|x|#) *[0-9]{1,8})?$",
+          "hint": "Enter 7 to 15 digits with an optional extension, such as +1 (937) 555-0100 ext. 6."
+        },
+        {
+          "name": "email", "label": "Email address", "message": "Email address",
+          "limit": 254, "pattern": "^[^\\s@.<>(),:;\\[\\]\\\\\\x22]+(?:\\.[^\\s@.<>(),:;\\[\\]\\\\\\x22]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,}$",
+          "hint": "Enter an email address with no spaces, such as name@example.org."
+        }
       ]
     },
     {
@@ -44,7 +103,10 @@
           }
         },
         {"name": "area_type_other", "label": "Other area type", "message": "Other area type", "when": {"area_type": ["other"]}},
-        {"name": "location", "label": "Location", "message": "Identify the area or locations with this configuration."}
+        {
+          "name": "location", "label": "Location",
+          "message": "Steps 3–8 use one set of answers per entry. Group locations only if they share the same surfaces, equipment, hazards and protective measures. Otherwise enter one now and choose Yes to add another area.\nExamples include “Building A, second floor, Lab 204” and “West loading dock by Gate 2”.\nWhere can an inspector find this area?"
+        }
       ],
       "area": true
     },
@@ -553,7 +615,7 @@
     "message": "How would you like to receive the surface inspection plan?",
     "choices": {"display": "Display the Markdown plan", "write": "Write the plan to drafts/sip.md"}
   },
-  "another_area": "Add another area or a different configuration?",
+  "another_area": "Add another area with its own answers for steps 3–8?",
   "hints": {
     "unknown": "Enter unknown if you cannot verify a measurement or date.",
     "date": "YYYY-MM-DD",

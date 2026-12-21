@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from jsonschema import ValidationError
-from sip_cli import ROOT
+from sip_cli import ROOT, app
 from surface_inspection_plan import (
     Answers,
     Interview,
@@ -21,6 +21,80 @@ else:
 
 
 class InventoryTest(SurfaceInspectionPlanCase):
+    def test_location_prompts(self) -> None:
+        """Keep the location guidance and follow-up answers with each area.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing a three-area interview with JSON input.
+        Raises:
+            AssertionError: Guidance is missing or the areas share answers.
+            OSError: The saved plan cannot be read.
+        """
+        areas = [
+            self.area | {"area_type": "lab", "location": "Building A, Lab 204"},
+            self.area
+            | {
+                "area_type": "dock",
+                "location": "West dock by Gate 2",
+                "surfaces": ["ramps"],
+                "gaps": "Check the ramp rail",
+            },
+            self.area
+            | {
+                "area_type": "other",
+                "area_type_other": "Service yard",
+                "location": "South fence",
+                "surfaces": ["aisles"],
+            },
+        ]
+        steps = Interview(*Resources(ROOT).load()).steps()
+        replies = [self.answers[q.name] for q in steps[0].questions]
+        for area in areas:
+            if "area_type_other" in area:
+                replies.append(area["area_type_other"])
+            replies.append(area["location"])
+        replies.extend(area["gaps"] for area in areas)
+        replies.extend(
+            self.answers.get(q.name, "") for s in steps[8:] for q in s.questions
+        )
+        expected = self.render(*areas)
+        with (
+            patch("sip_cli.sys") as terminal,
+            patch("questionary.text") as text,
+            patch("questionary.select") as select,
+            patch("questionary.checkbox") as checkbox,
+            patch("questionary.confirm") as confirm,
+        ):
+            terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
+            text.return_value.unsafe_ask.side_effect = replies
+            select.return_value.unsafe_ask.side_effect = [
+                "start",
+                "lab",
+                "dock",
+                "other",
+                "no",
+                "no",
+                "no",
+            ]
+            checkbox.return_value.unsafe_ask.side_effect = [
+                area[key]
+                for key in ("surfaces", "access", "equipment", "hazards", "systems")
+                for area in areas
+            ]
+            confirm.return_value.unsafe_ask.side_effect = [True, True, False]
+            result = self.runner.invoke(app, ["--write"], catch_exceptions=False)
+        self.assertEqual(result.exit_code, 0, result.output)
+        location = steps[1].questions[-1].message
+        self.assertEqual(
+            [call.args[0] for call in text.call_args_list].count(location), 3
+        )
+        for detail in ("inspector", "Lab 204", "loading dock", "3–8", "choose Yes"):
+            self.assertIn(detail, location)
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), expected)
+
     def test_dockboard_questionnaire(self) -> None:
         """Reject broken equipment conditions and type choices before interviewing.
 

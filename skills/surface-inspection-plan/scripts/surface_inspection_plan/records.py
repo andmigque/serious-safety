@@ -24,6 +24,10 @@ class Question:
     questions: tuple[Question, ...] = ()
     another: str = ""
     review: str = ""
+    pattern: str = r"\S"
+    accepted: tuple[str, ...] = ()
+    limit: int = 0
+    hint: str = ""
 
 
 @dataclass(frozen=True)
