@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from oshrc_cli import RuleSearch, app
+from oshrc_cli import QueryError, ResourceError, RuleSearch, app
 
 
 class RulesOfProcedureTest(unittest.TestCase):
@@ -31,6 +31,7 @@ class RulesOfProcedureTest(unittest.TestCase):
         Raises:
             OSError: A required file cannot be read.
             ValueError: The bundled data cannot be decoded.
+            ResourceError: A rule has no heading or body.
         """
         cls.runner = CliRunner()
         cls.menu = json.loads((ROOT / "data/oshrc.json").read_text(encoding="utf-8"))
@@ -133,9 +134,33 @@ class RulesOfProcedureTest(unittest.TestCase):
         """
         for query in ("  ", "2200.11", "§ 2200.999(a)"):
             with self.subTest(query=query):
+                with self.assertRaises(QueryError) as caught:
+                    RuleSearch.search(query, self.rules)
                 result = self.runner.invoke(app, [query])
                 self.assertEqual(result.exit_code, 2, result.output)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(str(caught.exception), " ".join(result.stderr.split()))
                 self.assertNotIn(self.question["message"], result.output)
+
+    def test_incomplete_rule(self) -> None:
+        """Distinguish damaged rule text from an unavailable citation.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking a section with no body.
+        Raises:
+            AssertionError: A broken section is treated as a bad query.
+            OSError: Temporary files cannot be written.
+        """
+        with TemporaryDirectory() as folder:
+            templates = Path(folder)
+            (templates / "OSHRC.md").write_text("[Time](2200.4.md)", encoding="utf-8")
+            (templates / "2200.4.md").write_text(
+                "# § 2200.4 Computing time.\n", encoding="utf-8"
+            )
+            with self.assertRaisesRegex(ResourceError, "2200.4.md"):
+                RuleSearch.read(templates, self.excluded)
 
     def test_paragraph_and_page_breaks(self) -> None:
         """Keep the model notice, its replacement sentence and trailing notes.

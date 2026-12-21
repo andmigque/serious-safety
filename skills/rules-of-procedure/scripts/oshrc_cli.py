@@ -33,6 +33,14 @@ class Question:
     exit: str
 
 
+class QueryError(Exception):
+    """The search phrase is blank or the cited section is unavailable."""
+
+
+class ResourceError(Exception):
+    """The bundled rules or their search configuration are unusable."""
+
+
 class RuleSearch:
     citation = re.compile(r"(?<![\w.])2200\.\d+\b")
 
@@ -47,7 +55,7 @@ class RuleSearch:
             Searchable rules in a stable order.
         Raises:
             OSError: A rule cannot be read.
-            ValueError: A rule is missing its heading or body, or no rules exist.
+            ResourceError: A rule is missing its heading or body, or no rules exist.
         """
         rules = []
         for path in sorted(templates.glob("*.md")):
@@ -56,10 +64,10 @@ class RuleSearch:
             text = path.read_text(encoding="utf-8")
             heading, _, body = text.partition("\n")
             if not heading.startswith(f"# § {path.stem} ") or not body.strip():
-                raise ValueError(f"Incomplete rule in {path.name}")
+                raise ResourceError(f"Incomplete rule in {path.name}")
             rules.append(Rule(path.stem, heading.removeprefix("# "), text))
         if not rules:
-            raise ValueError(f"No rules found in {templates}")
+            raise ResourceError(f"No rules found in {templates}")
         return rules
 
     @classmethod
@@ -105,14 +113,14 @@ class RuleSearch:
         Returns:
             The closest rules in descending order of relevance.
         Raises:
-            ValueError: The query is blank or cites an unavailable section.
+            QueryError: The query is blank or cites an unavailable section.
         """
         phrase = query.strip().casefold()
         if not phrase:
-            raise ValueError("Enter a rule number or search phrase.")
+            raise QueryError("Enter a rule number or search phrase.")
         number = next(iter(cls.citation.findall(phrase)), "")
         if number and not any(rule.number == number for rule in rules):
-            raise ValueError(f"No searchable rule for § {number} in this edition.")
+            raise QueryError(f"No searchable rule for § {number} in this edition.")
         rank = partial(cls.rank, phrase, number)
         return sorted(rules, key=rank, reverse=True)[:3]
 
@@ -136,13 +144,13 @@ def main(query: str) -> None:
             (ROOT / "data/template_exclude.json").read_text(encoding="utf-8")
         )
         rules = RuleSearch.read(ROOT / "templates", excluded)
-    except (OSError, ValueError, TypeError, KeyError) as error:
+    except (ResourceError, OSError, ValueError, TypeError, KeyError) as error:
         typer.echo(f"Could not load the OSHRC rules. {error}", err=True)
         raise typer.Exit(code=1) from error
 
     try:
         results = RuleSearch.search(query, rules)
-    except ValueError as error:
+    except QueryError as error:
         raise typer.BadParameter(str(error), param_hint="QUERY") from error
 
     matches = {rule.title: rule for rule in results}
