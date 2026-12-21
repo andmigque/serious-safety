@@ -54,6 +54,8 @@ Preserve the original pictograms and provide searchable Markdown equivalents for
 
 Preserve the associated hazard lists, qualifications, and original sample label graphics.
 
+After displaying an illustrated section in a terminal, offer its images in reading order with a Questionary checkbox list. Use the labels in [hazcom.json](data/hazcom.json). Open only the selected images. Skip the prompt for text-only sections and noninteractive searches.
+
 ## 4. Implementation
 
 Follow the released Post-Inspection implementation.
@@ -92,6 +94,7 @@ uv run --locked python -m unittest discover -s tests
 - [x] All nine PDF pages accounted for.
 - [x] All nine pictograms searchable by name and associated hazards.
 - [x] Original graphics preserved.
+- [x] Terminal users can view one, several or none of the selected section’s images.
 - [x] OSHA and DOT sample labels distinguishable.
 - [x] Exact, misspelled and case-insensitive searches tested.
 - [x] Existing Post-Inspection behavior preserved.

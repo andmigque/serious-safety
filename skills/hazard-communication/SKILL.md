@@ -23,7 +23,11 @@ Run the launcher as your regular user from the directory containing this file.
 ./hazcom.sh "flame over circle"
 ```
 
-Select **Pictograms** with the arrow keys and Enter to read the full section. Choose **Exit** to quit. Run `./hazcom.sh` without a phrase to set up the command and display help.
+Select **Pictograms** with the arrow keys and Enter to read the full section. The image list appears after the text. Press Space to select **Figure 1 — Pictograms and hazards**, then Enter to open it in your desktop viewer. Press Enter with nothing selected to skip.
+
+For sections with several images, use the arrow keys and Space to select any combination before pressing Enter. Text-only sections end after the document. If the desktop cannot open an image, the terminal shows its full path.
+
+Choose **Exit** at the document menu to quit. Run `./hazcom.sh` without a phrase to set up the command and display help.
 
 The launcher uses the system package manager to install a missing `pipx` if it needs to install `uv`. This step may prompt for `sudo`. It uses `uv` to install the command in an isolated environment and refreshes the installation when `pyproject.toml` changes.
 
@@ -59,7 +63,7 @@ In accordance with [SPEC §3.4.1](../../SPEC.md#34-development), the CLI uses ex
 |---|---|---:|
 | Typer | Parse the query and provide help and usage errors | 1 |
 | RapidFuzz | Score each section and heading with case-insensitive partial matching | 1 |
-| Questionary | Display the ranked choices in a terminal | 1 |
+| Questionary | Select a section and optionally choose images to view | 1 |
 | jsonschema (tests only) | Validate the bundled menu against its JSON Schema | 1 during test discovery |
 
 ## Sources
