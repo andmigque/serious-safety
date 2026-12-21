@@ -11,7 +11,7 @@ For a question about one rule, use the [paragraph map](templates/AGENTS.md) to r
 
 1. Explain that the review compares rules the user brings and identifies what they still need to check. No rule number is needed to begin. Introduce each step with its title, purpose and a short example from the questionnaire. Adapt the example to the user's job when helpful and keep examples out of the facts. Ask only unanswered questions and record the choice keys.
 2. Ask a follow-up only when **all** its `when` entries match. If an answer changes, remove any inactive answers. Ask for clarification when a choice conflicts with the supporting text. Treat unknowns as open questions. If the user types `?` or asks what something means, offer the question’s `help` example and ask again. If someone lacks the requested rule or agency details, change the earlier selection to `unknown` and drop the follow-up.
-3. Ask whether another agency actually sets or enforces a safety rule for this risk. Explain the limits in [§ 1910.5(b)](templates/AUTHORITY.md) using the example in the questionnaire. Ask what the rule covers. If it covers the entire risk, stop after step 2 and show the review. If it covers only part, continue with the rest.
+3. Ask whether another agency actually sets or enforces a safety rule for this risk. Explain the limits in [§ 1910.5(b)](templates/AUTHORITY.md) using the example in the questionnaire. Ask for the rule or action and what the record covers. Stop after step 2 only when the user confirms both the action and coverage of the entire risk. Keep pending evidence open. If the record covers only part, continue with the rest.
 4. Compare the two rules using a concrete task. Explain where the narrower rule takes priority and where the broader one might fill a gap. Ask the user to confirm the comparison. If the scope or differences are unclear, select the unresolved option.
 5. Ask what people do to stay safe and what they could check. For heat exposure, ask about the task, time in the heat, access to water or cool breaks and any shift records. Accept uncertainty. Keep the effect of compliance under (f) limited to the coverage of the Part 1910 standard the employer complies with. Neither a citation nor a description of precautions proves compliance.
 
@@ -34,6 +34,8 @@ The command displays the next checks and your notes without creating a file. Run
 ## 3. Noninteractive input
 
 Pass one UTF-8 JSON object to `./standard.sh --stdin`. This mode includes the cited paragraphs and skips all prompts. Use `"compliance": "unknown"` if you have no details for the final step. Use each active question's `name` and a nonblank string or the exact choice key. Omit inactive fields. When a required citation or agency action is unknown, set the controlling choice to `unknown` and omit the evidence field. The [field map](templates/AGENTS.md#3-interview-to-assessment) covers each branch.
+
+If the agency record is pending, use `"authority": "unknown"` and continue with the standards comparison. If you have the record but still need to check its scope, supply `authority_basis` and use `"authority_scope": "unknown"`. For partial coverage, identify the work left out in `authority_remainder`. Use `"full"` only after checking that the record covers the entire condition.
 
 The following example reviews occupational noise in a paper mill.
 

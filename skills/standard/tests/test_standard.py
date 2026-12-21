@@ -198,6 +198,10 @@ class StandardTest(unittest.TestCase):
         """
         cases = [
             ({**EXCEPTION, "authority_basis": "unknown"}, "authority"),
+            ({**EXCEPTION, "authority_basis": "Pending"}, "authority"),
+            ({**EXCEPTION, "authority_basis": "  PENDING confirmation. "}, "authority"),
+            ({**EXCEPTION, "authority_basis": "Not yet verified"}, "authority"),
+            ({**EXCEPTION, "authority_basis": "Evidence pending"}, "authority"),
             ({**MILL, **EXCEPTION, "authority_scope": "partial",
               "authority_remainder": "N/A"}, "authority_scope"),
             ({**SHIPYARD, "specific_scope": " Unknown. "}, "specific"),
@@ -209,6 +213,53 @@ class StandardTest(unittest.TestCase):
                 self.assertEqual(result.exit_code, 1, result.exception)
                 self.assertIn(f"select 'unknown' for {parent}", result.stderr)
                 self.assertEqual(result.stdout, "")
+
+    def test_agency_interview(self) -> None:
+        """Require an identified action and a confirmed scope before stopping.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing each interview to its JSON review.
+        Raises:
+            AssertionError: The review skips a comparison or asks an inactive question.
+        """
+        form = cli.Questionnaire(cli.Resources(Path(cli.__file__)).read())
+        stream = Mock(spec=StringIO)
+        stream.isatty.return_value = True
+        pending = {**MILL, "authority": "unknown"}
+        partial = {
+            **MILL, **EXCEPTION, "authority_scope": "partial",
+            "authority_remainder": "Mill floor noise",
+        }
+        for case, basis, expected in (
+            ("pending", "Pending", pending),
+            ("unknown", "unknown", pending),
+            ("scope pending", "", {**MILL, **EXCEPTION, "authority_scope": "unknown"}),
+            ("partial", "", partial),
+            ("full", "", EXCEPTION),
+        ):
+            with self.subTest(case=case):
+                values = [*WORKPLACE.values(), basis or expected["authority_basis"]]
+                choices = ["yes"]
+                if not basis:
+                    choices.append(expected["authority_scope"])
+                if "authority_remainder" in expected:
+                    values.append(expected["authority_remainder"])
+                if "specific" in expected:
+                    choices.extend([MILL["specific"], MILL["general"]])
+                    values.extend([MILL["general_scope"], MILL["compliance"]])
+                with (
+                    patch.object(cli.questionary, "text") as text,
+                    patch.object(cli.questionary, "select") as select,
+                ):
+                    text.return_value.unsafe_ask.side_effect = values
+                    select.return_value.unsafe_ask.side_effect = choices
+                    answers = cli.AnswerReader(stream).interview(form)
+                self.assertEqual(answers, expected)
+                report = self._review(answers)
+                self.assertEqual("§ 1910.5(c)(2)" in report, case != "full")
+                self.assertEqual("Confirm what the other agency covers" in report, case == "full")
 
     def test_invalid_answers(self) -> None:
         """Reject missing, blank, unknown, inactive and malformed inputs.

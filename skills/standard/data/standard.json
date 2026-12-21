@@ -33,15 +33,15 @@
           "name": "authority",
           "message": "Does one of these agencies set or enforce a safety rule for this exact risk?",
           "choices": {
-            "unknown": "I’m not sure",
-            "yes": "Yes, I can point to the rule or action",
+            "unknown": "I’m not sure or I’m waiting for the record",
+            "yes": "Yes, I have the rule or enforcement record for this risk",
             "no": "No, I checked and found none"
           },
           "label": "Another agency’s safety rule"
         },
         {
           "name": "authority_basis",
-          "message": "Which agency, and what does it require for this work?",
+          "message": "Which agency set or enforced the rule? Identify the rule or action and what it requires for this work.",
           "when": {
             "authority": "yes"
           },
@@ -51,11 +51,11 @@
         },
         {
           "name": "authority_scope",
-          "message": "How much of the risk you described does its rule cover?",
+          "message": "How much of this risk does the rule or enforcement record show the agency covers?",
           "choices": {
-            "unknown": "I’m not sure how far it goes",
-            "full": "All of it",
-            "partial": "Only part of it"
+            "unknown": "I still need to check the scope",
+            "full": "I checked the record. It covers the entire risk.",
+            "partial": "I checked the record. It covers only part of the risk."
           },
           "when": {
             "authority": "yes"
@@ -74,6 +74,7 @@
         }
       ],
       "stop_when": {
+        "authority": "yes",
         "authority_scope": "full"
       }
     },
@@ -168,5 +169,5 @@
       ]
     }
   ],
-  "evidence_hint": "If you don’t have the details, type unknown to mark the previous answer as uncertain."
+  "evidence_hint": "If you’re waiting for a record or can’t verify it, type unknown. The review will leave the previous answer open and continue."
 }

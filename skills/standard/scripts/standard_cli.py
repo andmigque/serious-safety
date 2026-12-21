@@ -20,8 +20,11 @@ type Answers = dict[str, str]
 type Pairs = tuple[tuple[str, str], ...]
 UNRESOLVED = (
     r"(?i)^\s*(?:\?|unknown|unresolved|unclear|unsure|none|n/?a|tbd|no evidence|"
+    r"(?:evidence |confirmation |documentation )?pending(?:\s+.*)?|"
+    r"unconfirmed|unverified|awaiting (?:evidence|confirmation|documentation)|"
     r"i (?:do not|don['’]t) know|i['’]m not sure|"
-    r"not (?:known|provided|available|sure|identified|documented)|to be determined)[\s.!?]*$"
+    r"not (?:yet )?(?:known|provided|available|sure|identified|documented|confirmed|verified)|"
+    r"to be determined)[\s.!?]*$"
 )
 
 
