@@ -34,5 +34,9 @@ rights_resources = [
 [tool.setuptools.exclude-package-data]
 rights_resources = ["templates/AGENTS.md"]
 
+[tool.pyright]
+# Resolve the CLI directly. Setuptools uses an import hook for this editable layout.
+extraPaths = ["scripts"]
+
 [dependency-groups]
 dev = ["jsonschema"]

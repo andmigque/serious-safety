@@ -32,3 +32,7 @@ sip_resources = [
 
 [tool.setuptools.exclude-package-data]
 sip_resources = ["templates/AGENTS.md"]
+
+[tool.pyright]
+# Resolve the CLI directly. Setuptools uses an import hook for this editable layout.
+extraPaths = ["scripts"]
