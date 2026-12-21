@@ -13,6 +13,10 @@ $street, $city, $state $zip
 - **Telephone or cell** $phone
 - **Email** $email
 
+### Questions about the plan or assigned duties
+
+$plan_contact
+
 ## 2. Emergency reporting and alerts
 
 ### Reporting a fire or other emergency

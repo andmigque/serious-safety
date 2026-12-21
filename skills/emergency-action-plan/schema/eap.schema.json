@@ -98,6 +98,16 @@
         "optional": {"type": "boolean"},
         "empty": {"$ref": "#/$defs/text"}
       },
+      "if": {"properties": {"name": {"const": "plan_contact"}}},
+      "then": {
+        "required": ["choices", "optional", "empty"],
+        "properties": {
+          "choices": {"required": ["unknown", "company", "other"]},
+          "optional": {"const": true},
+          "empty": {"const": "unknown"},
+          "multiple": {"const": false}
+        }
+      },
       "dependentRequired": {
         "multiple": ["choices"],
         "conflicts": ["choices"],

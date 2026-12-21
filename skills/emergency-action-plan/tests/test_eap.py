@@ -117,6 +117,102 @@ class EmergencyActionPlanTest(unittest.TestCase):
         self.assertNotIn("any employee may", plan)
         self.assertFalse(any(Path.cwd().iterdir()))
 
+    def test_plan_contacts(self) -> None:
+        """Identify who can explain the plan separately from reporting an emergency.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the interview, JSON display and saved plans.
+        Raises:
+            AssertionError: The plan assigns the wrong employee or misses a warning.
+            OSError: The saved plan cannot be read.
+        """
+        details = "Day shift — Ana Ruiz. Night shift — Safety lead for line $2."
+        reporting = "Notify dispatch by radio."
+        for fields in (
+            {},
+            {"plan_contact": "  "},
+            {"plan_contact": "unknown"},
+            {"plan_contact": "company"},
+            {"plan_contact": "other", "plan_contact_details": details},
+        ):
+            with (
+                self.subTest(fields=fields),
+                TemporaryDirectory() as folder,
+                chdir(folder),
+            ):
+                answers = (
+                    self.answers
+                    | {"title": "Billing coordinator", "reporting": reporting}
+                    | fields
+                )
+                payload = json.dumps(answers)
+                display = self.invoke(payload)
+                saved = self.invoke(payload, "--write")
+                self.assertEqual(display.exit_code, 0, display.output)
+                self.assertEqual(saved.exit_code, 0, saved.output)
+                self.assertEqual(self.draft.read_bytes(), display.stdout.encode())
+                company, section = display.stdout.split(
+                    "### Questions about the plan or assigned duties"
+                )
+                contact, emergency = section.split(
+                    "## 2. Emergency reporting and alerts"
+                )
+                self.assertIn("Billing coordinator", company)
+                self.assertIn(reporting, emergency)
+                self.assertNotIn(reporting, contact)
+                self.assertNotIn(details, emergency)
+                choice = fields.get("plan_contact", "").strip() or "unknown"
+                self.assertEqual(
+                    "company contact listed above" in contact, choice == "company"
+                )
+                self.assertEqual(details in contact, choice == "other")
+                self.assertEqual("Needs verification" in contact, choice == "unknown")
+                responses = answers | {
+                    "welcome": "start",
+                    "plan_contact": choice,
+                    "additional": "",
+                    "output": "display",
+                }
+                with (
+                    patch("scripts.eap_cli.sys") as terminal,
+                    patch.object(Prompts, "ask") as ask,
+                ):
+                    terminal.stdin.isatty.return_value = True
+                    terminal.stdout.isatty.return_value = True
+                    ask.side_effect = lambda q, heading="", source=responses: source[
+                        q.name
+                    ]
+                    result = self.runner.invoke(app, [], catch_exceptions=False)
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertTrue(result.stdout.endswith(display.stdout))
+                order = [call.args[0].name for call in ask.call_args_list]
+                self.assertEqual(
+                    order.count("plan_contact_details"), int(choice == "other")
+                )
+
+    def test_missing_choice_definition(self) -> None:
+        """Reject an undefined fallback before collecting the workplace answers.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes when the invalid choice is detected.
+        Raises:
+            AssertionError: A broken questionnaire reaches plan rendering.
+        """
+        source = Resources().read()
+        data = json.loads(source.questionnaire)
+        choices = data["steps"][0]["questions"]
+        contact = next(item for item in choices if item["name"] == "plan_contact")
+        for key in ("missing", "company", "other"):
+            with self.subTest(key=key), self.assertRaises(ResourceError):
+                contact["empty"] = key
+                Questionnaire(
+                    replace(source, questionnaire=json.dumps(data))
+                ).validate()
+
     def test_reporting_procedure(self) -> None:
         """Keep reporting separate from alerts in displayed and saved drafts.
 
@@ -333,6 +429,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
             OSError: The draft cannot be read.
         """
         answers = self.answers | {
+            "plan_contact": "company",
             "reporting": "Notify dispatch by radio.",
             "alerts": ["verbal", "other"],
             "other_alerts": "Flashing strobes",
@@ -352,8 +449,9 @@ class EmergencyActionPlanTest(unittest.TestCase):
         order = [call.args[0].name for call in ask.call_args_list]
         self.assertEqual(order[:2], ["welcome", "company"])
         self.assertEqual(
-            order[10:18],
+            order[10:19],
             [
+                "plan_contact",
                 "reporting",
                 "alerts",
                 "other_alerts",
@@ -525,7 +623,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
             ("operations", "assigned", {"shutdown": "Lee stops the press."}),
         ):
             with self.subTest(field=field, first=first):
-                expected = self.answers | {"additional": ""}
+                expected = self.answers | {"additional": "", "plan_contact": "company"}
                 if correction:
                     expected.update(
                         policy="custom",
@@ -557,6 +655,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
                 self.assertEqual(order.count("policy"), 2)
                 self.assertEqual(order.count(field), 2)
                 self.assertEqual(order.count("routes"), 1)
+                self.assertEqual(order.count("plan_contact"), 1)
                 for name in ("policy_details", "authorized", "shutdown"):
                     self.assertEqual(order.count(name), int(name in expected))
                 review = order.index(field) + 1
@@ -603,6 +702,12 @@ class EmergencyActionPlanTest(unittest.TestCase):
             {"company": "  "},
             {"zip": "1234"},
             {"email": "no-address"},
+            {"plan_contact": "unlisted"},
+            {"plan_contact": []},
+            {"plan_contact": "other"},
+            {"plan_contact": "other", "plan_contact_details": " "},
+            {"plan_contact": "company", "plan_contact_details": "Safety lead"},
+            {"plan_contact_details": "Safety lead"},
             {"reporting": []},
             {"alerts": []},
             {"alerts": ["alarm", "alarm"]},

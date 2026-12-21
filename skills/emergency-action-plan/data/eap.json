@@ -2,7 +2,7 @@
   "welcome": {
     "title": "Emergency Action Plan",
     "summary": "Use this interview to draft an emergency action plan for workplace review.",
-    "prepare": "Have the site contact’s details, emergency reporting and alert procedures, evacuation routes and assembly points ready. Check who will take the headcount.",
+    "prepare": "Have the company contact’s details, reporting and alert procedures, evacuation routes and assembly points ready. Identify who can explain the plan or assigned duties. Check who will take the headcount.",
     "display": "At the end, you can display the draft or save it to {draft} in the current directory.",
     "write": "Saving is already selected. At the end, the draft will be saved to {draft} in the current directory. An existing draft will be preserved.",
     "message": "What would you like to do?",
@@ -10,7 +10,7 @@
   },
   "steps": [
     {
-      "title": "Company and company contact",
+      "title": "Company and plan contacts",
       "questions": [
         {"name": "company", "message": "Company name"},
         {"name": "street", "message": "Street address"},
@@ -20,7 +20,23 @@
         {"name": "contact", "message": "Company contact name"},
         {"name": "title", "message": "Contact's job title"},
         {"name": "phone", "message": "Telephone or cell number"},
-        {"name": "email", "message": "Email address", "pattern": "^[^\\s@]+@[^\\s@]+$", "hint": "Enter an email address such as name@example.org."}
+        {"name": "email", "message": "Email address", "pattern": "^[^\\s@]+@[^\\s@]+$", "hint": "Enter an email address such as name@example.org."},
+        {
+          "name": "plan_contact",
+          "message": "Whom can employees contact about this plan or their assigned duties?",
+          "choices": {
+            "unknown": "Needs verification. Confirm the names or job titles of the employees who can answer these questions.",
+            "company": "Ask the company contact listed above.",
+            "other": "Ask the employees listed below."
+          },
+          "optional": true,
+          "empty": "unknown"
+        },
+        {
+          "name": "plan_contact_details",
+          "when": {"plan_contact": "other"},
+          "message": "Enter the names or job titles of the employees who can explain the plan or assigned duties. Include the shift or duty if it matters."
+        }
       ]
     },
     {
