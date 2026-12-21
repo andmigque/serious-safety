@@ -310,13 +310,16 @@ class Evidence:
     clauses = re.compile(r"[;\n]|(?<=[.!?])\s+")
     uncertain = re.compile(
         r"\b(?:maybe|possible|possibly|uncertain|unclear|not sure|proposed|expected|"
-        r"approximate(?:ly)?|not (?:yet )?(?:approved|final)|subject to (?:approval|confirmation))\b",
+        r"approximate(?:ly)?|unresolved|outstanding|needs? (?:verification|confirmation)|"
+        r"(?:not|never|[a-z]+n['’]t) (?:yet )?(?:been )?(?:fully )?"
+        r"(?:approved|certain|confirmed|final|paid|received|settled|verified)|"
+        r"subject to (?:approval|confirmation))\b",
         re.IGNORECASE,
     )
     unpaid = re.compile(
-        r"\b(?:unpaid|outstanding|overdue|past due|awaiting payment|no payment|"
+        r"\b(?:unpaid|overdue|past due|awaiting payment|no payment|"
         r"(?:balance|fees?|payment) (?:(?:is|are|remains?) )?(?:still )?due|"
-        r"not (?:yet )?(?:been )?(?:fully )?paid|part(?:ly|ially) paid|paid in part|"
+        r"part(?:ly|ially) paid|paid in part|"
         r"(?:to|will|may|might|must) be paid)\b",
         re.IGNORECASE,
     )
@@ -480,12 +483,17 @@ class Prompts:
 class Renewal:
     """Calculate the ordinary filing period using calendar months."""
 
+    condition = r"(?:renewal )?(?:terms|conditions|exceptions?)"
+    unresolved = r"(?:pending|outstanding|unresolved)"
     resolved_terms = re.compile(
-        r"\b(?:no|without) (?:pending|outstanding|unresolved) "
-        r"(?:renewal )?(?:terms|conditions|exceptions?)\b",
+        rf"\b(?:no|without) (?:{unresolved} {condition}|"
+        rf"{condition} (?:(?:are|remain) )?{unresolved})\b",
         re.IGNORECASE,
     )
-    terms = re.compile(r"\b(?:terms|conditions|exceptions?)\b", re.IGNORECASE)
+    terms = re.compile(rf"\b{condition}\b", re.IGNORECASE)
+    alternative_date = re.compile(
+        r"(?:\bor\b|\bversus\b|\bvs\.?|/)\s*\d{4}-\d{2}-\d{2}\b", re.IGNORECASE
+    )
     date_reference = re.compile(
         r"\b(?:date|expiration|expires|expiry|letter|\d{4}-\d{2}-\d{2})\b",
         re.IGNORECASE,
@@ -533,6 +541,7 @@ class Renewal:
         match = re.match(r"\d{4}-\d{2}-\d{2}\b", self._expiration)
         if (
             not match
+            or self.alternative_date.search(self._expiration)
             or Evidence.status(self._expiration) != "reported"
             or "?" in self._expiration
             or Evidence.uncertain.search(self._expiration)
