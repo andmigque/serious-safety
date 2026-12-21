@@ -210,7 +210,7 @@ class RightsTest(unittest.TestCase):
         self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
 
     def test_menu(self) -> None:
-        """Show the same ranked choices without a terminal.
+        """Show the same ranked choices when either stream is redirected.
 
         Args:
             No arguments.
@@ -219,18 +219,25 @@ class RightsTest(unittest.TestCase):
         Raises:
             AssertionError: The question, document order, or exit choice differs.
         """
-        result = self.runner.invoke(app, ["violations"])
-        self.assertEqual(result.exit_code, 0)
-        self.assertEqual(
-            result.stdout.splitlines(),
-            [
-                "Which document would you like to review?",
-                "Types of Violations",
-                "How to Comply",
-                "Informal Conference and Settlement",
-                "Exit",
-            ],
-        )
+        expected = [
+            "Which document would you like to review?",
+            "Types of Violations",
+            "How to Comply",
+            "Informal Conference and Settlement",
+            "Exit",
+        ]
+        for stdin, stdout in ((False, False), (False, True), (True, False)):
+            with (
+                self.subTest(stdin=stdin, stdout=stdout),
+                patch("rights_cli.sys") as terminal,
+                patch("rights_cli.questionary.select") as select,
+            ):
+                terminal.stdin.isatty.return_value = stdin
+                terminal.stdout.isatty.return_value = stdout
+                result = self.runner.invoke(app, ["violations"])
+                select.assert_not_called()
+                self.assertEqual(result.exit_code, 0)
+                self.assertEqual(result.stdout.splitlines(), expected)
 
     def test_review_document(self) -> None:
         """Display only the complete document selected in Questionary.
@@ -249,6 +256,7 @@ class RightsTest(unittest.TestCase):
             patch("rights_cli.questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.return_value = "How to Comply"
             result = self.runner.invoke(app, ["violations"])
         select.assert_called_once_with(menu[0], choices=menu[1:])
@@ -273,6 +281,7 @@ class RightsTest(unittest.TestCase):
             patch("rights_cli.questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.return_value = "Exit"
             result = self.runner.invoke(app, ["violations"])
         select.return_value.ask.assert_called_once_with()

@@ -147,7 +147,7 @@ def main(query: str) -> None:
 
     matches = {rule.title: rule for rule in results}
     choices = [*matches, question.exit]
-    if not sys.stdin.isatty():
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
         typer.echo("\n".join([question.message, *choices]))
         return
 
