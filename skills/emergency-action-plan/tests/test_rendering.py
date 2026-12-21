@@ -1,6 +1,8 @@
 """Check the emergency plan's required fields and visible workplace instructions."""
 
+import html
 import json
+import re
 import shutil
 import subprocess
 import unittest
@@ -49,6 +51,51 @@ class PlanRenderingTest(unittest.TestCase):
             ["--stdin", *flags],
             input=json.dumps(self.answers),
             catch_exceptions=False,
+        )
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed to render GFM")
+    def test_contact_destinations(self) -> None:
+        """Verify both the visible contact and its destination in rendered GFM.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing all supplied destinations and labels.
+        Raises:
+            AssertionError: The document loses or redirects a contact.
+            OSError: The draft or renderer is unavailable.
+            subprocess.CalledProcessError: Pandoc cannot render the plan.
+        """
+        email = "reporting_desk@example.org"
+        ordinary = "help@example.org"
+        link = "https://example.org/east_gate?area=first_aid&shift=2#plan"
+        procedure = f"Report to {link} or {ordinary}."
+        self.answers.update(email=email, reporting=procedure)
+        display = self.submit()
+        self.assertEqual(display.exit_code, 0, display.output)
+        saved = self.submit("--write")
+        self.assertEqual(saved.exit_code, 0, saved.output)
+        self.assertEqual(DRAFT.read_bytes(), display.stdout.encode())
+        rendered = subprocess.run(
+            ["pandoc", "-f", "gfm", "-t", "html", "--wrap=none"],
+            input=display.stdout,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout
+        contacts = [
+            (html.unescape(target), html.unescape(label))
+            for target, label in re.findall(r'<a href="([^"]+)">([^<]+)</a>', rendered)
+            if "example.org" in target
+        ]
+        self.assertCountEqual(
+            contacts,
+            [
+                ("mailto:" + email, email),
+                (link, link),
+                ("mailto:" + ordinary, ordinary),
+            ],
         )
 
     def test_incomplete_layout(self) -> None:

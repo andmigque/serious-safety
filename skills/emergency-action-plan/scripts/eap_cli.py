@@ -23,6 +23,14 @@ DRAFT = Path("drafts/eap.md")
 type RawAnswers = dict[str, str | list[str]]
 
 
+# Keep complete GFM autolinks separate from the surrounding literal text.
+CONTACT = re.compile(
+    r'(\bhttps?://[^\s<>|\x60\\"]*[^\s<>|\x60\\".,;:!?)\]]'
+    r"|(?<![\w.+%-])[\w.!#$%&\x27*+/=?^_{}\x60~-]+@[\w-]+(?:\.[\w-]+)+)",
+    re.IGNORECASE,
+)
+
+
 @dataclass(frozen=True)
 class ResourceRecord:
     questionnaire: str
@@ -611,7 +619,12 @@ class PlanRenderer:
         """
         lines = []
         for line in value.splitlines():
-            text = re.sub(r"([\\*_`~\[\]<>|]|&(?=#?\w+;))", r"\\\1", line.strip())
+            text = "".join(
+                f"<{part}>"
+                if index % 2
+                else re.sub(r"([\\*_`~\[\]<>|]|&(?=#?\w+;))", r"\\\1", part)
+                for index, part in enumerate(CONTACT.split(line.strip()))
+            )
             text = re.sub(r"^([#=]|[-+](?=\s|-|$))", r"\\\1", text)
             text = re.sub(r"^([0-9]{1,9})([.)])(?=\s|$)", r"\1\\\2", text)
             lines.append(text)
