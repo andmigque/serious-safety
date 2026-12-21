@@ -1,6 +1,6 @@
-# Exemplar Python Specification
+# Serious Safety Specification
 
-This specification describes the requirements an [exemplar-python](https://github.com/andmigque/exemplar-python) repository **MUST** conform to.
+This specification defines the requirements for the [Serious Safety](README.md) repository, its ChatGPT plugin, and the occupational safety skills in [`skills/`](skills/).
 
 - [1. Definitions](#1-definitions)
 - [2. Community Standards](#2-community-standards)
@@ -37,7 +37,7 @@ This specification describes the requirements an [exemplar-python](https://githu
 
 ## 2. Community Standards
 
-An exemplar-python repository conforms to [GitHub community standards][5].
+Serious Safety follows [GitHub community standards][5].
 
 | # | File | Purpose |
 | --- | --- | --- |
@@ -122,14 +122,12 @@ The SDLC phase is taken from 3.1 through 3.8. Each line item in the Specificatio
 
 | # | Keyword | Invariant | SDLC Phase |
 | --- | --- | --- | --- |
-| 4.1 | MUST | Limit this Specification to exemplar-python and its conformant repository invariants | Maintenance |
+| 4.1 | MUST | Limit the scope of this specification to the Serious Safety repository and its contents | Maintenance |
 | 4.2 | MUST | Set one address on each invariant | Maintenance |
 | 4.3 | MUST | Use addresses in place of restating invariants | Maintenance |
 | 4.4 | MUST | Set a unique semver style address on every markdown element | Maintenance |
 
 ## 5. Requirements
-
-...
 
 | # | Keyword | Invariant | SDLC Phase |
 | --- | --- | --- | --- |
@@ -139,10 +137,10 @@ The SDLC phase is taken from 3.1 through 3.8. Each line item in the Specificatio
 | 5.4 | MUST | Write the SKILL.md file so that both the agent and the human can run it | Development |
 | 5.5 | MUST | Pass the tests in `tests/` | Testing |
 | 5.6 | SHOULD | Use only the Python standard library in scripts | Development |
-| 5.7 | SHOULD | Conform to [iso-24495-plain-language specification][7] | Development |
+| 5.7 | SHOULD | Follow the plain language principles in [ISO 24495-1][6] | Development |
 | 5.8 | MUST | Place sources last in SKILL.md | Development |
 | 5.9 | MUST | Name, in SKILL.md, each package outside the Python standard library that a script needs, the reason it is needed under [3.4.1](#34-development), and the exit status when it is missing | Development |
-| 5.10 | MUST | Use the exemplar-banner.jpg in the repository's README.md banner | Maintenance |
+| 5.10 | MUST | Display the [Serious Safety logo](serious-safety.svg) at the top of [`README.md`](README.md) | Maintenance |
 | 5.11 | MUST | Write sources as links and citations only, no descriptions | Maintenance |
 
 ## 6. Sources

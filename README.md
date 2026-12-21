@@ -1,23 +1,65 @@
 <p align="center">
-  <img src="exemplar-banner.jpg" alt="Exemplar Python" width="480">
+  <img src="serious-safety.svg" width="144" height="144" alt="A gold hard hat above a blue shield with a white checkmark">
 </p>
 
-# Exemplar Python
+# Serious Safety
 
-This repository conforms to the [exemplar-python](https://github.com/andmigque/exemplar-python) specification: [SPEC.md](https://github.com/andmigque/exemplar-python/blob/main/SPEC.md)
+Serious Safety is a ChatGPT plugin for occupational safety. You can also run its skills from a terminal.
 
-exemplar-python is an open repository that follows the Agent Skills specification. Any AI agent that conforms to the agent skills specification (which is all major tools) can use it. It is also an ordinary command-line tool: a person can run the Python script and follow the same steps by hand, in the same order an agent would.
+The [Post-Inspection](skills/post-inspection/SKILL.md) skill helps employers find the original OSHA guidance on posting citations, contesting penalties, and correcting violations after a federal inspection. Search by topic, phrase, or regulatory reference and choose a section to read in full.
 
-The code is written using foundational computer science design patterns such as the single responsibility principle, not null by default.
+## Quick Start
 
-## Skill
+### In ChatGPT
 
-Use the [exemplar-python/SKILL.md](exemplar-python/SKILL.md) to learn how to write exemplar Python.
+With Serious Safety enabled, ask a question in plain language.
 
-## Eval
+> Where can I find the posting requirements for an OSHA citation?
 
-Use the [exemplar-python/evals/evals.json](exemplar-python/evals/evals.json) to evaluate the ability of the developer to write exemplar python.
+Choose [Posting Requirements](skills/post-inspection/templates/POSTING.md) from the suggested sections. ChatGPT answers from that section and cites the booklet and section heading.
 
-## License
+### On Linux
 
-[GPL-3.0](LICENSE)
+If you already have a checkout, run just the last command from the repository root. Run it as your regular user. The launcher may prompt for `sudo` to install `pipx` through your system package manager.
+
+```bash
+git clone https://github.com/andmigque/serious-safety.git
+cd serious-safety
+./skills/post-inspection/rights.sh "violations"
+```
+
+The launcher sets up `rights` and shows the three closest matches.
+
+```text
+? Which document would you like to review?
+ » Types of Violations
+   How to Comply
+   Informal Conference and Settlement
+   Exit
+```
+
+Use the arrow keys and press Enter to read the full section. Choose **Exit** to quit.
+
+After setup, you can run `rights` from any directory. If your shell can’t find the command, reopen the terminal.
+
+```bash
+rights "posting requirements"
+rights "1903.19"
+rights --help
+```
+
+The launcher uses `pipx` to install `uv` if needed. Then `uv` installs `rights` in an isolated Python 3.13+ environment. Keep the checkout in place because `rights` reads its files on every search. See [manual installation](skills/post-inspection/SKILL.md#manual-installation) for Debian and other Linux distributions.
+
+## How it works
+
+1. The [CLI](skills/post-inspection/scripts/rights_cli.py) reads 18 Markdown files from the [templates directory](skills/post-inspection/templates), one per booklet section. The [exclusion list](skills/post-inspection/data/template_exclude.json) keeps the table of contents and extraction instructions out of the results.
+2. RapidFuzz scores each section against your phrase, ignoring case and allowing for typos. When scores tie, a matching heading takes priority, followed by the number of exact matches in the text.
+3. Questionary offers the three highest-ranked sections. Without an interactive terminal, the command prints the choices and exits so an agent can present them in chat.
+
+Search runs locally against the bundled edition. If the results look unrelated, try a more specific phrase or [browse the contents](skills/post-inspection/templates/RIGHTS.md).
+
+## Project references
+
+- [Employer Rights and Responsibilities Following a Federal OSHA Inspection](https://www.osha.gov/sites/default/files/publications/OSHA3000.pdf) (OSHA 3000-07R 2026, public domain PDF)
+- The [Serious Safety specification](SPEC.md) defines the requirements for this repository and its skills.
+- The project code is licensed under [GPL-3.0](LICENSE).
