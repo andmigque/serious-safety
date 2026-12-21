@@ -21,3 +21,7 @@ Use [EAP.md](EAP.md) for the Markdown layout and [eap.json](../data/eap.json) fo
 ## 2. Rendering rules
 
 Keep the numbered headings in interview order. For a single choice, insert its full statement, then its applicable follow-up as a separate paragraph. Do not include prompts, internal choice keys, inactive alternatives or the output question in the plan. Preserve leading zeros, names, contact details and the user's wording.
+
+Before collecting answers, check that the layout contains a placeholder for every question without a `when` condition. This includes optional questions that supply a warning or default. Each conditional answer goes into its parent's placeholder. Stop if the layout is blank or a placeholder is missing, invalid or unknown.
+
+Escape only the supplied text, including the Other alert description and each selected follow-up. For example, write the fictional code `*91*` as `\*91\*` and the station label `<EAST-7>` as `\<EAST-7\>` in Markdown source. Preserve explicit line breaks and escape list markers at the start of an answer line. Leave the template headings, alert bullets, choice statements and missing-procedure warning intact.

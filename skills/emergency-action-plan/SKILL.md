@@ -16,7 +16,7 @@ description: Interview a user about workplace emergency reporting, alerts, evacu
 
 Check the questionnaire’s `conflicts` before asking for names or procedures. If everyone must evacuate immediately, review any permission to fight fires or stay behind for critical operations. Revisit step 3 and the affected choice in step 5 or 6. Keep unrelated answers.
 
-If command execution is unavailable, use the [template](templates/EAP.md) and its [field map](templates/AGENTS.md) to render the same plan. Use the selected statements and supplied details only. If writing is unavailable, say so and display the Markdown.
+If command execution is unavailable, use the [template](templates/EAP.md) and its [field map](templates/AGENTS.md) to render the same plan. Stop and identify the template problem if the layout is blank or a plan field is missing. Keep the template formatting and warnings. Escape the user's text as literal Markdown, including selected follow-ups. Check that the displayed text preserves dialing codes such as `*91*` and identifiers such as `<EAST-7>`. If writing is unavailable, say so and display the Markdown.
 
 Treat the result as a workplace draft for review. This interview does not establish regulatory compliance. Have the employer verify the reporting procedure under 29 CFR 1910.38(c)(1) and the contacts for plan information and assigned duties under § 1910.38(c)(6).
 
@@ -45,7 +45,7 @@ For an agent or another noninteractive caller, send UTF-8 JSON on standard input
 | `./eap.sh --stdin` | Display only the Markdown on standard output |
 | `./eap.sh --stdin --write` | Create `drafts/eap.md` under the current working directory and report its path |
 
-Pass the input as data through standard input, without interpolating the user's text into a shell command. The [field map](templates/AGENTS.md) lists the conditional answers.
+Pass the input as data through standard input, without interpolating the user's text into a shell command. Supply plain text without Markdown escapes. The renderer escapes site details once. The [field map](templates/AGENTS.md) lists the conditional answers.
 
 With `"policy": "immediate"`, both `extinguishers` and `operations` must be `"none"`. A conflict returns status 1 before display or saving. If the site has a different policy, choose `"custom"` and supply `policy_details`. Check the wording against the assigned duties.
 

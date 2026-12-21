@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -181,23 +182,27 @@ class Questionnaire:
         self._template = source.template
 
     def validate(self) -> None:
-        """Check the schema and the questionnaire it describes.
+        """Check the questionnaire and its plan fields before collecting answers.
 
         Args:
             No arguments.
         Returns:
-            Completes when both documents are valid.
+            Completes when the schema, questionnaire and layout agree.
         Raises:
-            ResourceError: The schema or questionnaire is invalid.
+            ResourceError: An interview resource is invalid or incomplete.
         """
         try:
             Draft202012Validator.check_schema(self._schema)
             Draft202012Validator(self._schema).validate(self._data)
         except (SchemaError, ValidationError) as error:
             raise ResourceError(f"Invalid EAP interview. {error}") from error
+        required: set[str] = set()
         earlier: dict[str, dict[str, str]] = {}
         for step in self._data["steps"]:
             for question in step["questions"]:
+                # Follow-ups are part of their selected parent statement.
+                if not question.get("when"):
+                    required.add(question["name"])
                 choices = question.get("choices", {})
                 if (
                     choices
@@ -214,6 +219,20 @@ class Questionnaire:
                         raise ResourceError(f"Invalid conflict for {question['name']}.")
                 if not question.get("multiple"):
                     earlier[question["name"]] = choices
+        if not self._template.strip():
+            raise ResourceError("templates/EAP.md is blank.")
+        layout = Template(self._template)
+        if not layout.is_valid():
+            raise ResourceError("Invalid placeholder in templates/EAP.md.")
+        fields = set(layout.get_identifiers())
+        if missing := required - fields:
+            raise ResourceError(
+                f"templates/EAP.md is missing {', '.join(sorted(missing))}."
+            )
+        if extra := fields - required:
+            raise ResourceError(
+                f"templates/EAP.md contains unknown fields {', '.join(sorted(extra))}."
+            )
 
     def build(self) -> InterviewRecord:
         """Build the interview records from a validated questionnaire.
@@ -578,6 +597,26 @@ class PlanRenderer:
         """
         self._template = Template(template)
 
+    # Only the renderer distinguishes literal workplace text from authored Markdown.
+    @staticmethod
+    def _literal(value: str) -> str:
+        """Escape site details once while retaining explicit line breaks.
+
+        Args:
+            value: A validated text answer or selected follow-up.
+        Returns:
+            Markdown that displays the supplied characters as text.
+        Raises:
+            No expected exceptions.
+        """
+        lines = []
+        for line in value.splitlines():
+            text = re.sub(r"([\\*_`~\[\]<>|]|&(?=#?\w+;))", r"\\\1", line.strip())
+            text = re.sub(r"^([#=]|[-+](?=\s|-|$))", r"\\\1", text)
+            text = re.sub(r"^([0-9]{1,9})([.)])(?=\s|$)", r"\1\\\2", text)
+            lines.append(text)
+        return "  \n".join(lines)
+
     def render(self, answers: tuple[AnswerRecord, ...]) -> PlanRecord:
         """Resolve each selected statement and its follow-up details.
 
@@ -589,7 +628,7 @@ class PlanRenderer:
             RenderError: A placeholder is invalid or has no matching response.
         """
         details = {
-            answer.question.when: answer.value
+            answer.question.when: self._literal(answer.value)
             for answer in answers
             if answer.question.when and isinstance(answer.value, str)
         }
@@ -609,7 +648,7 @@ class PlanRenderer:
                 detail = details.get((name, value), "")
                 values[name] = f"{statement}\n\n{detail}" if detail else statement
             else:
-                values[name] = value or question.empty
+                values[name] = self._literal(value) if value else question.empty
         try:
             return PlanRecord(self._template.substitute(values))
         except (KeyError, ValueError) as error:
