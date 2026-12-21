@@ -6,9 +6,13 @@
 
 Serious Safety is a ChatGPT plugin for occupational safety. You can also run its skills from a terminal.
 
-The [Post-Inspection](skills/post-inspection/SKILL.md) searches OSHA 3000-07R 2026 for employer rights and responsibilities after a federal OSHA inspection, including citations, contests, and abatement.
+| Skill | Command | Purpose |
+|---|---|---|
+| [Post-Inspection](skills/post-inspection/SKILL.md) | `rights` | Employer rights and responsibilities after a federal OSHA inspection, including citations, contests and abatement (OSHA 3000-07R 2026) |
+| [Hazard Communication](skills/hazard-communication/SKILL.md) | `hazcom` | Chemical labels, pictograms, associated hazards and sample labels (OSHA 3636, February 2013) |
+| [Emergency Action Plan](skills/emergency-action-plan/SKILL.md) | `eap` | Draft a workplace emergency action plan in ten steps. Display the Markdown or save it to `drafts/eap.md`. |
 
-The [Emergency Action Plan](skills/emergency-action-plan/SKILL.md) guides you through ten steps for one workplace. Display the Markdown plan or save it to `drafts/eap.md`.
+HazCom searches a historical brief. For current compliance questions, check the [current Hazard Communication Standard](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200) and applicable interpretations.
 
 ## Quick Start
 
@@ -18,19 +22,37 @@ With Serious Safety enabled, ask a question in plain language.
 
 > Where can I find the posting requirements for an OSHA citation?
 
+> Which pictogram does OSHA 3636 show for oxidizers?
+
 > Walk me through an emergency action plan for my workplace.
 
 ### On Linux
 
-If you already have a checkout, run just the last command from the repository root. Run it as your regular user. The launcher may prompt for `sudo` to install `pipx` through your system package manager.
+If you already have a checkout, start in the repository root. Otherwise, clone it first.
 
 ```bash
 git clone https://github.com/andmigque/serious-safety.git
 cd serious-safety
+```
+
+Run the launcher for the skill you want as your regular user. It may prompt for `sudo` to install `pipx` through your system package manager.
+
+```bash
+./skills/hazard-communication/hazcom.sh "flame over circle"
 ./skills/post-inspection/rights.sh "violations"
 ```
 
-The launcher sets up `rights` and shows the three closest matches.
+Each command offers three matches and **Exit**. A search for `flame over circle` gives the following choices.
+
+```text
+? Which document would you like to review?
+ » Pictograms
+   Example 2 — OXI252
+   Precautionary Statements
+   Exit
+```
+
+A search for `violations` gives these choices.
 
 ```text
 ? Which document would you like to review?
@@ -42,15 +64,19 @@ The launcher sets up `rights` and shows the three closest matches.
 
 Use the arrow keys and press Enter to read the full section. Choose **Exit** to quit.
 
-After setup, you can run `rights` from any directory. If your shell can’t find the command, reopen the terminal.
+After setup, run the installed command from any directory. If your shell can’t find the command, reopen the terminal.
 
 ```bash
+hazcom "signal words"
+hazcom "workplace labels"
+hazcom "oxidizers"
+hazcom --help
 rights "posting requirements"
 rights "1903.19"
 rights --help
 ```
 
-The launcher uses `pipx` to install `uv` if needed. Then `uv` installs `rights` in an isolated Python 3.13+ environment. Keep the checkout in place because `rights` reads its files on every search. See [manual installation](skills/post-inspection/SKILL.md#manual-installation) for Debian and other Linux distributions.
+Each launcher uses `pipx` to install `uv` if needed. Then `uv` installs the command in an isolated Python 3.13+ environment. Keep the checkout in place because each command reads its files on every search. For manual installation, see [Hazard Communication](skills/hazard-communication/SKILL.md#manual-installation) or [Post-Inspection](skills/post-inspection/SKILL.md#manual-installation).
 
 ### Draft an emergency action plan
 
@@ -62,16 +88,17 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, st
 
 Use Space to select each alert method and Enter to continue. After step 10, choose whether to display the plan or save it. The launcher saves relative to your working directory and preserves any existing draft.
 
-## How Post-Inspection works
+## How the search skills work
 
-1. The [CLI](skills/post-inspection/scripts/rights_cli.py) reads 18 Markdown files from the [templates directory](skills/post-inspection/templates), one per booklet section. The [exclusion list](skills/post-inspection/data/template_exclude.json) keeps the table of contents and extraction instructions out of the results.
+1. [HazCom](skills/hazard-communication/scripts/hazcom_cli.py) searches 11 Markdown sections, including the names and hazards of all nine [pictograms](skills/hazard-communication/templates/PICTOGRAMS.md). [Post-Inspection](skills/post-inspection/scripts/rights_cli.py) searches 18 sections. Each skill excludes its table of contents and extraction instructions.
 2. RapidFuzz scores each section against your phrase, ignoring case and allowing for typos. When scores tie, a matching heading takes priority, followed by the number of exact matches in the text.
 3. Questionary offers the three highest-ranked sections. Without an interactive terminal, the command prints the choices and exits so an agent can present them in chat.
 
-Search runs locally against the bundled edition. If the results look unrelated, try a more specific phrase or [browse the contents](skills/post-inspection/templates/RIGHTS.md).
+Search runs locally against the bundled edition. If the results look unrelated, try a more specific phrase or browse the contents of [Hazard Communication](skills/hazard-communication/templates/HAZCOM.md) or [Post-Inspection](skills/post-inspection/templates/RIGHTS.md).
 
 ## Project references
 
+- [Hazard Communication Standard: Labels and Pictograms](https://www.osha.gov/sites/default/files/publications/OSHA3636.pdf) (OSHA 3636, February 2013)
 - [Employer Rights and Responsibilities Following a Federal OSHA Inspection](https://www.osha.gov/sites/default/files/publications/OSHA3000.pdf) (OSHA 3000-07R 2026, public domain PDF)
 - The [Serious Safety specification](SPEC.md) defines the requirements for this repository and its skills.
 - The project code is licensed under [GPL-3.0](LICENSE).

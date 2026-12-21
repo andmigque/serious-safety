@@ -8,7 +8,9 @@
 ## 2. Fuzzy search skills
 
 - [Post-inspection skill layout and implementation](skills/post-inspection/AGENTS.md)
-- [Source pages and Markdown templates](skills/post-inspection/templates/AGENTS.md)
+- [Post-inspection source pages and Markdown templates](skills/post-inspection/templates/AGENTS.md)
+- [Hazard Communication skill layout and implementation](skills/hazard-communication/AGENTS.md)
+- [Hazard Communication source pages and Markdown templates](skills/hazard-communication/templates/AGENTS.md)
 
 ## 3. Fuzzy Search Skill — Scaffolding Plan
 
@@ -16,7 +18,7 @@
 
 Create a complete skill directory under `skills/`. Populate the plans, configuration, and package metadata. Reserve the launcher, CLI, tests, and publication content as empty files until implementation and extraction.
 
-Use [Post-Inspection](skills/post-inspection/) as the reference project. The example below applies that structure to the [Hazard Communication plan](https://github.com/andmigque/serious-safety/blob/9b5cf945c7c1925dc3686d5952930fca0bcf344f2c9a85d77908c21ead13857c/skills/hazard-communication/AGENTS.md).
+Use [Post-Inspection](skills/post-inspection/) as the reference project. The example below applies that structure to the [Hazard Communication plan](skills/hazard-communication/AGENTS.md).
 
 | Identifier | Post-Inspection | Hazard Communication |
 |---|---|---|
