@@ -21,7 +21,7 @@ class SkillWheelTest(unittest.TestCase):
         Args:
             name: Skill directory to copy for the build.
             command: Installed console script.
-            argument: Search query, interview flag or an empty string for no arguments.
+            argument: Query, interview flag or an empty string for a direct plan.
             expected: Heading that must appear in both results.
         Returns:
             Completes after checking output and the packaged illustrations.
@@ -85,8 +85,8 @@ class SkillWheelTest(unittest.TestCase):
             "--python",
             sys.executable,
         )
-        args = (argument,) if argument else ()
-        editable = run(executable, *args, data=answers)
+        arguments = (argument,) if argument else ()
+        editable = run(executable, *arguments, data=answers)
         self.assertIn(expected, editable)
         run("uv", "build", "--wheel", project, "--out-dir", base)
         (wheel,) = base.glob("*.whl")
@@ -101,7 +101,7 @@ class SkillWheelTest(unittest.TestCase):
             wheel,
         )
         project.rename(base / "moved checkout")
-        self.assertEqual(run(executable, *args, data=answers), editable)
+        self.assertEqual(run(executable, *arguments, data=answers), editable)
         with ZipFile(wheel) as archive:
             templates = ROOT / "skills" / name / "templates"
             prefix = f"{command}_resources/templates/"
@@ -113,7 +113,7 @@ class SkillWheelTest(unittest.TestCase):
                     )
 
     def test_skill_wheels(self) -> None:
-        """Check search, interview and direct plan output after moving the checkout.
+        """Check real queries, interviews and direct plans after moving the checkout.
 
         Args:
             No arguments.

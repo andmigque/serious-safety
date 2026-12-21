@@ -418,11 +418,7 @@ class SkillExecutionTest(unittest.TestCase):
             AssertionError: A command lacks its capability or description.
         """
         searches = [(name, command, "Fuzzy search") for name, command, _ in SEARCHES]
-        projects = [
-            *searches,
-            *INTERVIEWS,
-            ("violence-prevention", "wvpp", "Plan output"),
-        ]
+        projects = [*searches, *INTERVIEWS]
         for name, _, _ in projects:
             self.copy_project(name)
         result = self.invoke("list")
@@ -432,6 +428,33 @@ class SkillExecutionTest(unittest.TestCase):
         for _, command, capability in projects:
             with self.subTest(command=command):
                 self.assertRegex(rows[command], rf"^\[{capability}\] \S")
+
+    def test_violence_prevention_plan(self) -> None:
+        """List the direct plan and view it from an empty caller directory.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the capability, document and lack of writes.
+        Raises:
+            AssertionError: The launcher prompts, mislabels the command or writes a file.
+            OSError: The checkout cannot be copied or the launcher cannot start.
+            subprocess.TimeoutExpired: The command waits for input.
+        """
+        self.copy_project("violence-prevention")
+        listing = self.invoke("list")
+        self.assertEqual(listing.returncode, 0, listing.stderr)
+        self.assertRegex(listing.stdout, r"(?m)^wvpp\s+\[Plan output\] ")
+        result = self.invoke("wvpp")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(
+            result.stdout.startswith("# Workplace Violence Prevention Plan")
+        )
+        self.assertIn(
+            "### 6.2 Workplace Violence Prevention Program Assessment Checklist",
+            result.stdout,
+        )
+        self.assertFalse(any(self.caller.iterdir()))
 
     def test_redirected_search_usage(self) -> None:
         """Preserve each child's usage error when the caller supplies no query.

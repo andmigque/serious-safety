@@ -38,9 +38,9 @@ Enable the Serious Safety plugin and ask a question in plain language. Available
 
 > Walk me through an emergency action plan for my workplace.
 
-> Show me the workplace violence prevention plan and blank checklists from OSHA 3148.
-
 > Build an inspection plan for our warehouse, including the fixed ladders and loading docks.
+
+> Show me the workplace violence prevention plan and blank checklists from OSHA 3148.
 
 > What does OSHA mean by a national consensus standard?
 
@@ -188,7 +188,7 @@ Run `safety list` to see what each command does. The same labels appear in the i
 
 | Label | What you can do |
 |---|---|
-| `[Plan output]` | View or save a Markdown plan. Some commands start with a workplace interview. |
+| `[Plan output]` | Display or save a Markdown plan. Some commands start with an interview. |
 | `[Fuzzy search]` | Enter a term, phrase or citation to find close matches. |
 | `[Review only]` | Complete an interview to display a review. These commands offer neither plan output nor fuzzy search. |
 
@@ -374,13 +374,13 @@ uv build --wheel
 
 Only the root `safety` command requires the checkout. Install it with `uv tool install --editable .` from the repository root. Individual commands can run from a wheel. An editable skill installation reads changes from its checkout. A wheel contains the resources from the time of the build.
 
-Run the [installation test](tests/test_skill_wheels.py) from the repository root when changing resource lookup or packaging.
+Run the [installation test](tests/test_skill_wheels.py) from the repository root when changing resource lookup or packaging. For `wvpp`, it checks that the wheel assembles the same Markdown from all six templates after the checkout moves.
 
 ```bash
 uv run --locked python -m unittest discover -s tests -p test_skill_wheels.py
 ```
 
-The test runs `rights "posting requirements"`, `hazcom "oxidizers"`, `eap --stdin`, `sip --stdin` and `wvpp` from an empty directory. It compares editable output with wheel output after moving the checkout and checks the bundled artwork. It uses the sample [emergency](skills/emergency-action-plan/SKILL.md#3-render-collected-answers) and [inspection](skills/surface-inspection-plan/SKILL.md#3-render-collected-answers) interviews. For older wheels that report missing data, reinstall the current skill with `uv tool install --reinstall .` from its directory.
+The test runs `rights "posting requirements"`, `hazcom "oxidizers"`, `eap --stdin` and `sip --stdin` from an empty directory. It compares editable output with wheel output after moving the checkout and checks the bundled artwork. It uses the sample [emergency](skills/emergency-action-plan/SKILL.md#3-render-collected-answers) and [inspection](skills/surface-inspection-plan/SKILL.md#3-render-collected-answers) interviews. For older wheels that report missing data, reinstall the current skill with `uv tool install --reinstall .` from its directory.
 
 Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Describe the change and checks under **1. Summary**. Link related issues under **2. Related issues** or state that none apply.
 
