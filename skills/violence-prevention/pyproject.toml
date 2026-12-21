@@ -1,7 +1,7 @@
 [project]
 name = "violence-prevention"
 version = "0.1.0"
-description = "Draft a workplace violence prevention plan and blank checklists from OSHA 3148 for healthcare and social services."
+description = "[Plan output] View or save a workplace violence prevention plan and blank checklists for healthcare and social services."
 requires-python = ">=3.13"
 dependencies = [
     "typer",

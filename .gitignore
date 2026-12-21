@@ -1,6 +1,7 @@
 generated/
 **/drafts/eap.md
 **/drafts/sip.md
+**/plan/wvpp_plan.md
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

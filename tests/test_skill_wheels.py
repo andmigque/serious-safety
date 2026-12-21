@@ -21,7 +21,7 @@ class SkillWheelTest(unittest.TestCase):
         Args:
             name: Skill directory to copy for the build.
             command: Installed console script.
-            argument: Search query or interview flag.
+            argument: Search query, interview flag or an empty string for no arguments.
             expected: Heading that must appear in both results.
         Returns:
             Completes after checking output and the packaged illustrations.
@@ -85,7 +85,8 @@ class SkillWheelTest(unittest.TestCase):
             "--python",
             sys.executable,
         )
-        editable = run(executable, argument, data=answers)
+        args = (argument,) if argument else ()
+        editable = run(executable, *args, data=answers)
         self.assertIn(expected, editable)
         run("uv", "build", "--wheel", project, "--out-dir", base)
         (wheel,) = base.glob("*.whl")
@@ -100,7 +101,7 @@ class SkillWheelTest(unittest.TestCase):
             wheel,
         )
         project.rename(base / "moved checkout")
-        self.assertEqual(run(executable, argument, data=answers), editable)
+        self.assertEqual(run(executable, *args, data=answers), editable)
         with ZipFile(wheel) as archive:
             templates = ROOT / "skills" / name / "templates"
             prefix = f"{command}_resources/templates/"
@@ -112,7 +113,7 @@ class SkillWheelTest(unittest.TestCase):
                     )
 
     def test_skill_wheels(self) -> None:
-        """Check real queries and complete interviews after moving the checkout.
+        """Check search, interview and direct plan output after moving the checkout.
 
         Args:
             No arguments.
@@ -131,6 +132,7 @@ class SkillWheelTest(unittest.TestCase):
             ("hazard-communication", "hazcom", "oxidizers", "Pictograms"),
             ("emergency-action-plan", "eap", "--stdin", "# Emergency Action Plan"),
             ("surface-inspection-plan", "sip", "--stdin", "# Surface Inspection Plan"),
+            ("violence-prevention", "wvpp", "", "# Workplace Violence Prevention Plan"),
         ):
             with self.subTest(command=command):
                 self.check_installation(name, command, argument, heading)

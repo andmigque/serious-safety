@@ -17,6 +17,7 @@ Use Serious Safety to search OSHA publications, look up Review Commission rules 
 | [Hazard Communication](skills/hazard-communication/SKILL.md) | `hazcom` | Chemical labels, pictograms, associated hazards and sample labels (OSHA 3636, February 2013) |
 | [Emergency Action Plan](skills/emergency-action-plan/SKILL.md) | `eap` | Draft a workplace emergency action plan in ten steps. Display the Markdown or save it to `drafts/eap.md`. |
 | [Surface Inspection Plan](skills/surface-inspection-plan/SKILL.md) | `sip` | Plan inspections of walking-working surfaces by area and equipment. Display the plan and blank checklists or save them to `drafts/sip.md`. |
+| [Violence Prevention](skills/violence-prevention/SKILL.md) | `wvpp` | View a workplace violence prevention plan for healthcare and social services or save it with two blank checklists to `plan/wvpp_plan.md`. |
 | [Define](skills/define/SKILL.md) | `define` | Look up any of the eight definitions in 29 CFR § 1910.2 by term, citation or phrase. |
 | [Standard](skills/standard/SKILL.md) | `standard` | Compare the scope of particular and general standards for one working condition under § 1910.5. |
 | [Lab Testing](skills/lab-testing/SKILL.md) | `lab-testing` | Review NRTL readiness, recognition procedures and deadlines under § 1910.7 and Appendix A. |
@@ -36,6 +37,8 @@ Enable the Serious Safety plugin and ask a question in plain language. Available
 > Which pictogram does OSHA 3636 show for oxidizers?
 
 > Walk me through an emergency action plan for my workplace.
+
+> Show me the workplace violence prevention plan and blank checklists from OSHA 3148.
 
 > Build an inspection plan for our warehouse, including the fixed ladders and loading docks.
 
@@ -163,6 +166,12 @@ Enter each area and its equipment configurations. The plan includes applicable i
 
 **Check the plan against site conditions.** Record each [fixed ladder platform](skills/surface-inspection-plan/templates/PROTECTION_SYSTEMS.md#fixed-ladder-platforms) whether or not the ladder has a cage or well. For [repair, service and assembly pits](skills/surface-inspection-plan/templates/FALL_PROTECTION.md#repair-service-and-assembly-pits), verify the depth and applicable fall protection separately. The exception in § 1910.28(b)(8) applies only to pits under 10 feet deep that meet all its conditions.
 
+### Draft a workplace violence prevention plan
+
+Run `safety wvpp` in the directory where you want the plan. Choose **View** to read the Markdown or **Write** to create `plan/wvpp_plan.md`. The [Violence Prevention skill](skills/violence-prevention/SKILL.md) assembles the plan directly from six templates. It asks no intake questions and preserves an existing plan.
+
+The draft follows OSHA 3148 for healthcare and social service workers. Fill in the bracketed site details and review the procedures with workers before adoption. Keep the two blank forms for inspections and program reviews.
+
 ## How the search skills work
 
 1. [HazCom](skills/hazard-communication/scripts/hazcom_cli.py) searches 11 Markdown sections, including the names and hazards of all nine [pictograms](skills/hazard-communication/templates/PICTOGRAMS.md). [Post-Inspection](skills/post-inspection/scripts/rights_cli.py) searches 18 sections. [Rules of Procedure](skills/rules-of-procedure/scripts/oshrc_cli.py) searches 75 sections and gives exact section numbers priority over cross-references. Each skill excludes its table of contents and extraction instructions.
@@ -179,7 +188,7 @@ Run `safety list` to see what each command does. The same labels appear in the i
 
 | Label | What you can do |
 |---|---|
-| `[Plan output]` | Complete an interview and display or save a Markdown plan. |
+| `[Plan output]` | View or save a Markdown plan. Some commands start with a workplace interview. |
 | `[Fuzzy search]` | Enter a term, phrase or citation to find close matches. |
 | `[Review only]` | Complete an interview to display a review. These commands offer neither plan output nor fuzzy search. |
 
@@ -198,6 +207,7 @@ safety oshrc "2200.7(g)(4)"
 
 safety eap --write
 safety sip
+safety wvpp
 safety define "employer"
 safety standard
 safety lab-testing
@@ -240,7 +250,8 @@ serious-safety/
     ├── post-inspection/
     ├── rules-of-procedure/
     ├── standard/
-    └── surface-inspection-plan/
+    ├── surface-inspection-plan/
+    └── violence-prevention/
 ```
 
 ### 3. Automatic registration
@@ -361,7 +372,7 @@ uv run --locked python -m unittest discover -s tests
 uv build --wheel
 ```
 
-Only the root `safety` command requires the checkout. Install it with `uv tool install --editable .` from the repository root. All eight individual commands can run from a wheel. An editable skill installation reads changes from its checkout. A wheel contains the resources from the time of the build.
+Only the root `safety` command requires the checkout. Install it with `uv tool install --editable .` from the repository root. Individual commands can run from a wheel. An editable skill installation reads changes from its checkout. A wheel contains the resources from the time of the build.
 
 Run the [installation test](tests/test_skill_wheels.py) from the repository root when changing resource lookup or packaging.
 
@@ -369,7 +380,7 @@ Run the [installation test](tests/test_skill_wheels.py) from the repository root
 uv run --locked python -m unittest discover -s tests -p test_skill_wheels.py
 ```
 
-The test runs `rights "posting requirements"`, `hazcom "oxidizers"`, `eap --stdin` and `sip --stdin` from an empty directory. It compares editable output with wheel output after moving the checkout and checks the bundled artwork. It uses the sample [emergency](skills/emergency-action-plan/SKILL.md#3-render-collected-answers) and [inspection](skills/surface-inspection-plan/SKILL.md#3-render-collected-answers) interviews. For older wheels that report missing data, reinstall the current skill with `uv tool install --reinstall .` from its directory.
+The test runs `rights "posting requirements"`, `hazcom "oxidizers"`, `eap --stdin`, `sip --stdin` and `wvpp` from an empty directory. It compares editable output with wheel output after moving the checkout and checks the bundled artwork. It uses the sample [emergency](skills/emergency-action-plan/SKILL.md#3-render-collected-answers) and [inspection](skills/surface-inspection-plan/SKILL.md#3-render-collected-answers) interviews. For older wheels that report missing data, reinstall the current skill with `uv tool install --reinstall .` from its directory.
 
 Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Describe the change and checks under **1. Summary**. Link related issues under **2. Related issues** or state that none apply.
 
