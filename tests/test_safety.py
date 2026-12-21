@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,6 +28,41 @@ INTERVIEWS = (
     ("standard", "standard", "Review only"),
     ("surface-inspection-plan", "sip", "Plan output"),
 )
+
+
+class PlanInventoryTest(unittest.TestCase):
+    """Check the section maps that remain outside each installed plan."""
+
+    def test_template_maps(self) -> None:
+        """Compare each plan's configuration and runtime files with its source map.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both ordered plans without hard-coded filenames.
+        Raises:
+            AssertionError: A mapped section is omitted, repeated or unrecognized.
+            OSError: A source file is unreadable.
+            ValueError: A plan configuration is malformed.
+        """
+        for name, command in (
+            ("safety-and-health", "shp"),
+            ("violence-prevention", "wvpp"),
+        ):
+            with self.subTest(command=command):
+                project = ROOT / "skills" / name
+                settings = project / "data" / f"{command}.json"
+                names = json.loads(settings.read_text(encoding="utf-8"))["templates"]
+                templates = project / "templates"
+                guide = (templates / "AGENTS.md").read_text(encoding="utf-8")
+                mapped = re.findall(
+                    r"^\| \[[^]]+\]\(([^)]+\.md)\)", guide, re.MULTILINE
+                )
+                files = [
+                    p.name for p in templates.glob("*.md") if p.name != "AGENTS.md"
+                ]
+                self.assertCountEqual(names, mapped)
+                self.assertCountEqual(names, files)
 
 
 class SafetyTest(unittest.TestCase):

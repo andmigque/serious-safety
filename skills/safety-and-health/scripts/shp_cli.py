@@ -164,8 +164,18 @@ class Resources:
         Returns:
             The named sources for assembly.
         Raises:
-            PlanError: A configured template cannot be read.
+            PlanError: A template is unreadable or the section inventory differs.
         """
+        directory = self._root / "templates"
+        files = {
+            p.name
+            for p in directory.glob("*.md")
+            if p.name != "AGENTS.md" and p.is_file()
+        }
+        if mismatch := files.symmetric_difference(config.templates):
+            raise PlanError(
+                f"Check the plan template list and installed files for {', '.join(sorted(mismatch))}."
+            )
         return tuple(
             Section(name, self.read(f"templates/{name}")) for name in config.templates
         )

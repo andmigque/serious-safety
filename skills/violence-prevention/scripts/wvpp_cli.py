@@ -81,14 +81,39 @@ class PlanResources:
         Returns:
             All six sections with their source filenames.
         Raises:
+            PlanError: The installed sections differ from the configured inventory.
             OSError: A template is missing or unreadable.
             UnicodeError: A template is not UTF-8.
         """
         directory = self.root / "templates"
         return tuple(
-            Section(name, (directory / name).read_text(encoding="utf-8"))
-            for name in settings.templates
+            Section(path.name, path.read_text(encoding="utf-8"))
+            for path in self._template_paths(directory, settings)
         )
+
+    # Private because only the resource loader resolves configured filenames on disk.
+    @staticmethod
+    def _template_paths(directory: Path, settings: PlanSettings) -> tuple[Path, ...]:
+        """Resolve the complete installed inventory in configuration order.
+
+        Args:
+            directory: The template directory in the checkout or installed wheel.
+            settings: Validated section order and delivery settings.
+        Returns:
+            Paths to every configured plan section.
+        Raises:
+            PlanError: The installed files differ from the configured template list.
+        """
+        files = {
+            p.name
+            for p in directory.glob("*.md")
+            if p.name != "AGENTS.md" and p.is_file()
+        }
+        if mismatch := files.symmetric_difference(settings.templates):
+            raise PlanError(
+                f"Check the plan template list and installed files for {', '.join(sorted(mismatch))}."
+            )
+        return tuple(directory / name for name in settings.templates)
 
 
 class Plan:

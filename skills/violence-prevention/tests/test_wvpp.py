@@ -92,6 +92,7 @@ class PlanTest(unittest.TestCase):
         )
         self.assertEqual(resources.settings().templates, tuple(reversed_names))
         for change in (
+            {"templates": []},
             {"templates": templates[:-1]},
             {"templates": [templates[1], *templates[1:]]},
             {"templates": ["AGENTS.md", *templates[1:]]},
@@ -135,6 +136,43 @@ class PlanTest(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
                 self.assertIn("Cannot prepare the plan", result.stderr)
                 self.assertNotIn("Traceback", result.stderr)
+        choose.assert_not_called()
+
+    def test_template_inventory(self) -> None:
+        """Reject a replacement even when the unexpected file exists.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after reordering a valid inventory and replacing a section.
+        Raises:
+            AssertionError: A bad inventory reaches delivery or the order changes.
+            OSError: The temporary configuration or templates cannot be prepared.
+        """
+        directory = Path(self.enterContext(TemporaryDirectory()))
+        for name in ("data", "schema", "templates"):
+            shutil.copytree(ROOT / name, directory / name)
+        path = directory / "data/wvpp.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        names = data["templates"]
+        names.reverse()
+        path.write_text(json.dumps(data), encoding="utf-8")
+        resources = PlanResources(directory)
+        self.assertEqual(
+            [s.name for s in resources.sections(resources.settings())], names
+        )
+        missing = names.pop()
+        names.append("UNKNOWN.md")
+        (directory / "templates/UNKNOWN.md").write_text("Other", encoding="utf-8")
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with (
+            patch.object(wvpp_cli, "ROOT", directory),
+            patch.object(Delivery, "choose") as choose,
+        ):
+            result = CliRunner().invoke(app)
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn(missing, result.stderr)
+        self.assertEqual(result.stdout, "")
         choose.assert_not_called()
 
 

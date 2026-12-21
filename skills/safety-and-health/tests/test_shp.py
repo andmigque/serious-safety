@@ -308,6 +308,7 @@ class PlanTest(unittest.TestCase):
         names = self.data["templates"]
         question = self.data["question"]
         for override in (
+            {"templates": []},
             {"templates": names[1:]},
             {"templates": [names[1], *names[1:]]},
             {"templates": ["AGENTS.md", *names[1:]]},
@@ -320,6 +321,36 @@ class PlanTest(unittest.TestCase):
         ):
             with self.subTest(override=override), self.assertRaises(PlanError):
                 Configuration.parse(json.dumps(self.data | override), self.schema)
+
+    def test_template_inventory(self) -> None:
+        """Reject a replacement even when the unexpected file exists.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after reordering a valid inventory and replacing a section.
+        Raises:
+            AssertionError: A bad inventory reaches delivery or the order changes.
+            OSError: The temporary configuration or templates cannot be written.
+        """
+        names = self.data["templates"][::-1]
+        resources = shp_cli.Resources(self.resources)
+        config = Configuration.parse(
+            json.dumps(self.data | {"templates": names}), self.schema
+        )
+        self.assertEqual([s.name for s in resources.sections(config)], names)
+        missing = names.pop()
+        names.append("UNKNOWN.md")
+        (self.resources / "templates/UNKNOWN.md").write_text("Other", encoding="utf-8")
+        self.settings.write_text(
+            json.dumps(self.data | {"templates": names}), encoding="utf-8"
+        )
+        result = self.runner.invoke(app, [])
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertIn(missing, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.select.assert_not_called()
+        self.assertFalse(self.destination.parent.exists())
 
     def test_assembly(self) -> None:
         """Keep list indentation and internal blank lines in the supplied order.
