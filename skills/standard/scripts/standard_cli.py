@@ -309,7 +309,7 @@ class AnswerReader:
         self._width = width
 
     def read_json(self) -> Answers:
-        """Read a single JSON answer object.
+        """Read one UTF-8 JSON object or an already decoded text stream.
 
         Args:
             No arguments.
@@ -319,7 +319,8 @@ class AnswerReader:
             AnswerError: Reading or decoding the object failed.
         """
         try:
-            answers = json.load(self._stream)
+            raw = getattr(self._stream, "buffer", self._stream).read()
+            answers = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
         except (OSError, ValueError) as error:
             raise AnswerError(f"Cannot read JSON answers. {error}") from error
         if not isinstance(answers, dict):

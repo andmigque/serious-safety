@@ -365,7 +365,7 @@ class AnswerReader:
         self._stream = stream
 
     def read(self) -> RawAnswers:
-        """Decode a single JSON object without saving the input.
+        """Read one UTF-8 JSON object or an already decoded text stream.
 
         Args:
             No arguments.
@@ -375,7 +375,8 @@ class AnswerReader:
             AnswerError: The input is unreadable or is not a JSON object.
         """
         try:
-            answers = json.load(self._stream)
+            raw = getattr(self._stream, "buffer", self._stream).read()
+            answers = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
         except (OSError, ValueError) as error:
             raise AnswerError(f"Cannot read the answers. {error}") from error
         if not isinstance(answers, dict):

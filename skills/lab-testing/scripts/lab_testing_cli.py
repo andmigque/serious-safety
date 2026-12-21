@@ -277,7 +277,7 @@ class AnswerReader:
         self._stream = stream
 
     def read(self) -> Answers:
-        """Decode a JSON object for the shared answer validator.
+        """Read one UTF-8 JSON object or an already decoded text stream.
 
         Args:
             No arguments.
@@ -287,7 +287,8 @@ class AnswerReader:
             AnswerError: The stream lacks one readable JSON object.
         """
         try:
-            data = json.load(self._stream)
+            raw = getattr(self._stream, "buffer", self._stream).read()
+            data = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
         except (ValueError, OSError) as error:
             raise AnswerError(f"Cannot read JSON answers. {error}") from error
         if not isinstance(data, dict):

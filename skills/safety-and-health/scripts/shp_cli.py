@@ -253,7 +253,10 @@ def main(
         config = Configuration.parse(data, schema)
         sections = resources.sections(config)
         template = Plan.assemble(sections)
-        values = json.load(sys.stdin) if stdin else {}
+        values = {}
+        if stdin:
+            raw = getattr(sys.stdin, "buffer", sys.stdin).read()
+            values = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
         plan = template.render(values)
         action = "view" if stdin else PlanMenu().choose(config)
         if action == "write":

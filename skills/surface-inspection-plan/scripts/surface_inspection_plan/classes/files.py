@@ -85,7 +85,7 @@ class Resources:
 class AnswerReader:
     @staticmethod
     def read(stream: TextIO) -> object:
-        """Decode a single submission before applying the active question rules.
+        """Read one UTF-8 submission or an already decoded text stream.
 
         Args:
             stream: Standard input or another text stream.
@@ -95,7 +95,8 @@ class AnswerReader:
             AnswerError: The stream is unreadable or contains invalid JSON.
         """
         try:
-            return json.load(stream)
+            raw = getattr(stream, "buffer", stream).read()
+            return json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
         except (OSError, ValueError) as error:
             raise AnswerError(str(error)) from error
 
