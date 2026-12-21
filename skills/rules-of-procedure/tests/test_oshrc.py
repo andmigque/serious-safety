@@ -207,6 +207,9 @@ class RulesOfProcedureTest(unittest.TestCase):
             " 30 c.F.r. 2200.7 (g) (4) ",
             "29 CFR § 1910.38",
             "29 CFR 1926.501(b)(1)",
+            "29 CFR Part 1910",
+            "30 CFR Part 2200",
+            "part 1926",
             "§ 1910.38",
             "1910.38",
         ):
@@ -241,9 +244,9 @@ class RulesOfProcedureTest(unittest.TestCase):
             with self.subTest(query=query):
                 matches = RuleSearch.search(query, self.rules)
                 self.assertEqual(matches[0].number, "2200.4")
-        self.assertEqual(
-            len(RuleSearch.search("references to 29 CFR § 1910.38", self.rules)), 3
-        )
+        for phrase in ("references to 29 CFR § 1910.38", "29 CFR Part 2200", "15"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(len(RuleSearch.search(phrase, self.rules)), 3)
 
     def test_incomplete_rule(self) -> None:
         """Distinguish damaged rule text from an unavailable citation.
