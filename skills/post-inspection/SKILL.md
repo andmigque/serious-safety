@@ -77,6 +77,10 @@ If you run `python scripts/rights_cli.py` directly, a missing package stops the 
 4. Read the selected section and verify any deadlines, conditions, and exceptions. Try another phrase if necessary.
 5. Cite OSHA 3000-07R 2026 and the section heading in the response. If the booklet does not answer the question, say so.
 
+## Search errors
+
+A blank query exits with status 2. If the command reports a problem with [rights.json](data/rights.json) or [template_exclude.json](data/template_exclude.json), it exits with status 1 before showing any choices. Restore the named file from a clean copy of the same release and repeat the search.
+
 ## Sources
 
 - [OSHA 3000-07R 2026 — Employer Rights and Responsibilities Following a Federal OSHA Inspection](https://www.osha.gov/sites/default/files/publications/OSHA3000.pdf)

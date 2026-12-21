@@ -32,6 +32,18 @@ class Question:
     exit: str
 
 
+@dataclass(frozen=True)
+class ImageMenu:
+    message: str
+    instruction: str
+    done: str
+    choices: tuple[tuple[str, str], ...]
+
+
+class ResourceError(Exception):
+    """A search configuration file is unavailable or invalid."""
+
+
 class ImageOpenError(Exception):
     """A bundled image is unavailable or the desktop cannot display it."""
 
@@ -82,6 +94,100 @@ class ImageViewer:
                 raise OSError("The desktop rejected the image.")
         except OSError as error:
             raise ImageOpenError(f"Could not open {path}") from error
+
+
+class Resources:
+    """Validate search configuration before ranking or displaying any sections."""
+
+    # Readers below check the shape of each file before returning it to the CLI.
+    @staticmethod
+    def _json(path: Path) -> object:
+        """Decode one UTF-8 configuration file.
+
+        Args:
+            path: Menu or template exclusion file.
+        Returns:
+            The decoded JSON value.
+        Raises:
+            ResourceError: The file cannot be read or decoded.
+        """
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise ResourceError(f"Cannot read {path.name}.") from error
+
+    @classmethod
+    def exclusions(cls, path: Path) -> list[str]:
+        """Keep the contents and extraction instructions out of search results.
+
+        Args:
+            path: Template exclusion file.
+        Returns:
+            Both reserved filenames in the configured order.
+        Raises:
+            ResourceError: The file is unavailable or excludes the wrong sections.
+        """
+        names = cls._json(path)
+        if (
+            not isinstance(names, list)
+            or len(names) != 2
+            or not all(name in names for name in ("HAZCOM.md", "AGENTS.md"))
+        ):
+            raise ResourceError(f"Invalid exclusions in {path.name}.")
+        return names
+
+    @classmethod
+    def menu(cls, path: Path) -> tuple[Question, ImageMenu]:
+        """Check the labels used by the section and image menus.
+
+        Args:
+            path: Menu configuration.
+        Returns:
+            The question, Exit label and image controls.
+        Raises:
+            ResourceError: The file is unavailable or a menu field is invalid.
+        """
+        menu = cls._json(path)
+        if not isinstance(menu, dict) or menu.keys() != {"question", "images"}:
+            raise ResourceError(f"Invalid menu in {path.name}.")
+        question = menu["question"]
+        if (
+            not isinstance(question, dict)
+            or question.keys() != {"message", "exit"}
+            or not all(
+                isinstance(label, str) and label.strip() for label in question.values()
+            )
+        ):
+            raise ResourceError(f"Invalid question in {path.name}.")
+        images = menu["images"]
+        if not isinstance(images, dict) or images.keys() != {
+            "message",
+            "instruction",
+            "done",
+            "choices",
+        }:
+            raise ResourceError(f"Invalid image menu in {path.name}.")
+        choices = images["choices"]
+        if (
+            not isinstance(choices, dict)
+            or not choices
+            or not all(
+                isinstance(label, str) and label.strip()
+                for label in (
+                    images["message"],
+                    images["instruction"],
+                    images["done"],
+                    *choices.values(),
+                )
+            )
+        ):
+            raise ResourceError(f"Invalid image labels in {path.name}.")
+        return Question(**question), ImageMenu(
+            images["message"],
+            images["instruction"],
+            images["done"],
+            tuple(choices.items()),
+        )
 
 
 class DocumentSearch:
@@ -142,18 +248,23 @@ def main(query: str) -> None:
         offers its images for optional viewing.
     Raises:
         typer.BadParameter: The search phrase is blank.
-        OSError: A template or configuration file cannot be read.
-        ValueError: The input contains invalid UTF-8 or JSON.
-        KeyError: A required menu field is missing.
-        TypeError: The question does not match the menu fields.
+        typer.Exit: The search configuration is missing or invalid.
+        OSError: A template cannot be read.
+        UnicodeError: A template cannot be decoded.
     """
     query = query.strip()
     if not query:
         raise typer.BadParameter("Enter a search phrase.", param_hint="QUERY")
 
-    excluded = json.loads(DocumentSearch.exclusions.read_text(encoding="utf-8"))
-    menu = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))
-    question = Question(**menu["question"])
+    try:
+        question, prompt = Resources.menu(DocumentSearch.menu)
+        excluded = Resources.exclusions(DocumentSearch.exclusions)
+    except ResourceError as error:
+        typer.echo(
+            f"{error} Restore it in data/ from a clean copy of the skill.", err=True
+        )
+        raise typer.Exit(code=1) from error
+
     documents = DocumentSearch.read(DocumentSearch.templates, excluded)
     documents.sort(key=partial(DocumentSearch.rank, query), reverse=True)
     matches = {doc.title: doc for doc in documents[:3]}
@@ -169,16 +280,15 @@ def main(query: str) -> None:
 
     document = matches[selected]
     typer.echo(document.text, nl=False)
-    prompt = menu["images"]
     images = ImageReferences.find(
-        document.text, DocumentSearch.templates, prompt["choices"]
+        document.text, DocumentSearch.templates, dict(prompt.choices)
     )
     while images:
         options = [questionary.Choice(item.title, value=item) for item in images]
         image = questionary.select(
-            prompt["message"],
-            choices=[*options, prompt["done"]],
-            instruction=prompt["instruction"],
+            prompt.message,
+            choices=[*options, prompt.done],
+            instruction=prompt.instruction,
         ).ask()
         if not isinstance(image, Image):
             break
