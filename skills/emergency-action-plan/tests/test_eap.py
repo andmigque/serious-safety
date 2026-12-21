@@ -10,6 +10,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from typer.testing import CliRunner, Result
+
 from scripts.eap_cli import (
     AnswerError,
     AnswerReader,
@@ -26,7 +28,6 @@ from scripts.eap_cli import (
     Resources,
     app,
 )
-from typer.testing import CliRunner, Result
 
 
 class EmergencyActionPlanTest(unittest.TestCase):
@@ -228,6 +229,98 @@ class EmergencyActionPlanTest(unittest.TestCase):
         self.assertNotIsInstance(blocked.exception, DraftExistsError)
         self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original")
 
+    def test_welcome_schema(self) -> None:
+        """Reject incomplete menus and delivery messages without a draft location.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the invalid questionnaire variants.
+        Raises:
+            AssertionError: The schema accepts an unusable welcome screen.
+        """
+        source = Resources().read()
+        data = json.loads(source.questionnaire)
+        welcome = data.pop("welcome")
+        choices = welcome["choices"]
+        for change in (
+            {},
+            {"welcome": welcome | {"prepare": " "}},
+            {"welcome": welcome | {"write": "Saving is selected."}},
+            {"welcome": welcome | {"choices": {"start": "Start", "exit": "Exit"}}},
+            {"welcome": welcome | {"choices": choices | {"preview": ""}}},
+            {"welcome": welcome | {"choices": choices | {"extra": "More"}}},
+        ):
+            with self.subTest(change=change), self.assertRaises(ResourceError):
+                Questionnaire(
+                    replace(source, questionnaire=json.dumps(data | change))
+                ).validate()
+
+    def test_preview_and_exit(self) -> None:
+        """Show the delivery mode and let the user leave before the first question.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after direct exit and repeated preview in each mode.
+        Raises:
+            AssertionError: A title is missing, answers are collected or a draft appears.
+        """
+        data = json.loads(Resources().read().questionnaire)
+        welcome = data["welcome"]
+        for flags, previews in product(([], ["--write"]), (0, 2)):
+            with (
+                self.subTest(flags=flags, previews=previews),
+                patch("scripts.eap_cli.sys") as terminal,
+                patch("scripts.eap_cli.questionary.select") as select,
+                patch.object(Prompts, "collect") as collect,
+            ):
+                terminal.stdin.isatty.return_value = True
+                select.return_value.unsafe_ask.side_effect = ["preview"] * previews + [
+                    "exit"
+                ]
+                result = self.runner.invoke(app, flags, catch_exceptions=False)
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(select.call_count, previews + 1)
+                self.assertEqual(select.call_args.args[0], welcome["message"])
+                choices = select.call_args.kwargs["choices"]
+                self.assertEqual(
+                    [choice.value for choice in choices], ["start", "preview", "exit"]
+                )
+                text = " ".join(result.stdout.split())
+                self.assertIn("Emergency Action Plan · 10 steps", text)
+                self.assertIn(welcome["summary"], text)
+                self.assertIn(welcome["prepare"], text)
+                mode = "write" if flags else "display"
+                self.assertIn(welcome[mode].replace("{draft}", str(self.draft)), text)
+                for number, step in enumerate(data["steps"], 1):
+                    title = f"{number:>2}. {step['title']}\n"
+                    self.assertEqual(result.stdout.count(title), previews)
+                collect.assert_not_called()
+                self.assertFalse(any(Path.cwd().iterdir()))
+
+    def test_stdin_skips_welcome(self) -> None:
+        """Read JSON without prompting and keep both output streams free of menus.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the displayed and saved drafts.
+        Raises:
+            AssertionError: A welcome prompt or introduction reaches a JSON caller.
+            OSError: The draft cannot be read.
+        """
+        payload = json.dumps(self.answers)
+        with patch.object(Prompts, "ask") as ask:
+            display = self.invoke(payload)
+            save = self.invoke(payload, "--write")
+        ask.assert_not_called()
+        self.assertEqual(display.exit_code, 0, display.output)
+        self.assertEqual(save.exit_code, 0, save.output)
+        self.assertEqual(display.stderr + save.stderr, "")
+        self.assertEqual(display.stdout, self.draft.read_text(encoding="utf-8"))
+        self.assertEqual(save.stdout, f"Saved {self.draft}\n")
+
     def test_interview(self) -> None:
         """Follow ten numbered steps and ask only for selected details before saving.
 
@@ -247,7 +340,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
             "route_details": "Use stairwell B.",
             "additional": "",
         }
-        responses = answers | {"output": "write"}
+        responses = answers | {"welcome": "start", "output": "write"}
         with (
             patch("scripts.eap_cli.sys") as terminal,
             patch.object(Prompts, "ask") as ask,
@@ -257,8 +350,9 @@ class EmergencyActionPlanTest(unittest.TestCase):
             result = self.runner.invoke(app, [], catch_exceptions=False)
         self.assertEqual(result.exit_code, 0, result.output)
         order = [call.args[0].name for call in ask.call_args_list]
+        self.assertEqual(order[:2], ["welcome", "company"])
         self.assertEqual(
-            order[9:17],
+            order[10:18],
             [
                 "reporting",
                 "alerts",
@@ -272,7 +366,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
         )
         self.assertEqual(order[-2:], ["additional", "output"])
         self.assertCountEqual(order, responses.keys())
-        headings = [call.args[1] for call in ask.call_args_list[:-1] if call.args[1]]
+        headings = [call.args[1] for call in ask.call_args_list[1:-1] if call.args[1]]
         self.assertEqual(len(headings), 10)
         for number, heading in enumerate(headings, start=1):
             self.assertTrue(heading.startswith(f"Step {number} of 10 "))
@@ -291,13 +385,18 @@ class EmergencyActionPlanTest(unittest.TestCase):
         """
         with (
             patch("scripts.eap_cli.sys") as terminal,
+            patch("scripts.eap_cli.questionary.select") as menu,
             patch("scripts.eap_cli.questionary.text") as prompt,
         ):
             terminal.stdin.isatty.return_value = True
+            menu.return_value.unsafe_ask.side_effect = [KeyboardInterrupt, "start"]
             prompt.return_value.unsafe_ask.side_effect = KeyboardInterrupt
-            result = self.runner.invoke(app, ["--write"])
-        self.assertEqual(result.exit_code, 130)
-        self.assertFalse(any(Path.cwd().iterdir()))
+            for stage in ("welcome", "company"):
+                with self.subTest(stage=stage):
+                    result = self.runner.invoke(app, ["--write"])
+                    self.assertEqual(result.exit_code, 130)
+                    self.assertFalse(any(Path.cwd().iterdir()))
+            prompt.assert_called_once()
 
     def test_custom_plan(self) -> None:
         """Use the selected alerts, procedures and assigned personnel in the draft.
@@ -438,7 +537,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
                     "policy": iter(["immediate", expected["policy"]]),
                     field: iter([first, expected[field]]),
                 }
-                responses = expected | {"output": "display"}
+                responses = expected | {"welcome": "start", "output": "display"}
                 with (
                     patch("scripts.eap_cli.sys") as terminal,
                     patch.object(Prompts, "ask") as ask,
@@ -463,9 +562,9 @@ class EmergencyActionPlanTest(unittest.TestCase):
                 review = order.index(field) + 1
                 self.assertEqual(order[review], "policy")
                 self.assertIn("immediate evacuation", calls[review].args[1])
-                self.assertEqual(
-                    result.stdout, self.invoke(json.dumps(expected)).stdout
-                )
+                displayed = self.invoke(json.dumps(expected))
+                self.assertEqual(displayed.exit_code, 0, displayed.output)
+                self.assertTrue(result.stdout.endswith(displayed.stdout))
 
     def test_conflict_references(self) -> None:
         """Reject a conflict that cannot match a questionnaire choice.
@@ -576,12 +675,14 @@ class EmergencyActionPlanTest(unittest.TestCase):
         with (
             patch("scripts.eap_cli.sys") as terminal,
             patch.object(Prompts, "collect", return_value=self.answers),
+            patch.object(Prompts, "ask", side_effect=["preview", "start"]) as ask,
             patch("scripts.eap_cli.questionary.confirm") as confirm,
         ):
             terminal.stdin.isatty.return_value = True
             confirm.return_value.unsafe_ask.return_value = True
             result = self.runner.invoke(app, ["--write"], catch_exceptions=False)
         confirm.assert_called_once()
+        self.assertEqual([c.args[0].name for c in ask.call_args_list], ["welcome"] * 2)
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn(self.answers["company"], result.stdout)
         self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original plan")
@@ -602,13 +703,13 @@ class EmergencyActionPlanTest(unittest.TestCase):
         with (
             patch("scripts.eap_cli.sys") as terminal,
             patch.object(Prompts, "collect", return_value=self.answers),
-            patch.object(Prompts, "ask", return_value="write"),
+            patch.object(Prompts, "ask", side_effect=["start", "write"]),
             patch.object(Prompts, "offer_display", return_value=False) as offer,
         ):
             terminal.stdin.isatty.return_value = True
             result = self.runner.invoke(app, [], catch_exceptions=False)
         offer.assert_called_once()
         self.assertEqual(result.exit_code, 1)
-        self.assertEqual(result.stdout, "")
+        self.assertNotIn("# Emergency Action Plan", result.stdout)
         self.assertIn("preserved", result.stderr)
         self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original plan")
