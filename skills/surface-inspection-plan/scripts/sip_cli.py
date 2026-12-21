@@ -786,30 +786,34 @@ class Renderer:
             area_topics = topics.copy()
             for key in topics:
                 locations.setdefault(key, []).append(place)
+            records: list[tuple[Question, Answers, str]] = []
             for q in self.questions:
                 if q.review and area.get(q.name) in ("unknown", ["unknown"]):
                     notice = Template(parts["verify"]).substitute(location=place, details=q.label)
                     reviews.append((q.review, notice))
-                if not q.questions:
-                    continue
-                for item in cast(list[Answers], area.get(q.name, [])):
-                    asset = self.text(item["id"])
-                    target = f"{place} / {asset}"
-                    inventory.extend([f"#### {q.label} — {asset}", self.summary(q.questions, item)])
-                    keys, notes = self.criteria.equipment(q.name, item)
-                    protection = cast(list[str], item.get("protection", []))
-                    missing = set(protection) - systems - {"none", "unknown"}
-                    if missing or protection == ["unknown"]:
-                        key = "ladder_unknown" if protection == ["unknown"] else "ladder_conflict"
-                        detail = ", ".join(choices["systems"][p] for p in sorted(missing))
-                        notice = Template(parts[key]).substitute(location=target, details=detail)
-                        notes.append(notice)
-                        reviews.append(("protection", notice))
-                    applicable = self.criteria.expand(keys)
-                    topics.update(applicable)
-                    for key in applicable - area_topics:
-                        locations.setdefault(key, []).append(target)
-                    inventory.extend(notes)
+                if q.questions:
+                    for item in cast(list[Answers], area.get(q.name, [])):
+                        records.append((q, item, " ".join(self.text(item["id"]).split())))
+            shared = len({name.casefold() for _, _, name in records}) < len(records)
+            for number, (q, item, asset) in enumerate(records, 1):
+                if shared:
+                    asset = Template(parts["configuration"]).substitute(asset=asset, number=number)
+                target = f"{place} / {asset}"
+                inventory.extend([f"#### {q.label} — {asset}", self.summary(q.questions, item)])
+                keys, notes = self.criteria.equipment(q.name, item)
+                protection = cast(list[str], item.get("protection", []))
+                missing = set(protection) - systems - {"none", "unknown"}
+                if missing or protection == ["unknown"]:
+                    key = "ladder_unknown" if protection == ["unknown"] else "ladder_conflict"
+                    detail = ", ".join(choices["systems"][p] for p in sorted(missing))
+                    notice = Template(parts[key]).substitute(location=target, details=detail)
+                    notes.append(notice)
+                    reviews.append(("protection", notice))
+                applicable = self.criteria.expand(keys)
+                topics.update(applicable)
+                for key in applicable - area_topics:
+                    locations.setdefault(key, []).append(target)
+                inventory.extend(notes)
             if {"fall_scope", "systems"} & topics:
                 inventory.extend(["#### " + parts["review_heading"], parts["protection_review"]])
         return "\n".join(scope), "\n\n".join(inventory), locations, reviews
@@ -827,16 +831,14 @@ class Renderer:
         """
         cfg, parts = self.criteria.config, self.criteria.passages
         scope, inventory, locations, reviews = self.inventory(cast(list[Answers], answers["areas"]))
-        values = {
-            k: cfg["messages"]["verify"] if v == "unknown" else self.text(v)
-            for k, v in answers.items()
-            if k != "areas"
-        }
+        verify = cfg["messages"]["verify"]
+        values = {k: verify if v == "unknown" else self.text(v) for k, v in answers.items() if k != "areas"}
         values.update(scope=scope, inventory=inventory, additional=values.get("additional", ""))
         groups = {name: [] for name in [*cfg["sections"].values(), "schedule", "actions", "checklists"]}
         for category, notice in reviews:
             groups[category].append(notice)
             groups["checklists"].append(notice)
+        checklist = Template(parts["checklist"])
         citations = {"1910.21"}
         for key, p in self.criteria.procedures.items():
             if key not in locations:
@@ -848,9 +850,8 @@ class Renderer:
             groups["actions"].extend(f"- **{p.title}** ({places}) — {line}" for line in p.actions)
             if p.checks:
                 rows = "\n".join(f"| {line} | ☐ | ☐ | ☐ |" for line in p.checks)
-                groups["checklists"].append(
-                    Template(parts["checklist"]).substitute(heading=p.title, locations=places, rows=rows)
-                )
+                entry = checklist.substitute(heading=p.title, locations=places, rows=rows)
+                groups["checklists"].append(entry)
             source = " ".join([p.instructions, *p.checks, *p.schedule, *p.actions])
             citations.update(re.findall(r"\b1910\.\d+", source))
         values["references"] = " · ".join(
