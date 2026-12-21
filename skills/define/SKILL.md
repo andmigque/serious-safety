@@ -24,7 +24,7 @@ Run the launcher from this skill directory with [uv](https://docs.astral.sh/uv/g
 
 For a term or phrase, use the arrow keys to choose one of the three closest terms. You can keep the parentheses around a phrase copied from the glossary, such as `(84 Stat. 1590)` in [Act](templates/ACT.md). Press Enter to display the definition or select **Exit** to leave. Redirecting input or output displays the best match immediately. Check its heading before relying on a fuzzy match.
 
-For a paragraph citation, the command skips the menu and displays the full definition. For example, `(g)(3)` returns all of paragraph (g). If a citation is unavailable, as with `1910.2(g)(4)`, the command identifies it on standard error and exits with status 2.
+For a paragraph citation, the command skips the menu and displays the full definition. For example, `(g)(3)` and `paragraph (g)(3).` both return all of paragraph (g). You can paste the complete citation line, including the PDF page, or enter `29 C.F.R. § 1910.2(c)` for Employer. If a citation is unavailable, as with `1910.2(g)(4)`, the command identifies it on standard error and exits with status 2.
 
 To install the command in an isolated environment, run these commands from the skill directory.
 

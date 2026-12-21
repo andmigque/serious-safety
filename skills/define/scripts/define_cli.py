@@ -179,31 +179,39 @@ class Search:
         Raises:
             ValueError: The citation does not identify a bundled paragraph.
         """
-        if re.search(r"§|\d+\.\d+", self._original) or re.fullmatch(
+        reference = re.sub(r"(?<=[)0-9])[.,;:?!]$", "", self._original)
+        if re.search(r"§|\d+\.\d+", reference) or re.fullmatch(
             r"(?:paragraph\s*)?\(\s*(?:[a-z]|\d+|[ivx]+)\s*\)"
             r"(?:\s*\(\s*[a-z0-9]+\s*\))*",
-            self._original,
+            reference,
             re.IGNORECASE,
         ):
-            return (self._resolve_citation(glossary),)
+            return (self._resolve_citation(glossary, reference),)
         return tuple(
             sorted(glossary.definitions, key=self._rank, reverse=True)[:RESULT_LIMIT]
         )
 
     # Private because only citation searches need the source's paragraph structure.
-    def _resolve_citation(self, glossary: GlossaryRecord) -> DefinitionRecord:
+    def _resolve_citation(
+        self, glossary: GlossaryRecord, reference: str
+    ) -> DefinitionRecord:
         """Match the entire reference against the citation and numbered text.
 
         Args:
             glossary: The definitions in the bundled edition.
+            reference: The lookup text without trailing sentence punctuation.
         Returns:
             The complete definition containing the requested paragraph.
         Raises:
             ValueError: The section or paragraph path is unavailable.
         """
-        query = "".join(self._original.casefold().split())
+        query = "".join(reference.casefold().split())
+        query = re.sub(r"^(\d+)c\.f\.r\.", r"\1cfr", query)
         for entry in glossary.definitions:
-            citation = "".join(entry.citation.partition("·")[0].casefold().split())
+            source = "".join(entry.citation.casefold().split())
+            if query == source:
+                return entry
+            citation = source.partition("·")[0]
             section = citation.partition("§")[2]
             parent = entry.text.partition(" ")[0]
             references = {

@@ -134,7 +134,14 @@ class DefineTest(unittest.TestCase):
         """
         for entry in self.catalog.definitions:
             parent = entry.text.split()[0]
-            queries = [parent, f"1910.2{parent}", f"29 CFR § 1910.2{parent}"]
+            queries = [
+                parent,
+                f"1910.2{parent}",
+                f"29 CFR § 1910.2{parent}",
+                f"29 C.F.R. § 1910.2{parent}",
+                entry.citation,
+            ]
+            self.assertEqual(cli.Search(entry.citation).closest(self.catalog), (entry,))
             if parent == "(g)":
                 queries.extend(
                     [
@@ -155,6 +162,31 @@ class DefineTest(unittest.TestCase):
                         self.assertIn(entry.text, result.stdout)
                         self.assertIn(entry.citation, result.stdout)
 
+    def test_sentence_punctuation(self) -> None:
+        """Resolve short references before ranking regardless of sentence punctuation.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing both stream modes with the unpunctuated result.
+        Raises:
+            AssertionError: A reference changes meaning or opens the selection menu.
+        """
+        expected = self._cite("(g)(3)", False).stdout
+        for prefix in ("", "paragraph "):
+            for suffix in ("", ".", ",", ";", ":", "?", "!"):
+                for terminal in (False, True):
+                    with self.subTest(prefix=prefix, suffix=suffix, terminal=terminal):
+                        valid = self._cite(f"{prefix}(g)(3){suffix}", terminal)
+                        self.assertEqual(valid.exit_code, 0, valid.output)
+                        self.assertEqual(valid.stdout, expected)
+                        for path in ("(g)(4)", "(i)"):
+                            query = f"{prefix}{path}{suffix}"
+                            invalid = self._cite(query, terminal)
+                            self.assertEqual(invalid.exit_code, 2, invalid.output)
+                            self.assertEqual(invalid.stdout, "")
+                            self.assertIn(query, invalid.stderr)
+
     def test_unavailable_citations(self) -> None:
         """Reject an unavailable title, section or paragraph before fuzzy ranking.
 
@@ -172,6 +204,11 @@ class DefineTest(unittest.TestCase):
             "1910.2(g)(3)(i)",
             "1910.2(c)(1)",
             "30 CFR § 1910.2(c)",
+            "30 C.F.R. § 1910.2(c) · PDF page 1",
+            "29 CFR § 1910.3(c) · PDF page 1",
+            "29 CFR § 1910.2(g)(4) · PDF pages 1–2",
+            "29 CFR § 1910.2(c) · PDF page 2",
+            "29 CFR § 1910.2(c) · PDF page 1 extra",
             "(i)",
             "(g)(0)",
             "(g)(4)",
@@ -257,7 +294,7 @@ class DefineTest(unittest.TestCase):
             self.assertEqual(expected.exit_code, 0, expected.output)
             self.assertIn(matches[0].text, expected.stdout)
             spaced = "   ".join(phrase.swapcase().split())
-            for query in (phrase, f"({phrase})", f"  (  {spaced}  )  "):
+            for query in (phrase, f"({phrase})", f"({phrase}).", f"  (  {spaced}  )  "):
                 with (
                     self.subTest(query=query),
                     patch.object(cli, "sys") as streams,
