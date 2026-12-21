@@ -1,6 +1,11 @@
 """Check new, failed and competing inspection plan saves."""
 
+import html
 import os
+import re
+import shutil
+import subprocess
+import unittest
 from contextlib import chdir
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
@@ -13,6 +18,51 @@ else:
 
 
 class DraftTest(SurfaceInspectionPlanCase):
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed to render GFM")
+    def test_contact_destinations(self) -> None:
+        """Verify both the visible contact and its destination in rendered GFM.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing all supplied destinations and labels.
+        Raises:
+            AssertionError: The document loses or redirects a contact.
+            OSError: The draft or renderer is unavailable.
+            subprocess.CalledProcessError: Pandoc cannot render the plan.
+        """
+        email = "reporting_desk@example.org"
+        ordinary = "help@example.org"
+        link = "https://example.org/east_gate?area=first_aid&shift=2#plan"
+        procedure = f"Report to {link} or {ordinary}."
+        self.answers.update(email=email, reporting=procedure)
+        display = self.invoke(self.answers)
+        self.assertEqual(display.exit_code, 0, display.output)
+        saved = self.invoke(self.answers, "--write")
+        self.assertEqual(saved.exit_code, 0, saved.output)
+        self.assertEqual(self.draft.read_bytes(), display.stdout.encode())
+        rendered = subprocess.run(
+            ["pandoc", "-f", "gfm", "-t", "html", "--wrap=none"],
+            input=display.stdout,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout
+        contacts = [
+            (html.unescape(target), html.unescape(label))
+            for target, label in re.findall(r'<a href="([^"]+)">([^<]+)</a>', rendered)
+            if "example.org" in target
+        ]
+        self.assertCountEqual(
+            contacts,
+            [
+                ("mailto:" + email, email),
+                (link, link),
+                ("mailto:" + ordinary, ordinary),
+            ],
+        )
+
     def test_write_once(self) -> None:
         """Preserve literal answers, display parity and an existing draft.
 

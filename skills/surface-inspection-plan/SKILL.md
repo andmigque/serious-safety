@@ -22,7 +22,7 @@ Ask “What would you like to do?” Offer **Start interview**, **Preview steps*
 
 In step 6, if the area has both portable and fixed dockboards, ask which type each ID represents. Confirm that both types are accounted for. Keep each board’s service date, drop and handling conditions with that board.
 
-If command execution is unavailable, follow the [template map](templates/AGENTS.md) and use the same [plan structure](templates/SIP.md), conditions, source passages and checklists. If writing is unavailable, display the draft and explain the limitation.
+If command execution is unavailable, follow the [template map](templates/AGENTS.md) and use the same [plan structure](templates/SIP.md), conditions, source passages and checklists. If writing is unavailable, display the draft and explain the limitation. Keep each email address and HTTP(S) URL intact as a Markdown autolink, such as `<reporting_desk@example.org>`. Escape only the surrounding text. Verify the full recipient and destination, including query parameters and fragments.
 
 ### 1.1 Scope
 

@@ -11,6 +11,13 @@ from ..records import Answers, Figure, Inventory, Plan, Procedure, Question
 from .criteria import Criteria
 from .interview import Dockboards
 
+# Keep complete GFM autolinks separate from the surrounding literal text.
+CONTACT = re.compile(
+    r'(\bhttps?://[^\s<>|\x60\\"]*[^\s<>|\x60\\".,;:!?)\]]'
+    r"|(?<![\w.+%-])[\w.!#$%&\x27*+/=?^_{}\x60~-]+@[\w-]+(?:\.[\w-]+)+)",
+    re.IGNORECASE,
+)
+
 
 class Templates:
     def __init__(self, sources: dict[str, str]) -> None:
@@ -125,7 +132,10 @@ class Renderer:
             return str(int(value))
         line = " ".join(str(value).strip().splitlines())
         line = re.sub(r"[\x00-\x1f\x7f]", " ", line)
-        return re.sub(r"([\\*_\x60\[\]<>|])", r"\\\1", line)
+        return "".join(
+            f"<{part}>" if index % 2 else re.sub(r"([\\*_\x60\[\]<>|])", r"\\\1", part)
+            for index, part in enumerate(CONTACT.split(line))
+        )
 
     def summary(self, questions: tuple[Question, ...], row: Answers) -> str:
         """Label the answered fields in a location or equipment record.
