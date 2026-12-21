@@ -1,0 +1,33 @@
+[project]
+name = "violence-prevention"
+version = "0.1.0"
+description = "Draft a workplace violence prevention plan and blank checklists from OSHA 3148 for healthcare and social services."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "jsonschema",
+]
+
+[project.scripts]
+wvpp = "wvpp_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+package-dir = {"" = "scripts", wvpp_resources = "."}
+packages = ["wvpp_resources"]
+py-modules = ["wvpp_cli"]
+
+[tool.setuptools.package-data]
+wvpp_resources = [
+    "data/wvpp.json",
+    "schema/wvpp.schema.json",
+    "templates/*.md",
+]
+
+[tool.setuptools.exclude-package-data]
+wvpp_resources = ["templates/AGENTS.md"]
