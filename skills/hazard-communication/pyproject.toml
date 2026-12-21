@@ -22,4 +22,4 @@ package-dir = {"" = "scripts"}
 py-modules = ["hazcom_cli"]
 
 [dependency-groups]
-dev = ["jsonschema"]
+dev = ["jsonschema", "prompt-toolkit"]

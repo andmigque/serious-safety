@@ -4,8 +4,9 @@
     "exit": "Exit"
   },
   "images": {
-    "message": "Which images would you like to view?",
-    "instruction": "(Space to select, Enter to open or skip)",
+    "message": "Which image would you like to view?",
+    "instruction": "(Use arrow keys and Enter)",
+    "done": "Done",
     "choices": {
       "pictograms.png": "Figure 1 — Pictograms and hazards",
       "hs85-pictogram.png": "HS85 — Exclamation Mark pictogram",
