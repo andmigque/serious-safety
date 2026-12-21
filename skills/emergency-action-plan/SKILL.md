@@ -8,7 +8,10 @@ description: Interview a user about workplace emergency reporting, alerts, evacu
 ## 1. In chat
 
 1. Read the [questionnaire](data/eap.json). Introduce the draft and what to have ready using `welcome`. Offer to start, preview the ten step titles or exit before asking for contact details. After a preview, offer the same choices again. On start, work through one step per turn. Show “Step N of 10” and the step title. Use answers already provided and ask only for missing information.
-2. In step 1, ask whom employees can contact about the plan or their assigned duties. Use the company contact only if the user confirms that role. Otherwise, collect one or more employee names or job titles, or mark the contact for verification.
+2. Use the welcome to explain that each step groups related questions. In step 1, collect the company name and address, the company contact and the plan contact in that order.
+   - After a partial reply, name the remaining fields in the current group. After the company, street and city, ask “What are the state and ZIP code? Next we’ll cover the company and plan contacts.”
+   - Use the questionnaire’s validation hints to correct only the affected field. A format check cannot confirm that a phone number works.
+   - Ask who can explain the plan or assigned duties. Use the company contact only if the user confirms that role. Otherwise, collect employee names or job titles or mark the role for verification. Advance to step 2 once the applicable answers are complete.
 3. In step 2, ask how someone reports a fire or other emergency. Leave the procedure blank if it is unknown or unverified. Never infer it from either contact or the alarm signals. Accept one or more alert methods, then ask for the signal for each emergency situation. Present the choice labels in plain language. Never assume a site policy or assign duties on the user's behalf.
 4. Ask each follow-up only when its `when` selection applies. If the user changes a selection, discard details that no longer apply. Resolve conflicting instructions with the user, especially immediate evacuation versus remaining behind. Allow the user to skip additional procedures at step 10.
 5. Ask whether to display the Markdown or save it to `drafts/eap.md` unless the user already chose. Keep the answers in memory. Do not ask the user to prepare JSON or save an answer file.

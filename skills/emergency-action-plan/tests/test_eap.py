@@ -18,6 +18,7 @@ from scripts.eap_cli import (
     DraftExistsError,
     DraftWriteError,
     DraftWriter,
+    InterviewCancelled,
     PlanRecord,
     PlanRenderer,
     Prompts,
@@ -191,6 +192,91 @@ class EmergencyActionPlanTest(unittest.TestCase):
                 self.assertEqual(
                     order.count("plan_contact_details"), int(choice == "other")
                 )
+
+    def test_invalid_contacts(self) -> None:
+        """Stop before displaying or saving a plan with unusable contact fields.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both delivery paths and every contact role.
+        Raises:
+            AssertionError: An invalid field lacks guidance or reaches a draft.
+        """
+        for role in ("company", "other", "unknown"):
+            answers = self.answers | {"plan_contact": role}
+            invalid = {"contact": "!!!", "phone": "letters and punctuation !?"}
+            if role == "other":
+                answers["plan_contact_details"] = "Night shift supervisor"
+                invalid["plan_contact_details"] = "..."
+            for (name, value), flags in product(invalid.items(), ((), ("--write",))):
+                with self.subTest(role=role, field=name, flags=flags):
+                    result = self.invoke(json.dumps(answers | {name: value}), *flags)
+                    self.assertEqual(result.exit_code, 1)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(f"Invalid answer for {name}.", result.stderr)
+                    self.assertIn(
+                        "digit" if name == "phone" else "letter", result.stderr
+                    )
+                    self.assertFalse(self.draft.parent.exists())
+
+    def test_contact_prompts(self) -> None:
+        """Keep step 1 progress and valid answers when a contact entry needs repair.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after both contact branches reach step 2.
+        Raises:
+            AssertionError: A prompt advances too early or loses a previous answer.
+        """
+        interview = Questionnaire(Resources().read()).build()
+        summary = interview.welcome.summary
+        self.assertIn("Each step groups", summary)
+        self.assertIn("company name and address", summary)
+        self.assertIn("company contact and who can explain the plan", summary)
+        questions = interview.steps[0].questions
+        for role, contact in (
+            ("company", "María O’Neill"),
+            ("other", "EHS Manager – R&D"),
+        ):
+            answers = self.answers | {
+                "contact": contact,
+                "phone": "+1 (617) 555-0113 ext. 6",
+                "plan_contact": role,
+            }
+            if role == "other":
+                answers["plan_contact_details"] = "Safety lead"
+            fields = [q for q in questions if q.name in answers and not q.choices]
+            with (
+                self.subTest(role=role),
+                patch("scripts.eap_cli.questionary.text") as text,
+                patch("scripts.eap_cli.questionary.select") as select,
+            ):
+                text.return_value.unsafe_ask.side_effect = [
+                    *(answers[q.name] for q in fields),
+                    KeyboardInterrupt,
+                ]
+                select.return_value.unsafe_ask.return_value = role
+                with self.assertRaises(InterviewCancelled):
+                    Prompts(interview, 80).collect()
+                calls = text.call_args_list
+                self.assertEqual(len(calls), len(fields) + 1)
+                self.assertIn("Site address · State", calls[3].args[0])
+                self.assertIn("ZIP code next", calls[3].args[0])
+                self.assertIn("Plan contact", select.call_args.args[0])
+                self.assertIn("Step 2 of 10", calls[-1].args[0])
+                for field, call in zip(fields, calls[:-1], strict=True):
+                    self.assertIn(field.message, call.args[0])
+                    validate = call.kwargs["validate"]
+                    if field.name in ("contact", "phone", "plan_contact_details"):
+                        self.assertIn("contact", field.message)
+                        self.assertEqual(validate("!!!"), field.hint)
+                    self.assertIs(validate(answers[field.name]), True)
+                result = self.invoke(json.dumps(answers))
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertIn(contact, result.stdout)
+                self.assertIn(answers["phone"], result.stdout)
 
     def test_missing_choice_definition(self) -> None:
         """Reject an undefined fallback before collecting the workplace answers.

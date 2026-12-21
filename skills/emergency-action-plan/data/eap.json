@@ -1,8 +1,8 @@
 {
   "welcome": {
     "title": "Emergency Action Plan",
-    "summary": "Use this interview to draft an emergency action plan for workplace review.",
-    "prepare": "Have the company contact’s details, reporting and alert procedures, evacuation routes and assembly points ready. Identify who can explain the plan or assigned duties. Check who will take the headcount.",
+    "summary": "Draft an emergency action plan for workplace review. Each step groups related questions. Step 1 covers the company name and address, the company contact and who can explain the plan.",
+    "prepare": "Have contact details, reporting and alert procedures, evacuation routes and assembly points ready. Check who will take the headcount.",
     "display": "At the end, you can display the draft or save it to {draft} in the current directory.",
     "write": "Saving is already selected. At the end, the draft will be saved to {draft} in the current directory. An existing draft will be preserved.",
     "message": "What would you like to do?",
@@ -13,17 +13,17 @@
       "title": "Company and plan contacts",
       "questions": [
         {"name": "company", "message": "Company name"},
-        {"name": "street", "message": "Street address"},
-        {"name": "city", "message": "City"},
-        {"name": "state", "message": "State"},
-        {"name": "zip", "message": "ZIP code", "pattern": "^[0-9]{5}(-[0-9]{4})?$", "hint": "Enter a five-digit ZIP code or ZIP+4."},
-        {"name": "contact", "message": "Company contact name"},
-        {"name": "title", "message": "Contact's job title"},
-        {"name": "phone", "message": "Telephone or cell number"},
-        {"name": "email", "message": "Email address", "pattern": "^[^\\s@]+@[^\\s@]+$", "hint": "Enter an email address such as name@example.org."},
+        {"name": "street", "message": "Site address · Street"},
+        {"name": "city", "message": "Site address · City"},
+        {"name": "state", "message": "Site address · State (ZIP code next)"},
+        {"name": "zip", "message": "Site address · ZIP code", "pattern": "^[0-9]{5}(-[0-9]{4})?$", "hint": "Enter a five-digit ZIP code or ZIP+4."},
+        {"name": "contact", "message": "Company contact · Name or role", "pattern": "[^\\W\\d_]", "hint": "Enter a contact name or role with at least one letter."},
+        {"name": "title", "message": "Company contact · Job title"},
+        {"name": "phone", "message": "Company contact · Telephone or cell number", "pattern": "\\d", "hint": "Enter a phone number with digits. Country codes and extensions are welcome."},
+        {"name": "email", "message": "Company contact · Email address", "pattern": "^[^\\s@]+@[^\\s@]+$", "hint": "Enter an email address such as name@example.org."},
         {
           "name": "plan_contact",
-          "message": "Whom can employees contact about this plan or their assigned duties?",
+          "message": "Plan contact · Who can explain the plan or assigned duties?",
           "choices": {
             "unknown": "Needs verification. Confirm the names or job titles of the employees who can answer these questions.",
             "company": "Ask the company contact listed above.",
@@ -35,7 +35,9 @@
         {
           "name": "plan_contact_details",
           "when": {"plan_contact": "other"},
-          "message": "Enter the names or job titles of the employees who can explain the plan or assigned duties. Include the shift or duty if it matters."
+          "message": "Plan contact · Enter employee names or job titles. Include the shift or duty if it matters.",
+          "pattern": "[^\\W\\d_]",
+          "hint": "Enter an employee name or job title with at least one letter."
         }
       ]
     },

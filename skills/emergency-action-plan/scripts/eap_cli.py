@@ -428,7 +428,12 @@ class AnswerValidator:
             Draft202012Validator(schema).validate(answers)
         except ValidationError as error:
             if error.path:
-                raise AnswerError(f"Invalid answer for {error.path[0]}.") from error
+                name = error.path[0]
+                message = f"Invalid answer for {name}."
+                if error.validator == "pattern":
+                    question = next(q for q in active if q.name == name)
+                    message += f" {question.hint}"
+                raise AnswerError(message) from error
             raise AnswerError(error.message) from error
 
         responses = []
