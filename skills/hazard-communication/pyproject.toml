@@ -31,12 +31,5 @@ hazcom_resources = [
     "templates/NOTICE.txt",
 ]
 
-[tool.setuptools.exclude-package-data]
-hazcom_resources = ["templates/AGENTS.md"]
-
 [tool.pyright]
-# Resolve the CLI directly. Setuptools uses an import hook for this editable layout.
 extraPaths = ["scripts"]
-
-[dependency-groups]
-dev = ["prompt-toolkit"]

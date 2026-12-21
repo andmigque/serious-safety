@@ -1,15 +1,4 @@
 {
-  "questions": {
-    "template": {
-      "type": "select",
-      "message": "Which template would you like to review?"
-    },
-    "images": {
-      "type": "confirm",
-      "message": "Do you want to also see the images?",
-      "default": false
-    }
-  },
   "templates": {
     "PICTOGRAMS.md": [
       "pictograms.png"
