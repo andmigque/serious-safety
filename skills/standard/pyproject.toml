@@ -1,0 +1,21 @@
+[project]
+name = "standard"
+version = "0.1.0"
+description = "Review the applicability and precedence of standards under 29 CFR § 1910.5."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "jsonschema",
+]
+
+[project.scripts]
+standard = "standard_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+py-modules = ["standard_cli"]
