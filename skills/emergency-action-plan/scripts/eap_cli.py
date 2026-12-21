@@ -638,10 +638,10 @@ def main(
         questionnaire = Questionnaire(source)
         questionnaire.validate()
         interview = questionnaire.build()
+        prompts = Prompts(interview, get_terminal_size().columns)
         if stdin:
             answers = AnswerReader(sys.stdin).read()
         elif sys.stdin.isatty():
-            prompts = Prompts(interview, get_terminal_size().columns)
             answers = prompts.collect()
         else:
             raise AnswerError(

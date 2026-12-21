@@ -138,7 +138,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
         self.answers["company"] = "Another workplace"
         self.assertEqual(renderer.render(responses), original)
         with self.assertRaises(FrozenInstanceError):
-            original.markdown = "Revised plan"
+            original.__setattr__("markdown", "Revised plan")
 
     def test_failure_causes(self) -> None:
         """Preserve the original cause of each expected interview failure.
@@ -528,4 +528,31 @@ class EmergencyActionPlanTest(unittest.TestCase):
         confirm.assert_called_once()
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn(self.answers["company"], result.stdout)
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original plan")
+
+    def test_decline_display_when_occupied(self) -> None:
+        """Keep the draft and respect the decision to decline display.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the terminal response and original file.
+        Raises:
+            OSError: The original file cannot be created or read.
+            AssertionError: The command displays the plan or replaces the draft.
+        """
+        self.draft.parent.mkdir()
+        self.draft.write_text("Original plan", encoding="utf-8")
+        with (
+            patch("scripts.eap_cli.sys") as terminal,
+            patch.object(Prompts, "collect", return_value=self.answers),
+            patch.object(Prompts, "ask", return_value="write"),
+            patch.object(Prompts, "offer_display", return_value=False) as offer,
+        ):
+            terminal.stdin.isatty.return_value = True
+            result = self.runner.invoke(app, [], catch_exceptions=False)
+        offer.assert_called_once()
+        self.assertEqual(result.exit_code, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("preserved", result.stderr)
         self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original plan")
