@@ -28,6 +28,8 @@ With Python 3.13 or later and [uv](https://docs.astral.sh/uv/getting-started/ins
 ./sip.sh
 ```
 
+Choose **Start interview** to begin, **Preview steps** to see the ten topics, or **Exit** to leave without entering any details. Preview returns to this menu. The first step asks which company name should appear on the plan.
+
 Use the arrow keys and Enter for a single selection. Use Space to toggle each applicable choice and Enter to finish a list. Confirm yes or no with Enter. Type `unknown` for an unverified date or measurement. Ctrl+C cancels the interview.
 
 After step 10, choose display or save. After display, select an applicable figure with Enter to open it in the desktop viewer. Choose **Done** to skip the rest. Use a browser for full SVG support. The terminal gives the file path if the opener fails.

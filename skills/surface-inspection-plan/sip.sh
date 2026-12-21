@@ -6,4 +6,4 @@ if ! command -v uv >/dev/null; then
     echo "Install uv to run sip. See $skill_dir/SKILL.md." >&2
     exit 1
 fi
-exec uv run --project "$skill_dir" --locked sip "$@"
+exec uv run --quiet --project "$skill_dir" --locked sip "$@"

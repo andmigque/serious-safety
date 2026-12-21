@@ -465,7 +465,11 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         """
         self.area["systems"] = ["guardrails", "covers", "handrails"]
         expected = self.render()
-        fields = self.answers | self.area | {"output": "display", "additional": ""}
+        fields = (
+            self.answers
+            | self.area
+            | {"welcome": "start", "output": "display", "additional": ""}
+        )
         self.enterContext(patch("sip_cli.sys")).stdin.isatty.return_value = True
         ask = self.enterContext(
             patch("sip_cli.Prompts.ask", side_effect=lambda q: fields[q.name])
@@ -482,6 +486,12 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         viewer = self.enterContext(patch("sip_cli.Figure.open", autospec=True))
         result = self.runner.invoke(app, [], catch_exceptions=False)
         self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(ask.call_args_list[0].args[0].name, "welcome")
+        self.assertEqual(ask.call_args_list[1].args[0].name, "company")
+        self.assertLess(
+            result.stdout.index("Surface Inspection Plan"),
+            result.stdout.index("Step 1 of 10"),
+        )
         self.assertIn("Step 10 of 10", result.stdout)
         self.assertEqual(
             result.stdout.split("# Surface Inspection Plan", 1)[1],
@@ -493,6 +503,39 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         viewer.assert_called_once()
         self.assertEqual(viewer.call_args.args[0].path.name, "figure_d_11.svg")
         self.assertFalse(self.draft.exists())
+
+    def test_preview_then_exit(self) -> None:
+        """Preview the configured steps and leave without beginning the interview.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking display and direct-save startup.
+        Raises:
+            AssertionError: The welcome prompt skips a topic or collects any answers.
+        """
+        self.enterContext(patch("sip_cli.sys")).stdin.isatty.return_value = True
+        select = self.enterContext(patch("sip_cli.questionary.select"))
+        collect = self.enterContext(patch("sip_cli.Prompts.collect"))
+        interview = Interview(*Resources().load())
+        welcome = interview.config["welcome"]
+        for flags in ([], ["--write"]):
+            with self.subTest(flags=flags):
+                select.return_value.unsafe_ask.side_effect = ["preview", "exit"]
+                result = self.runner.invoke(app, flags, catch_exceptions=False)
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertIn("drafts/sip.md", result.stdout)
+                self.assertEqual("display the plan" in result.stdout, not flags)
+                self.assertEqual(select.call_args.args[0], welcome["message"])
+                options = select.call_args.kwargs["choices"]
+                self.assertEqual(
+                    [option.value for option in options], ["start", "preview", "exit"]
+                )
+                for index, step in enumerate(interview.steps(), 1):
+                    self.assertIn(f"{index}. {step.title}", result.stdout)
+                self.assertNotIn("Step 1 of", result.stdout)
+                self.assertFalse(self.draft.parent.exists())
+        collect.assert_not_called()
 
     def test_cancel_and_malformed_json(self) -> None:
         """Leave the destination untouched after interruption or invalid JSON.
@@ -507,12 +550,16 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         bad = self.runner.invoke(app, ["--stdin", "--write"], input="{")
         self.assertEqual(bad.exit_code, 1)
         self.enterContext(patch("sip_cli.sys")).stdin.isatty.return_value = True
+        menu = self.enterContext(patch("sip_cli.questionary.select"))
+        menu.return_value.unsafe_ask.side_effect = [KeyboardInterrupt, "start"]
         self.enterContext(
             patch("sip_cli.questionary.text", side_effect=KeyboardInterrupt)
         )
-        cancelled = self.runner.invoke(app, ["--write"])
-        self.assertEqual(cancelled.exit_code, 130)
-        self.assertFalse(self.draft.parent.exists())
+        for prompt in ("welcome", "company"):
+            with self.subTest(prompt=prompt):
+                cancelled = self.runner.invoke(app, ["--write"])
+                self.assertEqual(cancelled.exit_code, 130)
+                self.assertFalse(self.draft.parent.exists())
 
     def test_full_inventory(self) -> None:
         """Exercise all selectable inspection topics in one site with mixed equipment.
@@ -597,5 +644,7 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         result = self.invoke(example)
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(result.stdout.count("\n## "), 14)
+        self.assertTrue(result.stdout.startswith("# Surface Inspection Plan"))
+        self.assertNotIn("Start interview", result.stdout)
         self.assertNotIn("Which illustration", result.stdout)
         self.assertNotIn("<!--", result.stdout)
