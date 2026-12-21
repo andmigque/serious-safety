@@ -18,11 +18,12 @@ class Document:
 
 class DocumentSearch:
     @staticmethod
-    def read(templates: Path) -> list[Document]:
+    def read(templates: Path, excluded: list[str]) -> list[Document]:
         """Read each searchable Markdown section with its heading.
 
         Args:
             templates: Directory containing the booklet sections.
+            excluded: Filenames to skip.
         Returns:
             Documents in filename order.
         Raises:
@@ -31,7 +32,7 @@ class DocumentSearch:
         """
         documents = []
         for file in sorted(templates.glob("*.md")):
-            if file.name in {"RIGHTS.md", "AGENTS.md"}:
+            if file.name in excluded:
                 continue
             text = file.read_text(encoding="utf-8")
             title = text.partition("\n")[0].removeprefix("# ")
@@ -66,11 +67,13 @@ def main(query: str) -> None:
     Returns:
         Displays the selected Markdown document or exits without opening one.
     Raises:
-        OSError: A template or the question file cannot be read.
+        OSError: A template or configuration file cannot be read.
         ValueError: A file cannot be decoded or contains invalid JSON.
     """
     root = Path(__file__).resolve().parents[1]
-    documents = DocumentSearch.read(root / "templates")
+    exclusions = root / "data/template_exclude.json"
+    excluded: list[str] = json.loads(exclusions.read_text(encoding="utf-8"))
+    documents = DocumentSearch.read(root / "templates", excluded)
     documents.sort(key=lambda doc: DocumentSearch.rank(query, doc), reverse=True)
     matches = {doc.title: doc for doc in documents[:3]}
 

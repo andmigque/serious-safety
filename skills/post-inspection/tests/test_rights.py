@@ -1,3 +1,4 @@
+import json
 import re
 import unittest
 from contextlib import chdir
@@ -83,22 +84,22 @@ class RightsTest(unittest.TestCase):
                 )
 
     def test_template_exclusion(self) -> None:
-        """Reject exact matches unique to the two excluded documents.
+        """Keep every configured exclusion out of the search results.
 
         Args:
             No arguments.
         Returns:
             Completes on success.
         Raises:
-            OSError: An excluded document cannot be read.
+            OSError: The exclusion list or a document cannot be read.
+            ValueError: The exclusion list contains invalid JSON.
             AssertionError: An excluded document contributes a match.
         """
-        for name in ("RIGHTS.md", "AGENTS.md"):
+        exclusions = self.templates.parent / "data/template_exclude.json"
+        for name in json.loads(exclusions.read_text(encoding="utf-8")):
             with self.subTest(template=name):
                 source = (self.templates / name).read_text(encoding="utf-8")
-                heading = next(
-                    line for line in source.splitlines() if line.startswith("# ")
-                )
+                heading = source.splitlines()[0]
                 result = self.runner.invoke(app, [heading])
                 self.assertEqual(result.exit_code, 0)
                 self.assertNotIn(heading.removeprefix("# "), result.stdout.splitlines())
