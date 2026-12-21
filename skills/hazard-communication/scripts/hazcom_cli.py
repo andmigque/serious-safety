@@ -15,7 +15,6 @@ fuzzy_score = 80
 fuzzy_limit = 5
 no_match = "No matching templates found."
 
-
 tmplt_imgs = [
     "pictograms.png",
     "hs85-pictogram.png",
@@ -24,7 +23,6 @@ tmplt_imgs = [
     "oxi252-2a.png",
     "oxi252-2b.png",
 ]
-
 
 
 @app.command()
@@ -61,13 +59,21 @@ def main():
     ).unsafe_ask()
 
     template = Template(content[selected])
-    filenames = images.get(selected.name, [])
-    values = dict(zip(template.get_identifiers(), filenames, strict=True))
+
+    images = {
+        Path(filename).stem.replace("-", "_"): filename
+        for filename in tmplt_imgs
+    }
+
+    values = {
+        identifier: images[identifier]
+        for identifier in template.get_identifiers()
+    }
 
     typer.echo(template.substitute(values))
 
-    if filenames and questionary.confirm(which_images).unsafe_ask():
-        for filename in filenames:
+    if values and questionary.confirm(which_images).unsafe_ask():
+        for filename in values.values():
             typer.launch(str(templates / filename))
 
 
