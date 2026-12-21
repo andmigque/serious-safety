@@ -24,6 +24,16 @@ Use the 39-page December 17, 2026 edition of *29 CFR Part 1910, Subpart D — Wa
 - Verify the dimensions and units in Table D-1 on page 16 and Table D-2 on page 27. Preserve column headings, blank cells, notes and the conditions in the surrounding paragraphs.
 - Distinguish the duty to provide protection under § 1910.28 from the system criteria in § 1910.29. Identify references outside Subpart D, including 29 CFR Part 1926, Subpart L for scaffolds.
 
+- The [fifteen SVGs](../data/sip.json) are technical adaptations of Figures D-1 through D-15. Use a browser for full SVG marker and pattern support. Figure D-15 omits illegible fine dimensions from the cage example. Never infer construction specifications from that drawing.
+- The source pairs inconsistent imperial and metric values in §§ 1910.25(f)(2), 1910.28(b)(13) and 1910.29(i)(6). The affected templates flag these cases. Use the interview’s stated units and verify disputed conversions before use.
+
 ## 3. Plan assembly
 
 Use [SIP.md](SIP.md) for the document structure. Select the applicable sections for each area and equipment configuration. Preserve required inspection intervals, flag unresolved applicability and leave checklist results blank for use during inspections.
+
+### 3.1 Template contract
+
+- The text before the first named comment in `SIP.md` is the main document. The named passages below it supply repeated layouts and notices. Insert user answers once as literal data.
+- Each procedure begins with a unique `<!-- key -->` followed by a level-three heading. The questionnaire maps each source file to a plan section. Related procedures are listed under `includes`. Map each illustration to its corresponding key under `figures`.
+- A single line starting with `**Frequency** ` enters the schedule. A line starting with `**Corrective action** ` enters the corrective-action section. Lines starting with `- [ ] ` become blank Pass, Fail and N/A rows. Keep a paragraph citation on every row.
+- Keep Table D-2 in source order. The renderer reads the relevant cell from that table for each eligible flight. An empty cell requires verification. Review the width boundaries in the questionnaire whenever updating the table.

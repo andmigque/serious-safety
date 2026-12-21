@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" role="img" aria-labelledby="title desc">
+  <title id="title">Figure D-10 — Angles for Stairs, Ramps, and Ladders</title>
+  <desc id="desc">Inclinations from horizontal shown in Figure D-10. Ramps at or below 30°, standard stairs 30°–50°, ship stairs and alternating tread-type stairs 50°–70°, ladders 60°–90°. Some ranges overlap.</desc>
+  <rect width="1280" height="860" fill="#fff"/>
+  <g font-family="Arial, sans-serif" fill="#183047" stroke-linejoin="round" stroke-linecap="round">
+    <text x="52" y="66" font-size="38" font-weight="bold">Figure D-10 — Angles for Stairs, Ramps, and Ladders</text>
+    <path d="M52,94H1228 M52,786H1228" stroke="#c9d7df" stroke-width="2" fill="none"/>
+    <text x="52" y="828" font-size="20">Adapted from 29 CFR § 1910.25, Figure D-10.</text>
+    <path d="M82 716L596,716" stroke="#183047" stroke-width="3" fill="none"/>
+    <text x="633.00" y="725.00" font-size="25" font-weight="bold" text-anchor="middle">0°</text>
+    <path d="M82 716L527.14,459" stroke="#183047" stroke-width="3" fill="none"/>
+    <text x="559.18" y="449.50" font-size="25" font-weight="bold" text-anchor="middle">30°</text>
+    <path d="M82 716L412.39,322.25" stroke="#183047" stroke-width="3" fill="none"/>
+    <text x="436.18" y="302.91" font-size="25" font-weight="bold" text-anchor="middle">50°</text>
+    <path d="M82 716L339,270.86" stroke="#183047" stroke-width="3" fill="none"/>
+    <text x="357.50" y="247.82" font-size="25" font-weight="bold" text-anchor="middle">60°</text>
+    <path d="M82 716L257.8,233" stroke="#183047" stroke-width="3" fill="none"/>
+    <text x="270.45" y="207.23" font-size="25" font-weight="bold" text-anchor="middle">70°</text>
+    <path d="M82 716L171.26,209.81" stroke="#183047" stroke-width="3" fill="none"/>
+    <text x="177.68" y="182.37" font-size="25" font-weight="bold" text-anchor="middle">80°</text>
+    <path d="M82 716L82,202" stroke="#183047" stroke-width="3" fill="none"/>
+    <text x="82.00" y="174.00" font-size="25" font-weight="bold" text-anchor="middle">90°</text>
+    <path d="M232,716 A150 150 0 0 0 211.9,641" stroke="#075f83" stroke-width="4" fill="none"/>
+    <path d="M232,716 237.77,702.9 225.77,703.11Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M211.9,641 212.96,655.28 223.45,649.46Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <circle cx="226.89" cy="677.18" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="226.89" y="684.68" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">A</text>
+    <path d="M294.18,593.5 A245 245 0 0 0 239.48,528.32" stroke="#075f83" stroke-width="4" fill="none"/>
+    <path d="M294.18,593.5 292.62,579.27 282.34,585.45Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M239.48,528.32 245.36,541.38 253.23,532.32Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <circle cx="269.68" cy="558.52" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="269.68" y="566.02" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">B</text>
+    <path d="M288.98,469.33 A322 322 0 0 0 192.13,413.42" stroke="#075f83" stroke-width="4" fill="none"/>
+    <path d="M288.98,469.33 282.65,456.49 275.1,465.82Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M192.13,413.42 202.12,423.68 206.42,412.48Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <circle cx="243.00" cy="437.14" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="243.00" y="444.64" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">C</text>
+    <path d="M346.83,400.39 A412 412 0 0 0 222.91,328.85" stroke="#075f83" stroke-width="4" fill="none"/>
+    <path d="M346.83,400.39 340.5,387.55 332.95,396.87Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M222.91,328.85 232.9,339.11 237.2,327.9Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <circle cx="288.00" cy="359.20" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="288.00" y="366.70" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">D</text>
+    <path d="M324,296.84 A484 484 0 0 0 82,232" stroke="#075f83" stroke-width="4" fill="none"/>
+    <path d="M324,296.84 315.54,285.29 309.72,295.79Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M82,232 94.89,238.23 95.1,226.23Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <circle cx="207.27" cy="248.49" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="207.27" y="255.99" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">E</text>
+    <text x="686" y="215" font-size="31" font-weight="bold">Angle from horizontal</text>
+    <path d="M737 251h489v60h-489Z" stroke="none" stroke-width="0" fill="#e8f2f6"/>
+    <path d="M737 251h489v360h-489Z M883 251v360" stroke="#c9d7df" stroke-width="2" fill="none"/>
+    <text x="753" y="289" font-size="24" font-weight="bold">Angle</text>
+    <text x="899" y="289" font-size="24" font-weight="bold">Type</text>
+    <path d="M737 311h489" stroke="#c9d7df" stroke-width="2" fill="none"/>
+    <text x="753" y="349" font-size="24" font-weight="bold" fill="#075f83">≤ 30°</text>
+    <text x="899" y="349" font-size="24">Ramps</text>
+    <path d="M737 371h489" stroke="#c9d7df" stroke-width="2" fill="none"/>
+    <text x="753" y="409" font-size="24" font-weight="bold" fill="#075f83">30°–50°</text>
+    <text x="899" y="409" font-size="24">Standard stairs</text>
+    <path d="M737 431h489" stroke="#c9d7df" stroke-width="2" fill="none"/>
+    <text x="753" y="469" font-size="24" font-weight="bold" fill="#075f83">50°–70°</text>
+    <text x="899" y="469" font-size="24">Ship stairs</text>
+    <path d="M737 491h489" stroke="#c9d7df" stroke-width="2" fill="none"/>
+    <text x="753" y="529" font-size="24" font-weight="bold" fill="#075f83">50°–70°</text>
+    <text x="899" y="529" font-size="24">Alternating tread-type stairs</text>
+    <path d="M737 551h489" stroke="#c9d7df" stroke-width="2" fill="none"/>
+    <text x="753" y="589" font-size="24" font-weight="bold" fill="#075f83">60°–90°</text>
+    <text x="899" y="589" font-size="24">Ladders</text>
+    <circle cx="703.00" cy="341.00" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="703.00" y="348.50" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">A</text>
+    <circle cx="703.00" cy="401.00" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="703.00" y="408.50" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">B</text>
+    <circle cx="703.00" cy="461.00" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="703.00" y="468.50" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">C</text>
+    <circle cx="703.00" cy="521.00" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="703.00" y="528.50" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">D</text>
+    <circle cx="703.00" cy="581.00" r="19" fill="#075f83" stroke="#fff" stroke-width="3"/>
+    <text x="703.00" y="588.50" font-size="21" font-weight="bold" fill="#fff" text-anchor="middle">E</text>
+  </g>
+</svg>

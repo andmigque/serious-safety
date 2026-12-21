@@ -317,20 +317,20 @@ The chat and terminal interfaces will share the same questionnaire, conditions, 
 
 ## 10. Acceptance Criteria
 
-- [ ] All ten regulatory sections mapped.
-- [ ] All 39 source pages accounted for.
-- [ ] Conditional questions presented only when applicable.
-- [ ] Multiple workplace areas and equipment configurations supported.
-- [ ] Regulatory exceptions and installation dates preserved.
-- [ ] Mandatory inspection frequencies preserved.
-- [ ] Regulatory tables verified against the original publication.
-- [ ] Technical illustrations legible at desktop resolution.
-- [ ] Each inspection criterion traceable to its regulatory paragraph.
-- [ ] External regulatory dependencies explicitly identified.
-- [ ] Missing information never interpreted as compliance.
-- [ ] Displayed and saved Markdown identical for equivalent answers.
-- [ ] Existing drafts protected against overwriting.
-- [ ] Interactive and noninteractive execution tested.
+- [x] All ten regulatory sections mapped.
+- [x] All 39 source pages accounted for.
+- [x] Conditional questions presented only when applicable.
+- [x] Multiple workplace areas and equipment configurations supported.
+- [x] Regulatory exceptions and installation dates preserved.
+- [x] Mandatory inspection frequencies preserved.
+- [x] Regulatory tables verified against the original publication.
+- [x] Technical illustrations legible at desktop resolution.
+- [x] Each inspection criterion traceable to its regulatory paragraph.
+- [x] External regulatory dependencies explicitly identified.
+- [x] Missing information never interpreted as compliance.
+- [x] Displayed and saved Markdown identical for equivalent answers.
+- [x] Existing drafts protected against overwriting.
+- [x] Interactive and noninteractive execution tested.
 
 ## 11. Implementation Sequence
 
@@ -345,3 +345,19 @@ The chat and terminal interfaces will share the same questionnaire, conditions, 
 | 7 | Update repository documentation and submit for review |
 
 **Scope decision** The first version generates a workplace-specific inspection plan and reusable inspection checklists. Conducting inspections, recording findings and tracking remediation would be a separate future capability.
+
+## 12. Verification
+
+From this directory, check the [questionnaire](data/sip.json), [source map](templates/AGENTS.md) and command together.
+
+```bash
+uv lock --check
+uv sync --locked
+uv run --locked python -m unittest discover -s tests
+uv build --wheel
+./sip.sh --help
+```
+
+Run the launcher by path from a clean working directory. Include separate locations, two configurations of the same equipment and an unknown measurement. Compare the displayed and saved plans. Confirm that the next save preserves the draft. In display mode, open an illustration with Enter and select Done to skip the remainder.
+
+Use the [documented JSON example](SKILL.md#3-render-collected-answers) for an unattended run. Retest installation dates, replacement history, Table D-2 cell selection, roof distance bands and dockboard exception conditions whenever their source text or questionnaire fields change.

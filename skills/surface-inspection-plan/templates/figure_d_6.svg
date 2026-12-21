@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" role="img" aria-labelledby="title description">
+  <title id="title">Figure D-6 — Step Bolt Spacing</title>
+  <desc id="description">Step bolts alternate between the two sides of a vertical support. The uniform vertical spacing is 12–18 inches (30–46 cm) between consecutive centerlines. Each bolt has at least 4.5 inches (11 cm) clear width.</desc>
+  <defs>
+    <marker id="start" viewBox="0 0 13 11" refX="0" refY="5.5" markerWidth="13" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 5.5L13 0V11Z" fill="#075f83"/>
+    </marker>
+    <marker id="end" viewBox="0 0 13 11" refX="13" refY="5.5" markerWidth="13" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M13 5.5L0 0V11Z" fill="#075f83"/>
+    </marker>
+    <pattern id="hatch" width="13" height="13" patternUnits="userSpaceOnUse">
+      <rect width="13" height="13" fill="#f2f6f9"/>
+      <path d="M0 13L13 0" stroke="#91a6b4" stroke-width="2"/>
+    </pattern>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #183047; font-size: 24px }
+      .title { font-size: 38px; font-weight: bold }
+      .cite { font-size: 20px; fill: #405b6e }
+      .sub { font-weight: bold; font-size: 27px }
+      .dim { fill: #075f83; font-size: 25px; font-weight: bold }
+      .small { font-size: 21px }
+      .rule { stroke: #c9d7df; stroke-width: 2; fill: none }
+      .outline, .metal, .step, .wall { stroke: #183047; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; fill: none }
+      .metal { fill: #d9e6ec }
+      .step { fill: white }
+      .wall { fill: url(#hatch) }
+      .guide { stroke: #66879a; stroke-width: 1.8; stroke-dasharray: 8 5; fill: none }
+      .measure, .leader { stroke: #075f83; stroke-width: 2.5; fill: none }
+      .measure { marker-start: url(#start); marker-end: url(#end) }
+      .pin { fill: #075f83 }
+    </style>
+  </defs>
+  <rect width="1280" height="860" fill="white"/>
+  <text x="52" y="66" class="title" text-anchor="start">Figure D-6 — Step Bolt Spacing</text>
+  <path d="M52 94H1228M52 786H1228" class="rule"/>
+  <rect x="541" y="186" width="146" height="464" class="metal"/>
+  <path d="M614 186V124M602 136L614 124L626 136M614 650V712M602 700L614 712L626 700" class="outline"/>
+  <g transform="translate(687 230) scale(1 1)">
+    <rect x="0" y="-10" width="116" height="20" class="step"/>
+    <rect x="116" y="-26" width="20" height="52" rx="9" class="metal"/>
+  </g>
+  <g transform="translate(541 355) scale(-1 1)">
+    <rect x="0" y="-10" width="116" height="20" class="step"/>
+    <rect x="116" y="-26" width="20" height="52" rx="9" class="metal"/>
+  </g>
+  <g transform="translate(687 480) scale(1 1)">
+    <rect x="0" y="-10" width="116" height="20" class="step"/>
+    <rect x="116" y="-26" width="20" height="52" rx="9" class="metal"/>
+  </g>
+  <g transform="translate(541 605) scale(-1 1)">
+    <rect x="0" y="-10" width="116" height="20" class="step"/>
+    <rect x="116" y="-26" width="20" height="52" rx="9" class="metal"/>
+  </g>
+  <path d="M354 230H852M354 355H852M354 480H852M354 605H706M687 492V600M803 491V600" class="guide"/>
+  <path d="M367 230L367 355" class="measure"/>
+  <path d="M839 355L839 480" class="measure"/>
+  <path d="M367 480L367 605" class="measure"/>
+  <path d="M367 292H322" class="leader"/>
+  <circle cx="367" cy="292" r="4" class="pin"/>
+  <text x="64" y="280" class="sub" text-anchor="start">Vertical spacing</text>
+  <text x="64" y="316" class="label" text-anchor="start">Measure from center<tspan x="64" dy="29">to center between</tspan><tspan x="64" dy="29">consecutive bolts.</tspan></text>
+  <path d="M839 417H893" class="leader"/>
+  <circle cx="839" cy="417" r="4" class="pin"/>
+  <text x="907" y="400" class="sub" text-anchor="start">Vertical spacing</text>
+  <text x="907" y="436" class="label" text-anchor="start">Keep the spacing uniform.</text>
+  <path d="M367 542H320" class="leader"/>
+  <circle cx="367" cy="542" r="4" class="pin"/>
+  <text x="64" y="524" class="dim" text-anchor="start">12 in (30 cm) min</text>
+  <text x="64" y="562" class="dim" text-anchor="start">18 in (46 cm) max</text>
+  <path d="M687 583L803 583" class="measure"/>
+  <path d="M745 583V634H889" class="leader"/>
+  <circle cx="745" cy="583" r="4" class="pin"/>
+  <text x="907" y="610" class="sub" text-anchor="start">Clear width</text>
+  <text x="907" y="649" class="dim" text-anchor="start">4.5 in (11 cm) min</text>
+  <text x="64" y="753" class="small" text-anchor="start">The distance from the entry or exit surface to the first step bolt may differ from the spacing between bolts.</text>
+  <text x="52" y="828" class="cite" text-anchor="start">Adapted from 29 CFR § 1910.24(a)(2)–(4), Figure D-6.</text>
+  <text x="1228" y="828" class="cite" text-anchor="end">Not to scale</text>
+</svg>

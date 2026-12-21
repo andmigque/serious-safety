@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" role="img" aria-labelledby="title description">
+  <title id="title">Figure D-1 — Portable Ladder Set-up</title>
+  <desc id="description">Side rails extend at least 3 ft (0.9 m) beyond the upper landing. The base is shown one quarter of the distance to the top support away from the support’s vertical projection.</desc>
+  <defs>
+    <marker id="start" viewBox="0 0 13 11" refX="0" refY="5.5" markerWidth="13" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 5.5L13 0V11Z" fill="#075f83"/>
+    </marker>
+    <marker id="end" viewBox="0 0 13 11" refX="13" refY="5.5" markerWidth="13" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M13 5.5L0 0V11Z" fill="#075f83"/>
+    </marker>
+    <pattern id="hatch" width="13" height="13" patternUnits="userSpaceOnUse">
+      <rect width="13" height="13" fill="#f2f6f9"/>
+      <path d="M0 13L13 0" stroke="#91a6b4" stroke-width="2"/>
+    </pattern>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #183047; font-size: 24px }
+      .title { font-size: 38px; font-weight: bold }
+      .cite { font-size: 20px; fill: #405b6e }
+      .sub { font-weight: bold; font-size: 27px }
+      .dim { fill: #075f83; font-size: 25px; font-weight: bold }
+      .small { font-size: 21px }
+      .rule { stroke: #c9d7df; stroke-width: 2; fill: none }
+      .outline, .metal, .step, .wall { stroke: #183047; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; fill: none }
+      .metal { fill: #d9e6ec }
+      .step { fill: white }
+      .wall { fill: url(#hatch) }
+      .guide { stroke: #66879a; stroke-width: 1.8; stroke-dasharray: 8 5; fill: none }
+      .measure, .leader { stroke: #075f83; stroke-width: 2.5; fill: none }
+      .measure { marker-start: url(#start); marker-end: url(#end) }
+      .pin { fill: #075f83 }
+    </style>
+  </defs>
+  <rect width="1280" height="860" fill="white"/>
+  <text x="52" y="66" class="title" text-anchor="start">Figure D-1 — Portable Ladder Set-up</text>
+  <path d="M52 94H1228M52 786H1228" class="rule"/>
+  <rect x="610" y="293" width="375" height="28" class="wall"/>
+  <path d="M628.09 293V739 M531 669V739 M506 669L355 624 M615 293L453 246 M667 141L507 100" class="guide"/>
+  <path d="M246 669H760" class="outline"/>
+  <g transform="translate(531 669) rotate(14.4775)">
+  <g>
+  <rect x="-32" y="-545" width="12" height="552" class="metal"/>
+  <rect x="20" y="-545" width="12" height="538" class="metal"/>
+  <rect x="-20" y="-524" width="40" height="8" class="step"/>
+  <rect x="-20" y="-476" width="40" height="8" class="step"/>
+  <rect x="-20" y="-428" width="40" height="8" class="step"/>
+  <rect x="-20" y="-380" width="40" height="8" class="step"/>
+  <rect x="-20" y="-332" width="40" height="8" class="step"/>
+  <rect x="-20" y="-284" width="40" height="8" class="step"/>
+  <rect x="-20" y="-236" width="40" height="8" class="step"/>
+  <rect x="-20" y="-188" width="40" height="8" class="step"/>
+  <rect x="-20" y="-140" width="40" height="8" class="step"/>
+  <rect x="-20" y="-92" width="40" height="8" class="step"/>
+  <rect x="-20" y="-44" width="40" height="8" class="step"/>
+  </g>
+  </g>
+  <path d="M391 639L488 264" class="measure"/>
+  <path d="M488 264L526 117" class="measure"/>
+  <path d="M508 186H400L359 147H315" class="leader"/>
+  <circle cx="508" cy="186" r="4" class="pin"/>
+  <text x="82" y="154" class="dim" text-anchor="start">3 ft (0.9 m)</text>
+  <text x="82" y="186" class="label" text-anchor="start">Minimum side rail<tspan x="82" dy="29">extension above</tspan><tspan x="82" dy="29">the upper landing</tspan></text>
+  <path d="M457 381H343L303 421H117" class="leader"/>
+  <circle cx="457" cy="381" r="4" class="pin"/>
+  <text x="82" y="429" class="dim" text-anchor="start">x</text>
+  <text x="82" y="465" class="label" text-anchor="start">Distance along the ladder<tspan x="82" dy="29">to the top support</tspan></text>
+  <text x="727" y="274" class="sub" text-anchor="start">Upper landing</text>
+  <path d="M628.09 293L718 388H763" class="leader"/>
+  <circle cx="628.09" cy="293" r="4" class="pin"/>
+  <text x="779" y="395" class="sub" text-anchor="start">Top support</text>
+  <path d="M531 720L628.09 720" class="measure"/>
+  <text x="579.55" y="757" class="dim" text-anchor="middle">x / 4</text>
+  <path d="M628.09 720H745L799 666" class="leader"/>
+  <circle cx="628.09" cy="720" r="4" class="pin"/>
+  <text x="816" y="636" class="sub" text-anchor="start">Base offset</text>
+  <text x="816" y="669" class="label" text-anchor="start">One quarter of the distance<tspan x="816" dy="29">to the top support</tspan></text>
+  <text x="52" y="828" class="cite" text-anchor="start">Adapted from 29 CFR § 1910.23(c)(11), Figure D-1.</text>
+  <text x="1228" y="828" class="cite" text-anchor="end">Not to scale</text>
+</svg>
