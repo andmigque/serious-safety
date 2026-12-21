@@ -5,6 +5,8 @@ description: Search OSHA 3000-07R 2026 for employer rights and responsibilities 
 
 # Post-Inspection Employer Rights
 
+For a question in chat, start with [Search](#search). You can use the [booklet contents](templates/RIGHTS.md#contents) without installing the command.
+
 ## Linux quick start
 
 Run this from the directory containing this file as your regular user.
@@ -71,11 +73,13 @@ If you run `python scripts/rights_cli.py` directly, a missing package stops the 
 
 ## Search
 
-1. Choose a short phrase from the question. Preserve numbers and time units.
-2. Run `rights` with the phrase as one argument, for example `rights "posting requirements"`.
-3. Use the arrow keys and Enter to display a complete document or choose **Exit** to quit. When running without an interactive terminal, present the printed question and choices to the user. Open their selection through the [contents](templates/RIGHTS.md) or stop if they choose **Exit**.
-4. Read the selected section and verify any deadlines, conditions, and exceptions. Try another phrase if necessary.
-5. Cite OSHA 3000-07R 2026 and the section heading in the response. If the booklet does not answer the question, say so.
+Choose a short phrase from the question. Preserve numbers and time units. Pass the phrase as one argument to `rights`. Both `rights "posting requirements"` and the misspelled `rights "posting requirments"` put **Posting Requirements** first.
+
+- **In a terminal**, use the arrow keys to choose one of the three ranked headings and press Enter to display the full section. Choose **Exit** to quit without opening one.
+- **With redirected input**, `rights "posting requirements" </dev/null` prints the question, three headings and **Exit**, then returns. Present those choices to the user. Follow their selection in the [booklet contents](templates/RIGHTS.md#contents) or stop on **Exit**.
+- **Without command access**, open the [booklet contents](templates/RIGHTS.md#contents) and follow the relevant heading, such as [Posting Requirements](templates/POSTING.md). If several headings fit, offer them to the user and let them choose a section or **Exit**.
+
+Read the full section and verify any deadlines, conditions and exceptions. Try another phrase or check related headings if needed. Cite OSHA 3000-07R 2026 and the section heading in the response. If the booklet does not answer the question, say so.
 
 ## Sources
 
