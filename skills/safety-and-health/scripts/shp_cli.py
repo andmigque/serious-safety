@@ -18,6 +18,13 @@ app = typer.Typer(add_completion=False)
 MODULE = Path(__file__).resolve().parent
 ROOT = MODULE.parent if MODULE.name == "scripts" else MODULE / "shp_resources"
 
+# Keep complete GFM autolinks separate from the surrounding literal text.
+CONTACT = re.compile(
+    r'(\bhttps?://[^\s<>|\x60\\"]*[^\s<>|\x60\\".,;:!?)\]]'
+    r"|(?<![\w.+%-])[\w.!#$%&\x27*+/=?^_{}\x60~-]+@[\w-]+(?:\.[\w-]+)+)",
+    re.IGNORECASE,
+)
+
 # A literal backslash must survive the table parser's separate handling of \|.
 SITE_ESCAPES = str.maketrans(
     {char: "\\" + char for char in "`*_[]<>~|&#"} | {"\\": "&#92;"}
@@ -112,7 +119,10 @@ class Plan:
         Raises:
             No expected exceptions.
         """
-        text = value.translate(SITE_ESCAPES)
+        text = "".join(
+            f"<{part}>" if index % 2 else part.translate(SITE_ESCAPES)
+            for index, part in enumerate(CONTACT.split(value))
+        )
         if re.match(r"(?:[-+]|[0-9]{1,9}[.)])(?:\s|$)", text):
             text = f"&#{ord(text[0])};" + text[1:]
         return re.sub(r"^ +| +$| {2,}", lambda gap: "&#32;" * len(gap[0]), text)

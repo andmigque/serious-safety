@@ -51,7 +51,7 @@ This displays the filled draft without prompting or saving. Each value applies t
 
 Use [Plan.render and Plan.literal](scripts/shp_cli.py) as the single definition of how to fill a draft. Check the submitted keys against `Template.get_identifiers()` on the assembled draft. Stop for an unknown key or a value that fails the rules above. Ask for the affected correction.
 
-Treat site values as literal text. Apply `SITE_ESCAPES` to each original character once and follow the list marker and spacing rules in `Plan.literal`. For example, `Alarm | east gate` becomes `Alarm \| east gate` and a literal backslash becomes `&#92;`. Leave the surrounding Markdown untouched. Call `string.Template.safe_substitute` once with the escaped values. A dollar sign in an answer stays part of that answer.
+Treat site values as literal text. For text outside contact links, apply `SITE_ESCAPES` to each original character once and follow the list marker and spacing rules in `Plan.literal`. For example, `Alarm | east gate` becomes `Alarm \| east gate` and a literal backslash becomes `&#92;`. Leave the surrounding Markdown untouched. Call `string.Template.safe_substitute` once with the escaped values. A dollar sign in an answer stays part of that answer. Keep each email address and HTTP(S) URL intact as a Markdown autolink, such as `<reporting_desk@example.org>`. Escape only the surrounding text. Verify the full recipient and destination, including query parameters and fragments.
 
 Before View or Write, check that each reporting row still has two cells and the complete instructions, including the sentence about stopping unsafe work.
 

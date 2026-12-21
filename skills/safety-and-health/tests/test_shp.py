@@ -1,8 +1,10 @@
 """Check the complete OSHA 3885 draft and the single output decision."""
 
+import html
 import json
 import re
 import shutil
+import subprocess
 import sys
 import unittest
 from contextlib import chdir
@@ -51,6 +53,53 @@ class PlanTest(unittest.TestCase):
             encoding="utf-8"
         )
         self.destination = self.caller / "plan/shp_plan.md"
+
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed to render GFM")
+    def test_contact_destinations(self) -> None:
+        """Verify both the visible contact and its destination in rendered GFM.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing all supplied destinations and labels.
+        Raises:
+            AssertionError: The document loses or redirects a contact.
+            OSError: The draft or renderer is unavailable.
+            subprocess.CalledProcessError: Pandoc cannot render the plan.
+        """
+        email = "reporting_desk@example.org"
+        ordinary = "help@example.org"
+        link = "https://example.org/east_gate?area=first_aid&shift=2#plan"
+        values = {
+            "reporting_contact": email,
+            "reporting_channel": link,
+            "inspector": ordinary,
+        }
+        with patch.object(shp_cli, "sys", sys):
+            display = self.runner.invoke(app, ["--stdin"], input=json.dumps(values))
+        self.assertEqual(display.exit_code, 0, display.output)
+        self.assertFalse(list(self.caller.iterdir()))
+        rendered = subprocess.run(
+            ["pandoc", "-f", "gfm", "-t", "html", "--wrap=none"],
+            input=display.stdout,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout
+        contacts = [
+            (html.unescape(target), html.unescape(label))
+            for target, label in re.findall(r'<a href="([^"]+)">([^<]+)</a>', rendered)
+            if "example.org" in target
+        ]
+        self.assertCountEqual(
+            contacts,
+            [
+                ("mailto:" + email, email),
+                (link, link),
+                ("mailto:" + ordinary, ordinary),
+            ],
+        )
 
     def test_view_and_write(self) -> None:
         """Compare both outputs with the seven published elements and 30 actions.
