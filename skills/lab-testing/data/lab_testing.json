@@ -60,8 +60,8 @@
         },
         {
           "name": "reports",
-          "message": "How does the laboratory ensure objective findings and reports?",
-          "follow_up": "Request the procedure for objective, unbiased reporting."
+          "message": "How does the laboratory ensure objective findings and reports? Describe the procedure and what it checks. Say if the procedure is missing or enter unknown if unsure.",
+          "follow_up": "Request the procedure for objective, unbiased reporting. Clarify whether the procedure or the test results are missing."
         },
         {
           "name": "disputes",
@@ -133,7 +133,7 @@
         },
         {
           "name": "expiration",
-          "message": "What expiration date does the recognition letter confirm? Start with YYYY-MM-DD. If the date is tentative, mark it unconfirmed or enter unknown. Describe renewal terms in a separate sentence.",
+          "message": "What expiration date does the current recognition letter confirm? Start with YYYY-MM-DD. Mark tentative dates unconfirmed or enter unknown. If expiration dates conflict, keep both for verification. Label the letter issue date and describe renewal terms separately.",
           "when": {
             "stage": "renewal"
           },
@@ -141,7 +141,7 @@
         },
         {
           "name": "milestones",
-          "message": "Which dates, notices, payments or pending actions are documented? Identify missing dates and exceptions. State whether each estimated fee has been paid, remains outstanding or needs verification.",
+          "message": "Which dates, notices, payments or pending actions are documented? Identify missing dates and exceptions. Use a separate sentence for each estimate and final balance. Say whether each is paid, outstanding or needs verification.",
           "follow_up": "Confirm outstanding notices, dates and payments against the applicable records. Which charges were paid and which remain due?"
         }
       ]

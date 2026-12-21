@@ -18,9 +18,9 @@ Ask “What would you like to do?” Offer **Start interview**, **Preview steps*
 After **Start interview**, show the lookup instructions and example from the [provision question](data/lab_testing.json) before asking for the applicable provision. Check the scope and referenced definitions for the actual use. A product name alone cannot establish applicability. Keep the example out of the answers unless the user independently confirms it.
 
 1. Read the [questionnaire](data/lab_testing.json). Ask one step at a time. Keep facts the user has already provided. Ask only for missing active fields and offer the configured choices. Use `unknown` for information the user cannot establish.
-2. Record the provision invoking the NRTL requirement, laboratory, site, item and procedure. Keep an unidentified provision unresolved. Collect the capability, controls, independence, reporting and dispute evidence separately. If the user says an item does not apply, ask why and keep the reason with that item. Leave unexplained answers open.
+2. Record the provision invoking the NRTL requirement, laboratory, site, item and procedure. If the provision is unknown or the only citation is § 1910.7 or one of its paragraphs, keep the applicability notice in section 1 and request the invoking provision in section 5. Preserve any separate item rule as reported. Collect the capability, controls, independence, reporting and dispute evidence separately. If the user says an item does not apply, ask why and keep the reason with that item. Leave unexplained answers open.
 3. Ask for the test standard and the evidence for its selected basis. Distinguish an alternative under paragraph (d) from changing a standard under Appendix A, II.A.
-4. Collect records and milestones. Ask for the revision only for changes and the expiration only for renewal. Confirm the date separately from renewal terms. If an estimated charge is mentioned, ask whether it has been paid and what remains due. Keep unresolved dates, notices and payments open. Check the applicable sources below and preserve the user's wording.
+4. Collect records and milestones. Ask for the revision only for changes and the expiration only for renewal. Apply the [evidence guidance](#31-json-input) for reporting procedures, competing dates, renewal terms and charges. Keep unresolved dates, notices and payments open. Check the applicable sources below and preserve the user's wording.
 5. Use `--stdin` when available. Otherwise follow the [report layout](templates/LAB_TESTING.md). Include common sections and the selected basis, procedure, fees and open items. Omit the HTML comments. Return the Markdown in chat. Distinguish the user's evidence from regulatory requirements. Do not infer that OSHA recognizes a lab or approves a product.
 
 ### 1.1 Chat examples
@@ -78,9 +78,11 @@ Use `unknown` for missing records. If a criterion does not apply, include the re
 
 For a renewal, start `expiration` with the confirmed `YYYY-MM-DD` from the recognition letter. The ordinary window runs from one year to nine months before that date. Calendar calculations use the last day of a shorter month when needed. Use `unknown` or mark an unconfirmed date explicitly, for example `2028-12-31 unconfirmed`. The review keeps that answer open and withholds the dates. Verify any certification alternative or exception against the actual letter.
 
-Describe renewal terms in a separate sentence. For example, `2028-12-31 approved. No pending terms.` gives the ordinary window of December 31, 2027 through March 31, 2028. With `2028-12-31 confirmed. Renewal terms pending.`, the same dates apply and the terms stay in Open items.
+If two expiration dates compete, list both in Open items and withhold the window until the laboratory confirms which date controls. Label document dates explicitly, as in `2028-12-31 per letter issued on 2024-01-05`. Describe renewal terms in a separate sentence. With `2028-12-31 confirmed. Renewal terms pending.`, the ordinary window is December 31, 2027 through March 31, 2028 and the terms stay in Open items.
 
-In `milestones`, record the payment status with each fee. A paid estimate can coexist with an unpaid balance. For example, `Estimated assessment fees paid in full. Audit fee still outstanding.` keeps the payment follow-up.
+In `reports`, distinguish a missing procedure from an existing procedure that checks for missing test results. Ask which is missing if the answer is ambiguous. Keep absent or uncertain procedures in Open items. A reported procedure still needs review for adequacy.
+
+In `milestones`, record each charge and its payment status in a separate sentence. Ask for clarification when the status is unclear. For example, `Estimated assessment fees paid in full. Final balance of $300 due 2027-02-15.` keeps the payment follow-up.
 
 ## 4. Dependencies and exit status
 

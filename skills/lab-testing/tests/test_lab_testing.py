@@ -161,6 +161,188 @@ class LabTestingTest(unittest.TestCase):
         self.assertNotIn("II.E", report)
         self.assertFalse(any(Path.cwd().iterdir()))
 
+    def compare_modes(self, **changes: str) -> str:
+        """Replay a criteria review through JSON and the terminal prompts.
+
+        Args:
+            changes: Evidence to replace in the complete initial review.
+        Returns:
+            The matching Markdown for the two reviews.
+        Raises:
+            AssertionError: A mode changes the answers or emits an incomplete report.
+        """
+        answers = (
+            self.answers
+            | {
+                "basis": "criteria",
+                "criteria_evidence": "Development record E46",
+            }
+            | changes
+        )
+        if "expiration" in answers:
+            answers["stage"] = "renewal"
+        fields = (
+            "laboratory",
+            "item",
+            "provision",
+            "capability",
+            "controls",
+            "independence",
+            "reports",
+            "disputes",
+            "test_standard",
+            "criteria_evidence",
+            "records",
+            "expiration",
+            "milestones",
+        )
+        payload = json.dumps(answers)
+        submitted = self.runner.invoke(
+            app, ["--stdin"], input=payload, catch_exceptions=False
+        )
+        with (
+            patch("scripts.lab_testing_cli.sys") as terminal,
+            patch("questionary.text") as text,
+            patch("questionary.select") as select,
+        ):
+            terminal.stdin.isatty.return_value = True
+            text.return_value.unsafe_ask.side_effect = [
+                answers[k] for k in fields if k in answers
+            ]
+            select.return_value.unsafe_ask.side_effect = [
+                answers["stage"],
+                answers["basis"],
+            ]
+            prompted = self.runner.invoke(app, [], catch_exceptions=False)
+        for result in (submitted, prompted):
+            self.assertEqual(result.exit_code, 0, result.stderr)
+            self.assertIn("## 5. Open items", result.stdout)
+        self.assertEqual(submitted.stdout, prompted.stdout)
+        return submitted.stdout
+
+    def test_invoking_provision(self) -> None:
+        """Keep the definition open until a separate item provision is supplied.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the scope and follow-up notices.
+        Raises:
+            AssertionError: The definition establishes scope or hides another rule.
+        """
+        for value, missing in (
+            ("1910.7", True),
+            ("§ 1910.7", True),
+            ("29 CFR § 1910.7(a)", True),
+            ("1910.7(b)(1) and § 1910.7(a)", True),
+            ("Unknown", True),
+            ("§ 1910.178(a)(7)", False),
+            ("§ 1910.7(a) and 29 CFR 1910.178(a)(7)", False),
+            ("§ 1910.7 and § 1910.70", False),
+        ):
+            with self.subTest(provision=value):
+                report = self.compare_modes(provision=value)
+                self.assertIn(value, report)
+                self.assertEqual("Applicability remains unresolved" in report, missing)
+                gaps = report.split("## 5. Open items")[1]
+                self.assertEqual("Part 1910 provision" in gaps, missing)
+                self.assertEqual("No response was marked missing" in gaps, not missing)
+
+    def test_procedure_evidence(self) -> None:
+        """Separate missing documentation from missing results under review.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing reporting follow-ups in both modes.
+        Raises:
+            AssertionError: A reporting gap is missed or introduced.
+        """
+        for value, missing in (
+            ("We have no procedure for reviewing reports.", True),
+            ("We do not have a written reporting procedure.", True),
+            ("Peer review procedure R32 is missing.", True),
+            (
+                "Peer review procedure R32 checks reports for missing test results.",
+                False,
+            ),
+            (
+                "Peer review procedure R32 checks reports for incorrect test results.",
+                False,
+            ),
+            ("No procedure for checking for missing results.", True),
+            ("R32 checks for missing results. Approval pending.", True),
+            ("Unknown", True),
+            ("N/A — No reports are issued for this service.", False),
+        ):
+            with self.subTest(reports=value):
+                report = self.compare_modes(reports=value)
+                self.assertIn(value, report)
+                gaps = report.split("## 5. Open items")[1]
+                self.assertEqual("unbiased reporting" in gaps, missing)
+                self.assertEqual("No response was marked missing" in gaps, not missing)
+
+    def test_expiration_history(self) -> None:
+        """Withhold the filing dates when two expiration records compete.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking conflicting dates and document history.
+        Raises:
+            AssertionError: The competing dates disappear or select a window.
+        """
+        for value in (
+            "2028-12-31 confirmed in original letter. Revised letter corrects expiration to 2028-10-31.",
+            "2028-10-31 confirmed. Prior expiration was 2028-12-31.",
+            "2028-12-31 or 2028-10-31",
+        ):
+            with self.subTest(expiration=value):
+                report = self.compare_modes(expiration=value)
+                self.assertIn(value, report)
+                self.assertIn("Filing dates unresolved", report)
+                self.assertNotIn("**Ordinary filing window**", report)
+                gaps = report.split("## 5. Open items")[1]
+                for detail in ("expiration date", "2028-12-31", "2028-10-31"):
+                    self.assertIn(detail, gaps)
+        for value in (
+            "2028-10-31 confirmed in revised letter.",
+            "2028-10-31 per letter issued on 2024-01-05.",
+            "2028-10-31 confirmed. Renewal letter dated 2024-01-05.",
+            "2028-10-31 confirmed. Revised letter confirms 2028-10-31.",
+        ):
+            with self.subTest(expiration=value):
+                report = self.compare_modes(expiration=value)
+                self.assertIn(value, report)
+                self.assertIn("2027-10-31 through 2028-01-31", report)
+
+    def test_balance_status(self) -> None:
+        """Keep the balance separate from its amount and the earlier payment.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both unpaid and settled balances.
+        Raises:
+            AssertionError: An amount changes the payment follow-up.
+        """
+        for balance, missing in (
+            ("Final balance due 2027-02-15.", True),
+            ("Final balance of $300 due 2027-02-15.", True),
+            ("Final balance of USD 1,300.50 is still due.", True),
+            ("Final balance of $300.00.", True),
+            ("Final balance of $300 paid in full.", False),
+            ("Final balance of $1,200.50 settled on 2027-02-15.", False),
+            ("No outstanding balance.", False),
+        ):
+            with self.subTest(balance=balance):
+                record = f"Estimated assessment fees paid in full. {balance}"
+                report = self.compare_modes(milestones=record, expiration="2028-12-31")
+                self.assertIn(record, report)
+                gaps = report.split("## 5. Open items")[1]
+                self.assertEqual("outstanding notices" in gaps, missing)
+                self.assertEqual("No response was marked missing" in gaps, not missing)
+
     def test_test_standard_paths(self) -> None:
         """Keep each basis for a test standard with its evidence and citation.
 
@@ -405,6 +587,9 @@ class LabTestingTest(unittest.TestCase):
             (paid, False),
             ("Paid estimated audit fees on June 1.", False),
             ("Estimated staff and travel costs paid. No outstanding balance.", False),
+            ("Estimated fees paid, final balance of $300 still due.", True),
+            ("Estimate paid with a final balance of $300.50 due.", True),
+            ("Estimate paid and the final balance of $300.50 settled.", False),
             ("No fees remain outstanding.", False),
             ("N/A — No payment required for this procedure.", False),
             ("Assessment fee receipt M36", False),

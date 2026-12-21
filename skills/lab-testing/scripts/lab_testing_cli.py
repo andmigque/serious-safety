@@ -24,6 +24,7 @@ except ImportError as error:
 
 app = typer.Typer(add_completion=False)
 type Answers = dict[str, str]
+type Status = Literal["reported", "inapplicable", "open"]
 TEXT_ANSWER = {"type": "string", "pattern": r"\S"}
 
 
@@ -299,6 +300,18 @@ class Evidence:
     """Distinguish a stated reason for inapplicability from a missing record."""
 
     inapplicable = re.compile(r"^(?:n\s*/?\s*a|not applicable)\b", re.IGNORECASE)
+    provisions = re.compile(r"\b1910\s*\.\s*(\d+)\b")
+    no_procedure = re.compile(
+        r"\b(?:no|without|lack(?:s|ing)?|do(?:es)? not have|do(?:es)?n['’]t have)"
+        r"\s+(?:a\s+)?(?:(?:written|documented|reporting|review|peer)\s+)*procedures?\b"
+        r"|\bprocedure (?:does not exist|is not in place)\b",
+        re.IGNORECASE,
+    )
+    result_check = re.compile(
+        r"\b(?:check(?:s|ed|ing)?|review(?:s|ed|ing)?|look(?:s|ed|ing)?)"
+        r"(?:\s+(?:the|each|all|test|reports?))*\s+for\s+missing\s+(?:test\s+)?results?\b",
+        re.IGNORECASE,
+    )
     missing = re.compile(
         r"\b(unknown|unsure|missing|unavailable|pending|undetermined|unconfirmed|"
         r"unverified|tentative|provisional|estimated|tbd|tbc|to be (?:confirmed|determined)|"
@@ -308,6 +321,12 @@ class Evidence:
         re.IGNORECASE,
     )
     clauses = re.compile(r"[;\n]|(?<=[.!?])\s+")
+    next_balance = re.compile(
+        r"(?:,|\b(?:and|but|while|with))\s+(?=(?:(?:the|a) )?(?:final )?balances?\b)",
+        re.IGNORECASE,
+    )
+    balance = re.compile(r"\bbalances?\b", re.IGNORECASE)
+    settled = re.compile(r"\b(?:paid|settled|payment received)\b", re.IGNORECASE)
     uncertain = re.compile(
         r"\b(?:maybe|possible|possibly|uncertain|unclear|not sure|proposed|expected|"
         r"approximate(?:ly)?|unresolved|outstanding|needs? (?:verification|confirmation)|"
@@ -350,7 +369,35 @@ class Evidence:
         return bool(cls.inapplicable.fullmatch(value.strip().rstrip(" .:–—-")))
 
     @classmethod
-    def status(cls, value: str) -> Literal["reported", "inapplicable", "open"]:
+    def classify(cls, response: Response) -> Status:
+        """Apply evidence rules only to the question that collected the answer.
+
+        Args:
+            response: An active question and the original reported text.
+        Returns:
+            Status for both the applicability notice and the follow-up list.
+        Raises:
+            No expected exceptions.
+        """
+        name, value = response.question.name, response.value
+        if name == "milestones":
+            return cls.milestones(value)
+        if name == "reports":
+            if not cls.inapplicable.match(value) and cls.no_procedure.search(value):
+                return "open"
+            # A review that looks for missing results describes an existing check.
+            value = cls.result_check.sub("reviews results", value)
+        status = cls.status(value)
+        if (
+            name == "provision"
+            and status == "reported"
+            and set(cls.provisions.findall(value)) == {"7"}
+        ):
+            return "open"
+        return status
+
+    @classmethod
+    def status(cls, value: str) -> Status:
         """Classify explicit gaps without judging the adequacy of the evidence.
 
         Args:
@@ -368,7 +415,7 @@ class Evidence:
         return "reported"
 
     @classmethod
-    def milestones(cls, value: str) -> Literal["reported", "inapplicable", "open"]:
+    def milestones(cls, value: str) -> Status:
         """Distinguish a paid estimate from an unresolved payment or notice.
 
         Args:
@@ -379,17 +426,17 @@ class Evidence:
             No expected exceptions.
         """
         clauses = []
-        for clause in cls.clauses.split(value):
+        for clause in cls.clauses.split(cls.next_balance.sub(";", value)):
             clause = cls.clear_balance.sub("recorded", " ".join(clause.split()))
+            paid = cls.settled.search(clause)
             if (
                 cls.unpaid.search(clause)
                 or cls.uncertain.search(clause)
+                or (cls.balance.search(clause) and not paid)
                 or "?" in clause
             ):
                 return "open"
-            if re.search(
-                r"\b(?:paid|settled|payment received)\b", clause, re.IGNORECASE
-            ):
+            if paid:
                 clause = cls.estimated_charge.sub("", clause)
             clauses.append(clause)
         return cls.status(" ".join(clauses))
@@ -491,11 +538,14 @@ class Renewal:
         re.IGNORECASE,
     )
     terms = re.compile(rf"\b{condition}\b", re.IGNORECASE)
-    alternative_date = re.compile(
-        r"(?:\bor\b|\bversus\b|\bvs\.?|/)\s*\d{4}-\d{2}-\d{2}\b", re.IGNORECASE
+    iso_date = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+    letter_date = re.compile(
+        r"\b(?:letter (?:was )?(?:issued|dated)|(?:letter )?issu(?:e|ance) date|issued)"
+        rf"(?: on| of|:)?\s+{iso_date.pattern}",
+        re.IGNORECASE,
     )
     date_reference = re.compile(
-        r"\b(?:date|expiration|expires|expiry|letter|\d{4}-\d{2}-\d{2})\b",
+        rf"\b(?:date|expiration|expires|expiry|letter)\b|{iso_date.pattern}",
         re.IGNORECASE,
     )
 
@@ -522,6 +572,8 @@ class Renewal:
             else:
                 dates.append(detail)
         self._expiration = " ".join(dates)
+        evidence = self.letter_date.sub("", self._expiration)
+        self.expirations = tuple(dict.fromkeys(self.iso_date.findall(evidence)))
         self.terms_open = any(
             Evidence.status(term) == "open" or Evidence.uncertain.search(term)
             for term in terms
@@ -538,10 +590,10 @@ class Renewal:
         Raises:
             AnswerError: A supplied ISO date is invalid or outside the supported range.
         """
-        match = re.match(r"\d{4}-\d{2}-\d{2}\b", self._expiration)
+        match = self.iso_date.match(self._expiration)
         if (
             not match
-            or self.alternative_date.search(self._expiration)
+            or len(self.expirations) != 1
             or Evidence.status(self._expiration) != "reported"
             or "?" in self._expiration
             or Evidence.uncertain.search(self._expiration)
@@ -599,12 +651,8 @@ class Report:
             ResourceError: A report section references an unavailable field.
         """
         answers = {r.question.name: r.value for r in responses}
-        statuses = {
-            name: Evidence.milestones(value)
-            if name == "milestones"
-            else Evidence.status(value)
-            for name, value in answers.items()
-        }
+        statuses = {r.question.name: Evidence.classify(r) for r in responses}
+        follow_up = {r.question.name: r.question.follow_up for r in responses}
         unresolved = {name for name, status in statuses.items() if status == "open"}
         values = {
             r.question.name: (
@@ -630,13 +678,15 @@ class Report:
                 answers["window"] = "open"
                 unresolved.add("expiration")
                 values["expiration"] = f"Needs verification — {answers['expiration']}"
+                if len(renewal.expirations) > 1:
+                    follow_up["expiration"] += f" ({', '.join(renewal.expirations)})"
 
         if unresolved:
             answers["gaps"] = "open"
         elif "terms" not in answers:
             answers["gaps"] = "clear"
         values["follow_up"] = "\n".join(
-            f"- {r.question.follow_up}"
+            f"- {follow_up[r.question.name]}"
             for r in responses
             if r.question.name in unresolved
         )
