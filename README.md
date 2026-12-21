@@ -6,6 +6,8 @@
 
 Use Serious Safety to search OSHA publications, look up Review Commission rules or draft a workplace safety plan. Run the skills in ChatGPT or from a terminal.
 
+[Quick Start](#quick-start) · [Proposed `safety` command](#proposed-root-command) · [Part 2200 roadmap](ROADMAP.md)
+
 ## Available skills
 
 | Skill | Command | Purpose |
@@ -143,13 +145,214 @@ Enter each area and its equipment configurations. The plan includes applicable i
 
 Search runs locally against the bundled edition. If the results look unrelated, try a more specific phrase or browse the contents of [Hazard Communication](skills/hazard-communication/templates/HAZCOM.md), [Post-Inspection](skills/post-inspection/templates/RIGHTS.md) or [Rules of Procedure](skills/rules-of-procedure/templates/OSHRC.md).
 
+## Proposed root command
+
+**Proposed feature.** The `safety` command would give all eight skills a single entry point. The root package is still in design. To run a skill today, use the individual launchers in [Quick Start](#quick-start).
+
+### 1. User experience
+
+Once the root package is available, install it from the repository root and keep the checkout in place.
+
+```bash
+uv tool install --editable .
+```
+
+Then run the following commands from any directory.
+
+```bash
+safety --help
+safety list
+
+safety rights "posting requirements"
+safety hazcom "oxidizers"
+safety oshrc "2200.7(g)(4)"
+
+safety eap --write
+safety sip
+safety define "employer"
+safety standard
+safety lab-testing
+```
+
+Running `safety` without arguments could present a Questionary menu of available skills.
+
+### 2. Repository structure
+
+The proposed root project adds its own package definition, lockfile, CLI and tests. Every skill retains its existing project structure.
+
+```text
+serious-safety/
+├── AGENTS.md
+├── README.md
+├── ROADMAP.md
+├── SPEC.md
+├── plugin.json
+├── pyproject.toml
+├── uv.lock
+├── scripts/
+│   └── safety_cli.py
+├── tests/
+│   └── test_safety.py
+└── skills/
+    ├── define/
+    ├── emergency-action-plan/
+    ├── hazard-communication/
+    ├── lab-testing/
+    ├── post-inspection/
+    ├── rules-of-procedure/
+    ├── standard/
+    └── surface-inspection-plan/
+```
+
+### 3. Automatic registration
+
+Each skill already declares its command. For example, [rules-of-procedure/pyproject.toml](skills/rules-of-procedure/pyproject.toml) contains these fields.
+
+```toml
+[project]
+name = "rules-of-procedure"
+description = "Search the OSHRC Rules of Procedure in 29 CFR Part 2200."
+
+[project.scripts]
+oshrc = "oshrc_cli:app"
+```
+
+The root application would discover each `skills/*/pyproject.toml`, read it with Python’s standard library `tomllib` and construct a record for each registered command.
+
+```python
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Skill:
+    name: str
+    description: str
+    command: str
+    entry_point: str
+    directory: Path
+```
+
+The eight project definitions yield this registry.
+
+| Skill | Command | Entry point |
+|---|---|---|
+| define | `define` | `define_cli:app` |
+| emergency-action-plan | `eap` | `eap_cli:app` |
+| hazard-communication | `hazcom` | `hazcom_cli:app` |
+| lab-testing | `lab-testing` | `lab_testing_cli:app` |
+| post-inspection | `rights` | `rights_cli:app` |
+| rules-of-procedure | `oshrc` | `oshrc_cli:app` |
+| standard | `standard` | `standard_cli:app` |
+| surface-inspection-plan | `sip` | `sip_cli:app` |
+
+All eight projects declare entry points and have runnable CLI modules. A future [scaffold](AGENTS.md#3-fuzzy-search-skill--scaffolding-plan) may declare a command before its module is implemented. In that case, `safety list` should label the skill as scaffolded and the menu should offer only runnable commands.
+
+**Adding a skill requires zero changes to the root application.**
+
+### 4. Execution architecture
+
+```mermaid
+flowchart TD
+    A["safety"] --> B["Discover skill projects"]
+    B --> C["Read pyproject.toml"]
+    C --> D["Build skill registry"]
+    D --> E{"User input"}
+    E -->|list| F["Display registered skills"]
+    E -->|No arguments| G["Questionary menu"]
+    E -->|Command| H["Resolve skill"]
+    G --> H
+    H --> I["Run locked uv project"]
+    I --> J["Skill Typer application"]
+    J --> K["Return exit status"]
+```
+
+For example, a user could run the following search.
+
+```bash
+safety oshrc "computing time"
+```
+
+The root application would resolve the skill and invoke the equivalent of this command, using the absolute path to the skill in the checkout.
+
+```bash
+uv run \
+    --project /path/to/skills/rules-of-procedure \
+    --locked \
+    --no-dev \
+    -- oshrc "computing time"
+```
+
+Running this `uv` command from outside the skill directory returns **§ 2200.4 Computing time** as the first match. Each skill retains its own dependencies, lockfile, virtual environment, terminal interaction and exit status. Running from the caller’s working directory also preserves where interview drafts are saved.
+
+### 5. Architectural responsibilities
+
+| Component | Responsibility |
+|---|---|
+| `Skill` | Immutable skill registration record |
+| `SkillRegistry` | Discover projects and validate registrations |
+| `SkillRunner` | Execute the selected skill |
+| Typer | Root commands and argument forwarding |
+| Questionary | Interactive skill selection |
+| `tomllib` | Read project metadata |
+| `uv` | Dependency isolation and execution |
+| Individual skills | Domain-specific behavior |
+
+Keep the initial implementation in a single `scripts/safety_cli.py` file.
+
+### 6. Root project definition
+
+The proposed root `pyproject.toml` declares the command and the dependencies used by the launcher.
+
+```toml
+[project]
+name = "serious-safety"
+version = "0.1.0"
+description = "Discover and execute Serious Safety skills."
+requires-python = ">=3.13"
+
+dependencies = [
+    "typer",
+    "questionary",
+]
+
+[project.scripts]
+safety = "safety_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+py-modules = ["safety_cli"]
+```
+
+### 7. Single point of change
+
+| Change | Location |
+|---|---|
+| Add a skill | New skill directory |
+| Rename a command | Skill’s `pyproject.toml` |
+| Change a description | Skill’s `pyproject.toml` |
+| Add a dependency | Skill’s `pyproject.toml` |
+| Change a questionnaire | Skill’s JSON |
+| Change document content | Skill’s Markdown |
+| Change discovery behavior | Root `scripts/safety_cli.py` |
+
+The repository itself becomes the registry. Discovery needs no additional `registry.json`, hardcoded skill imports or duplicate declarations of skill dependencies. Each skill remains independently executable.
+
+An editable installation lets the launcher discover skills directly in the checkout. ChatGPT continues to discover each skill through its `SKILL.md` file.
+
+**One repository. One installation. One command. Independently maintained skills.**
+
 ## Development and review
 
 ### Part 1910 implementation plans
 
-Use the [available skills](#available-skills) table to find working commands. A directory marked **Scaffold** in its `SKILL.md` reserves the launcher, CLI, tests and templates for future implementation.
+The plans below describe the three Part 1910 skills in [Available skills](#available-skills). Each skill’s `SKILL.md` explains how to use it.
 
-| Plan | Intended use |
+| Plan | Use |
 |---|---|
 | [Part 1910 definitions](skills/define/AGENTS.md) | Look up the eight terms in 29 CFR 1910.2. |
 | [Applicability of standards](skills/standard/AGENTS.md) | Review which standards apply to a working condition under 29 CFR 1910.5. |
