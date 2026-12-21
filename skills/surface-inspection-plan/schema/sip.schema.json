@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Surface Inspection Plan interview scaffold",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["steps", "output", "occupied"],
+  "properties": {
+    "steps": {
+      "type": "array",
+      "minItems": 10,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "questions"],
+        "properties": {
+          "title": {"$ref": "#/$defs/text"},
+          "questions": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    "occupied": {"$ref": "#/$defs/text"},
+    "output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "message", "choices"],
+      "properties": {
+        "name": {"const": "output"},
+        "message": {"$ref": "#/$defs/text"},
+        "choices": {
+          "type": "object",
+          "required": ["display", "write"],
+          "maxProperties": 2,
+          "additionalProperties": {"$ref": "#/$defs/text"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"}
+  }
+}
