@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from surface_inspection_plan import Figure, FigureViewer
+from surface_inspection_plan import Figure, FigureOpenError, FigureViewer
 
 
 class FigureTest(unittest.TestCase):
@@ -38,11 +38,13 @@ class FigureTest(unittest.TestCase):
                 FigureViewer.open(figure)
                 launch.assert_called_once_with(str(path), wait=wait)
                 launch.return_value = 3
-                with self.assertRaises(OSError):
+                with self.assertRaises(FigureOpenError) as failure:
                     FigureViewer.open(figure)
+                self.assertIsInstance(failure.exception.__cause__, OSError)
                 launch.side_effect = FileNotFoundError("Missing viewer")
-                with self.assertRaises(FileNotFoundError):
+                with self.assertRaises(FigureOpenError) as missing:
                     FigureViewer.open(figure)
+                self.assertIsInstance(missing.exception.__cause__, FileNotFoundError)
         with (
             patch("surface_inspection_plan.classes.interaction.sys.platform", "win32"),
             patch(
@@ -73,6 +75,10 @@ class FigureTest(unittest.TestCase):
             patch("surface_inspection_plan.classes.interaction.typer.launch") as launch,
         ):
             for path in (folder / "missing.svg", link):
-                with self.subTest(path=path), self.assertRaises(FileNotFoundError):
+                with (
+                    self.subTest(path=path),
+                    self.assertRaises(FigureOpenError) as failure,
+                ):
                     FigureViewer.open(Figure("stairs", "Figure D-1", path))
+                self.assertIsInstance(failure.exception.__cause__, FileNotFoundError)
             launch.assert_not_called()

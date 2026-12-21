@@ -54,6 +54,7 @@ skills/surface-inspection-plan/
 │           ├── files.py
 │           ├── interaction.py
 │           ├── interview.py
+│           ├── passages.py
 │           └── rendering.py
 ├── templates/
 │   ├── AGENTS.md
@@ -69,6 +70,7 @@ skills/surface-inspection-plan/
 │   └── TRAINING.md
 └── tests/
     ├── test_drafts.py
+    ├── test_errors.py
     ├── test_figures.py
     ├── test_inventory.py
     ├── test_records.py
