@@ -1,0 +1,24 @@
+[project]
+name = "serious-safety"
+version = "0.1.0"
+description = "Discover and execute Serious Safety skills."
+requires-python = ">=3.13"
+
+dependencies = [
+    "typer",
+    "questionary",
+]
+
+[project.scripts]
+safety = "safety_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+py-modules = ["safety_cli"]
+
+[dependency-groups]
+dev = ["jsonschema"]
