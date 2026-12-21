@@ -10,7 +10,7 @@ question = "Enter a search query to find relevant post-inspection employer right
 
 @app.command()
 def main():
-    root = Path(__file__).resolve().parent
+    root = Path(__file__).resolve().parents[1]
     templates = root.joinpath("templates")
 
     content = "\n\n".join(
