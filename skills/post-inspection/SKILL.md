@@ -57,7 +57,17 @@ Verify the installation with `rights --help`. If the shell cannot find `rights`,
 
 Keep the skill directory in place. The command reads its Markdown templates on each search.
 
-Typer handles arguments and help. RapidFuzz ranks each document separately. Questionary displays the three closest matches. If you installed an earlier version, rerun the installation command to pick up new dependencies.
+## Dependencies
+
+If you run `python scripts/rights_cli.py` directly, a missing package stops the search before it starts. See [SPEC §5.9](../../SPEC.md#5-requirements).
+
+| Package | Purpose | Exit status |
+|---|---|---:|
+| Typer | Parse the search phrase and display help | 1 |
+| RapidFuzz | Rank the sections by their text and headings | 1 |
+| Questionary | Present the three closest sections and Exit in a terminal | 1 |
+
+`rights.sh` runs `uv tool install --editable .` when the command is missing or `pyproject.toml` is newer than the command. If an installed command is missing a package, run `uv tool install --reinstall --editable .` from this directory.
 
 ## Search
 
