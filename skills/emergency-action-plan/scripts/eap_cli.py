@@ -15,6 +15,7 @@ import typer
 from jsonschema import Draft202012Validator, SchemaError, ValidationError
 
 app = typer.Typer(add_completion=False)
+ROOT = Path(__file__).resolve().parents[1]
 DRAFT = Path("drafts/eap.md")
 type RawAnswers = dict[str, str | list[str]]
 
@@ -100,7 +101,7 @@ class DraftExistsError(DraftWriteError):
 class Resources:
     """Load the interview definition from the editable skill directory."""
 
-    def __init__(self, root: Path = Path(__file__).resolve().parents[1]) -> None:
+    def __init__(self, root: Path = ROOT) -> None:
         """Set the directory containing the interview files.
 
         Args:
@@ -232,7 +233,10 @@ class Questionnaire:
         fields["when"] = next(iter(item.get("when", {}).items()), ())
         fields["conflicts"] = tuple(
             ConflictRecord(
-                rule["question"], rule["answer"], tuple(rule["choices"]), rule["message"]
+                rule["question"],
+                rule["answer"],
+                tuple(rule["choices"]),
+                rule["message"],
             )
             for rule in item.get("conflicts", ())
         )
@@ -450,11 +454,16 @@ class Prompts:
                 ).unsafe_ask()
             if choices:
                 return questionary.select(message, choices=choices).unsafe_ask()
-            return questionary.text(
-                message,
-                validate=lambda value: validator.is_valid(value.strip())
-                or question.hint,
-            ).unsafe_ask().strip()
+            return (
+                questionary.text(
+                    message,
+                    validate=lambda value: (
+                        validator.is_valid(value.strip()) or question.hint
+                    ),
+                )
+                .unsafe_ask()
+                .strip()
+            )
         except (KeyboardInterrupt, EOFError) as error:
             raise InterviewCancelled("Interview cancelled.") from error
         except OSError as error:

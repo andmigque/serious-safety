@@ -10,8 +10,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from typer.testing import CliRunner, Result
-
 from scripts.eap_cli import (
     AnswerError,
     AnswerReader,
@@ -28,6 +26,7 @@ from scripts.eap_cli import (
     Resources,
     app,
 )
+from typer.testing import CliRunner, Result
 
 
 class EmergencyActionPlanTest(unittest.TestCase):
@@ -395,10 +394,12 @@ class EmergencyActionPlanTest(unittest.TestCase):
                     patch.object(Prompts, "ask") as ask,
                 ):
                     terminal.stdin.isatty.return_value = True
-                    ask.side_effect = lambda q, heading="": (
-                        next(choices[q.name])
-                        if q.name in choices
-                        else responses[q.name]
+                    ask.side_effect = (
+                        lambda q, heading="", choices=choices, responses=responses: (
+                            next(choices[q.name])
+                            if q.name in choices
+                            else responses[q.name]
+                        )
                     )
                     result = self.runner.invoke(app, [], catch_exceptions=False)
                 self.assertEqual(result.exit_code, 0, result.output)
