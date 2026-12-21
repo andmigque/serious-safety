@@ -26,7 +26,6 @@ py-modules = ["hazcom_cli"]
 [tool.setuptools.package-data]
 hazcom_resources = [
     "data/hazcom.json",
-    "data/template_exclude.json",
     "schema/hazcom.schema.json",
     "templates/*.md",
     "templates/*.png",

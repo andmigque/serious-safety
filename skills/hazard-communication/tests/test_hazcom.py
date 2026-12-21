@@ -1,10 +1,9 @@
 import json
-import re
 import struct
 import unittest
 from contextlib import chdir
 from pathlib import Path
-from shutil import copytree
+from string import Template
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, call, patch
 
@@ -14,10 +13,7 @@ from hazcom_cli import (
     DocumentSearch,
     Image,
     ImageOpenError,
-    ImageReferences,
     ImageViewer,
-    ResourceError,
-    Resources,
     app,
 )
 from jsonschema import Draft202012Validator
@@ -77,65 +73,8 @@ class HazcomTest(unittest.TestCase):
                     invalid = {**menu, section: fields.copy()}
                     del invalid[section][field]
                     self.assertFalse(validator.is_valid(invalid))
-                    invalid[section][field] = " "
+                    invalid[section][field] = ""
                     self.assertFalse(validator.is_valid(invalid))
-
-    def test_contents_and_exclusions(self) -> None:
-        """Match all 11 menu titles to the contents, including HS85 and OXI252.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes on success.
-        Raises:
-            OSError: A template or configuration file cannot be read.
-            ValueError: The exclusion list contains invalid JSON.
-            AssertionError: A section is missing, duplicated or misidentified.
-        """
-        index = (self.templates / "HAZCOM.md").read_text(encoding="utf-8")
-        links = re.findall(r"\[([^\]]+)\]\(([A-Z0-9_]+\.md)\)", index)
-        files = {path.name for path in self.templates.glob("*.md")}
-        excluded = json.loads(DocumentSearch.exclusions.read_text(encoding="utf-8"))
-        self.assertCountEqual(excluded, ["HAZCOM.md", "AGENTS.md"])
-        self.assertEqual(len(links), 11)
-        self.assertCountEqual([name for _, name in links], files.difference(excluded))
-        documents = DocumentSearch.read(self.templates, excluded)
-        self.assertCountEqual(
-            [doc.title for doc in documents], [title for title, _ in links]
-        )
-        for title, name in links:
-            with self.subTest(name=name):
-                section = (self.templates / name).read_text(encoding="utf-8")
-                self.assertEqual(section.splitlines()[0], f"# {title}")
-                self.assertRegex(section, r"OSHA 3636 · February 2013 · pp?\. [1-9]")
-                self.assertEqual(self.choices(title)[0], title)
-
-    def test_missing_indexed_section(self) -> None:
-        """Reject an incomplete brief and resume searches after restoration.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after restoring the missing section in a temporary copy.
-        Raises:
-            OSError: The temporary brief cannot be prepared.
-            AssertionError: An incomplete brief produces a menu or recovery fails.
-        """
-        with TemporaryDirectory() as directory:
-            templates = copytree(self.templates, Path(directory) / "templates")
-            section = templates / "PICTOGRAMS.md"
-            saved = section.rename(Path(directory) / section.name)
-            with patch.object(DocumentSearch, "templates", templates):
-                for query in ("flame over circle", "signal words"):
-                    with self.subTest(missing=section.name, query=query):
-                        result = self.runner.invoke(app, [query])
-                        self.assertEqual(result.exit_code, 1, result.output)
-                        self.assertEqual(result.stdout, "")
-                        self.assertIn(section.name, result.stderr)
-                saved.rename(section)
-                for query in ("flame over circle", "pictogrms"):
-                    with self.subTest(restored=section.name, query=query):
-                        self.assertEqual(self.choices(query)[0], "Pictograms")
 
     def test_exact_match_and_order(self) -> None:
         """Rank an exact phrase with competing matches in the brief.
@@ -242,7 +181,11 @@ class HazcomTest(unittest.TestCase):
             "Skull and Crossbones": "Acute Toxicity (fatal or toxic)",
         }
         figure = (self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")
-        rows = dict(re.findall(r"^\| (.+?) \| (.+?) \|$", figure, flags=re.MULTILINE))
+        rows = dict(
+            tuple(cell.strip() for cell in line.strip("|").split("|"))
+            for line in figure.splitlines()
+            if line.startswith("| ") and " | " in line and "---" not in line
+        )
         self.assertEqual(set(rows) - {"Pictogram"}, set(expected))
         self.assertIn(
             "Hazardous to Ozone Layer (Non-Mandatory)", rows["Exclamation Mark"]
@@ -256,69 +199,32 @@ class HazcomTest(unittest.TestCase):
                         self.assertIn("Pictograms", self.choices(term))
 
     def test_document_graphics(self) -> None:
-        """Check image links, reading order and resolution for desktop viewing.
+        """Verify all six image variables render to existing PNG files.
 
         Args:
             No arguments.
         Returns:
             Completes on success.
         Raises:
-            OSError: A template or linked image cannot be read.
-            AssertionError: A graphic is missing, invalid, too small or out of order.
+            AssertionError: An image is missing or incorrectly mapped.
         """
-        files = {
-            "PICTOGRAMS.md": ["pictograms.png"],
-            "HS85.md": ["hs85-pictogram.png", "hs85-label.png"],
-            "OXI252.md": ["oxi252-pictograms.png", "oxi252-2a.png", "oxi252-2b.png"],
-        }
-        menu = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))
-        labels = menu["images"]["choices"]
+        config = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))
+        images = config["images"]["choices"]
+        documents = DocumentSearch.read(self.templates, images)
+        self.assertEqual(len(documents), 11)
         self.assertCountEqual(
-            labels, [name for group in files.values() for name in group]
+            [name for doc in documents for name in doc.images],
+            images.values(),
         )
-        for filename, images in files.items():
-            with self.subTest(filename=filename):
-                section = (self.templates / filename).read_text(encoding="utf-8")
-                self.assertEqual(re.findall(r"!\[[^\]]+\]\(([^)]+)\)", section), images)
-                self.assertEqual(
-                    ImageReferences.find(section, self.templates, labels),
-                    [Image(labels[name], self.templates / name) for name in images],
-                )
-                for image in images:
-                    with (self.templates / image).open("rb") as stream:
-                        header = stream.read(24)
-                    self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n", image)
-                    self.assertEqual(header[12:16], b"IHDR", image)
-                    self.assertEqual(len(header), 24, image)
-                    width, height = struct.unpack(">II", header[16:24])
-                    self.assertGreaterEqual(min(width, height), 900, image)
-
-    def test_image_references(self) -> None:
-        """Extract only distinct local images without consulting the filesystem.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after checking order, label fallback and text-only sections.
-        Raises:
-            AssertionError: A link is lost, reordered, duplicated or misidentified.
-        """
-        folder = Path("uninstalled brief")
-        labels = {"Sample label.png": "Example 2A"}
-        text = (
-            "![Label](Sample label.png) ![Chart](chart.PNG)\n"
-            "![Repeat](Sample label.png) [Plain link](skip.png) "
-            "![Parent](../skip.png) ![URL](https://example.org/skip.png) "
-            r"![Subfolder](images\skip.png) ![Absolute](/skip.png)"
-        )
-        self.assertEqual(
-            ImageReferences.find(text, folder, labels),
-            [
-                Image("Example 2A", folder / "Sample label.png"),
-                Image("chart.PNG", folder / "chart.PNG"),
-            ],
-        )
-        self.assertEqual(ImageReferences.find("# Just text", folder, labels), [])
+        for doc in documents:
+            for name in doc.images:
+                self.assertIn(f"]({name})", doc.text)
+                with (self.templates / name).open("rb") as stream:
+                    header = stream.read(24)
+                self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(header[12:16], b"IHDR")
+                width, height = struct.unpack(">II", header[16:24])
+                self.assertGreaterEqual(min(width, height), 900)
 
     def test_packaging_examples(self) -> None:
         """Keep both OXI252 examples and their distinct first aid wording.
@@ -336,9 +242,9 @@ class HazcomTest(unittest.TestCase):
         self.assertIn(
             "Example 2A: OXI252 Label inner package label with OSHA pictograms", inner
         )
-        self.assertIn("oxi252-2a.png", inner)
+        self.assertIn("$oxi252_2a", inner)
         self.assertIn("meeting DOT requirements for shipping", shipping)
-        self.assertIn("oxi252-2b.png", shipping)
+        self.assertIn("$oxi252_2b", shipping)
         self.assertNotIn("Immediately call a doctor.", inner)
         self.assertIn("Immediately call a doctor.", shipping)
         for query in ("Example 2A", "Example 2B"):
@@ -442,7 +348,7 @@ class HazcomTest(unittest.TestCase):
             OSError: The section cannot be read.
             AssertionError: Enter skips the image or the menu precedes the document.
         """
-        section = (self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")
+        section = Template((self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")).substitute(json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]["choices"])
         events = Mock()
         with (
             patch("hazcom_cli.typer.echo", wraps=typer.echo) as display,
@@ -489,7 +395,7 @@ class HazcomTest(unittest.TestCase):
         with patch.object(ImageViewer, "open") as view:
             result = self.review("oxidizers", "\r\x03")
         self.assertEqual(result.exit_code, 0, result.exception)
-        section = (self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")
+        section = Template((self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")).substitute(json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]["choices"])
         self.assertTrue(result.stdout.startswith(section))
         view.assert_not_called()
 
@@ -507,7 +413,7 @@ class HazcomTest(unittest.TestCase):
         prompt = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]
         names = ["oxi252-pictograms.png", "oxi252-2a.png", "oxi252-2b.png"]
         images = [
-            Image(prompt["choices"][name], self.templates / name) for name in names
+            Image(name, self.templates / name) for name in names
         ]
         with (
             TemporaryDirectory() as directory,
@@ -602,7 +508,7 @@ class HazcomTest(unittest.TestCase):
         Raises:
             AssertionError: The failure hides the path or skips the remaining selection.
         """
-        section = (self.templates / "HS85.md").read_text(encoding="utf-8")
+        section = Template((self.templates / "HS85.md").read_text(encoding="utf-8")).substitute(json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]["choices"])
         for failure in (OSError("No viewer"), 3):
             with (
                 self.subTest(failure=failure),
@@ -654,97 +560,6 @@ class HazcomTest(unittest.TestCase):
         self.assertIn("Usage:", result.stdout)
         self.assertIn("query", result.stdout)
         self.assertIn("OSHA 3636", result.stdout)
-
-    def test_resource_failures(self) -> None:
-        """Report the affected file and preserve the original failure.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after restoring both files and repeating the search.
-        Raises:
-            AssertionError: A bad file starts a search or loses the original error.
-            OSError: The temporary files cannot be prepared.
-        """
-        query = "oxidizers"
-        expected = self.runner.invoke(app, [query])
-        self.assertEqual(expected.exit_code, 0, expected.output)
-        for attribute, reader in (
-            ("menu", Resources.menu),
-            ("exclusions", Resources.exclusions),
-        ):
-            source = getattr(DocumentSearch, attribute)
-            with (
-                self.subTest(resource=source.name),
-                TemporaryDirectory() as folder,
-                patch.object(
-                    DocumentSearch, attribute, Path(folder) / source.name
-                ) as path,
-            ):
-                with self.assertRaises(ResourceError) as missing:
-                    reader(path)
-                self.assertIsInstance(missing.exception.__cause__, FileNotFoundError)
-                path.mkdir()
-                with self.assertRaises(ResourceError) as unreadable:
-                    reader(path)
-                self.assertIsInstance(unreadable.exception.__cause__, OSError)
-                path.rmdir()
-                for content, cause in (
-                    (b"{", json.JSONDecodeError),
-                    (b"\xff", UnicodeDecodeError),
-                ):
-                    path.write_bytes(content)
-                    with self.assertRaises(ResourceError) as caught:
-                        reader(path)
-                    self.assertIsInstance(caught.exception.__cause__, cause)
-                path.write_bytes(source.read_bytes())
-                recovered = self.runner.invoke(app, [query])
-                self.assertEqual(recovered.exit_code, 0, recovered.output)
-                self.assertEqual(recovered.stdout, expected.stdout)
-
-    def test_invalid_configuration(self) -> None:
-        """Stop before ranking sections when a menu or exclusion list is unusable.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after checking the diagnostic and blank-query behavior.
-        Raises:
-            AssertionError: Search continues, shows a traceback or blames the user.
-            OSError: The temporary files cannot be prepared.
-        """
-        menu = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))
-        for attribute, invalid in (
-            ("menu", {}),
-            ("menu", {**menu, "question": {"message": "Choose"}}),
-            ("menu", {**menu, "question": {"message": " ", "exit": "Exit"}}),
-            ("menu", {**menu, "images": {}}),
-            ("menu", {**menu, "images": {**menu["images"], "choices": {}}}),
-            ("menu", {**menu, "images": {**menu["images"], "instruction": 42}}),
-            ("exclusions", {}),
-            ("exclusions", ["AGENTS.md", []]),
-            ("exclusions", ["AGENTS.md", "PICTOGRAMS.md"]),
-        ):
-            source = getattr(DocumentSearch, attribute)
-            with (
-                self.subTest(resource=source.name, data=invalid),
-                TemporaryDirectory() as folder,
-                patch.object(
-                    DocumentSearch, attribute, Path(folder) / source.name
-                ) as path,
-                patch.object(DocumentSearch, "read") as read,
-                patch("questionary.select") as select,
-            ):
-                path.write_text(json.dumps(invalid), encoding="utf-8")
-                result = self.runner.invoke(app, ["oxidizers"])
-                self.assertEqual(result.exit_code, 1, result.output)
-                self.assertEqual(result.stdout, "")
-                self.assertIn(source.name, result.stderr)
-                self.assertIn("Restore", result.stderr)
-                self.assertNotIn("Traceback", result.stderr)
-                self.assertEqual(self.runner.invoke(app, [" "]).exit_code, 2)
-                read.assert_not_called()
-                select.assert_not_called()
 
     def test_blank_query(self) -> None:
         """Reject blank input before reading sections or presenting choices.

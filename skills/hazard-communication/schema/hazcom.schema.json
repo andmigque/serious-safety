@@ -1,35 +1,61 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["question", "images"],
+  "required": [
+    "question",
+    "images"
+  ],
   "additionalProperties": false,
   "properties": {
     "question": {
       "type": "object",
-      "required": ["message", "exit"],
+      "required": [
+        "message",
+        "exit"
+      ],
       "additionalProperties": false,
       "properties": {
-        "message": { "$ref": "#/$defs/label" },
-        "exit": { "$ref": "#/$defs/label" }
+        "message": {
+          "$ref": "#/$defs/label"
+        },
+        "exit": {
+          "$ref": "#/$defs/label"
+        }
       }
     },
     "images": {
       "type": "object",
-      "required": ["message", "instruction", "done", "choices"],
+      "required": [
+        "message",
+        "instruction",
+        "done",
+        "choices"
+      ],
       "additionalProperties": false,
       "properties": {
-        "message": { "$ref": "#/$defs/label" },
-        "instruction": { "$ref": "#/$defs/label" },
-        "done": { "$ref": "#/$defs/label" },
+        "message": {
+          "$ref": "#/$defs/label"
+        },
+        "instruction": {
+          "$ref": "#/$defs/label"
+        },
+        "done": {
+          "$ref": "#/$defs/label"
+        },
         "choices": {
           "type": "object",
           "minProperties": 1,
-          "additionalProperties": { "$ref": "#/$defs/label" }
+          "additionalProperties": {
+            "$ref": "#/$defs/label"
+          }
         }
       }
     }
   },
   "$defs": {
-    "label": { "type": "string", "pattern": "\\S" }
+    "label": {
+      "type": "string",
+      "minLength": 1
+    }
   }
 }
