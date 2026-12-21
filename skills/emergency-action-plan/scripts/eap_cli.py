@@ -15,6 +15,7 @@ import typer
 from jsonschema import Draft202012Validator, SchemaError, ValidationError
 
 app = typer.Typer(add_completion=False)
+ROOT = Path(__file__).resolve().parents[1]
 DRAFT = Path("drafts/eap.md")
 type RawAnswers = dict[str, str | list[str]]
 
@@ -24,6 +25,14 @@ class ResourceRecord:
     questionnaire: str
     schema: str
     template: str
+
+
+@dataclass(frozen=True)
+class ConflictRecord:
+    question: str
+    answer: str
+    choices: tuple[str, ...]
+    message: str
 
 
 @dataclass(frozen=True)
@@ -37,6 +46,7 @@ class QuestionRecord:
     empty: str = ""
     pattern: str = r"\S"
     hint: str = "Enter a response."
+    conflicts: tuple[ConflictRecord, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -91,7 +101,7 @@ class DraftExistsError(DraftWriteError):
 class Resources:
     """Load the interview definition from the editable skill directory."""
 
-    def __init__(self, root: Path = Path(__file__).resolve().parents[1]) -> None:
+    def __init__(self, root: Path = ROOT) -> None:
         """Set the directory containing the interview files.
 
         Args:
@@ -172,6 +182,19 @@ class Questionnaire:
             Draft202012Validator(self._schema).validate(self._data)
         except (SchemaError, ValidationError) as error:
             raise ResourceError(f"Invalid EAP interview. {error}") from error
+        earlier: dict[str, dict[str, str]] = {}
+        for step in self._data["steps"]:
+            for question in step["questions"]:
+                choices = question.get("choices", {})
+                for rule in question.get("conflicts", ()):
+                    if (
+                        rule["answer"] not in earlier.get(rule["question"], {})
+                        or not set(rule["choices"]) < choices.keys()
+                        or question.get("multiple")
+                    ):
+                        raise ResourceError(f"Invalid conflict for {question['name']}.")
+                if not question.get("multiple"):
+                    earlier[question["name"]] = choices
 
     def build(self) -> InterviewRecord:
         """Build the interview records from a validated questionnaire.
@@ -208,6 +231,15 @@ class Questionnaire:
         fields = item.copy()
         fields["choices"] = tuple(item.get("choices", {}).items())
         fields["when"] = next(iter(item.get("when", {}).items()), ())
+        fields["conflicts"] = tuple(
+            ConflictRecord(
+                rule["question"],
+                rule["answer"],
+                tuple(rule["choices"]),
+                rule["message"],
+            )
+            for rule in item.get("conflicts", ())
+        )
         return QuestionRecord(**fields)
 
 
@@ -241,6 +273,23 @@ class QuestionRules:
         parent, choice = self._question.when
         selected = answers.get(parent, "")
         return choice in selected if isinstance(selected, list) else selected == choice
+
+    def conflicts(self, answers: RawAnswers) -> tuple[ConflictRecord, ...]:
+        """Find incompatible selections before collecting dependent details.
+
+        Args:
+            answers: The current selections or a complete submission.
+        Returns:
+            The matching rules in questionnaire order.
+        Raises:
+            No expected exceptions.
+        """
+        selected = answers.get(self._question.name, "")
+        return tuple(
+            rule
+            for rule in self._question.conflicts
+            if answers.get(rule.question) == rule.answer and selected in rule.choices
+        )
 
     def schema(self) -> dict:
         """Build the JSON Schema for this question's answer.
@@ -332,6 +381,8 @@ class AnswerValidator:
         for question in self._questions:
             rules = QuestionRules(question)
             if rules.applies(answers):
+                if conflicts := rules.conflicts(answers):
+                    raise AnswerError(conflicts[0].message)
                 active.append(question)
                 properties[question.name] = rules.schema()
         schema = {
@@ -403,11 +454,16 @@ class Prompts:
                 ).unsafe_ask()
             if choices:
                 return questionary.select(message, choices=choices).unsafe_ask()
-            return questionary.text(
-                message,
-                validate=lambda value: validator.is_valid(value.strip())
-                or question.hint,
-            ).unsafe_ask().strip()
+            return (
+                questionary.text(
+                    message,
+                    validate=lambda value: (
+                        validator.is_valid(value.strip()) or question.hint
+                    ),
+                )
+                .unsafe_ask()
+                .strip()
+            )
         except (KeyboardInterrupt, EOFError) as error:
             raise InterviewCancelled("Interview cancelled.") from error
         except OSError as error:
@@ -426,12 +482,29 @@ class Prompts:
         """
         answers: RawAnswers = {}
         steps = self._interview.steps
-        for number, step in enumerate(steps, start=1):
-            heading = f"Step {number} of {len(steps)} — {step.title}\n"
+        positions = {q.name: i for i, step in enumerate(steps) for q in step.questions}
+        index = 0
+        notice = ""
+        while index < len(steps):
+            step = steps[index]
+            heading = f"Step {index + 1} of {len(steps)} — {step.title}\n"
             for question in step.questions:
-                if QuestionRules(question).applies(answers):
-                    answers[question.name] = self.ask(question, heading)
-                    heading = ""
+                rules = QuestionRules(question)
+                if not rules.applies(answers):
+                    answers.pop(question.name, "")
+                    continue
+                if question.name in answers:
+                    continue
+                answers[question.name] = self.ask(question, notice + heading)
+                heading = notice = ""
+                if conflicts := rules.conflicts(answers):
+                    conflict = conflicts[0]
+                    notice = fill(conflict.message, self._width) + "\n"
+                    del answers[conflict.question], answers[question.name]
+                    index = positions[conflict.question]
+                    break
+            else:
+                index += 1
         return answers
 
     def offer_display(self) -> bool:
@@ -574,10 +647,10 @@ def main(
         questionnaire = Questionnaire(source)
         questionnaire.validate()
         interview = questionnaire.build()
+        prompts = Prompts(interview, get_terminal_size().columns)
         if stdin:
             answers = AnswerReader(sys.stdin).read()
         elif sys.stdin.isatty():
-            prompts = Prompts(interview, get_terminal_size().columns)
             answers = prompts.collect()
         else:
             raise AnswerError(

@@ -3,13 +3,12 @@
 import json
 import unittest
 from contextlib import chdir
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 from io import StringIO
+from itertools import product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-
-from typer.testing import CliRunner, Result
 
 from scripts.eap_cli import (
     AnswerError,
@@ -27,6 +26,7 @@ from scripts.eap_cli import (
     Resources,
     app,
 )
+from typer.testing import CliRunner, Result
 
 
 class EmergencyActionPlanTest(unittest.TestCase):
@@ -185,7 +185,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
         self.answers["company"] = "Another workplace"
         self.assertEqual(renderer.render(responses), original)
         with self.assertRaises(FrozenInstanceError):
-            original.markdown = "Revised plan"
+            original.__setattr__("markdown", "Revised plan")
 
     def test_failure_causes(self) -> None:
         """Preserve the original cause of each expected interview failure.
@@ -343,20 +343,152 @@ class EmergencyActionPlanTest(unittest.TestCase):
         for phrase in ("nearest", "any employee may", "no employees are assigned"):
             self.assertNotIn(phrase, plan.lower())
 
-    def test_any_employee(self) -> None:
-        """Allow the third extinguisher policy with an empty final response.
+    def test_evacuation_choices(self) -> None:
+        """Check every evacuation, operations and extinguisher combination.
 
         Args:
             No arguments.
         Returns:
-            Completes after checking the selected policy.
+            Completes after checking display and save in fresh directories.
         Raises:
-            AssertionError: The CLI rejects the choice or omits the policy.
+            AssertionError: The plan contradicts a policy or loses a follow-up.
+            OSError: A temporary draft cannot be read or written.
         """
-        answers = self.answers | {"extinguishers": "any", "additional": ""}
-        result = self.invoke(json.dumps(answers))
-        self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn("any employee", result.stdout.lower())
+        for policy, operations, extinguishers in product(
+            ("immediate", "custom"), ("none", "assigned"), ("none", "any", "designated")
+        ):
+            with (
+                self.subTest(policy=policy, operations=operations, users=extinguishers),
+                TemporaryDirectory() as directory,
+                chdir(directory),
+            ):
+                answers = self.answers | {
+                    "policy": policy,
+                    "operations": operations,
+                    "extinguishers": extinguishers,
+                    "additional": "",
+                }
+                if policy == "custom":
+                    answers["policy_details"] = (
+                        "Follow the staged evacuation procedure."
+                    )
+                if operations == "assigned":
+                    answers["shutdown"] = "Lee stops the press."
+                if extinguishers == "designated":
+                    answers["authorized"] = "Trained fire wardens"
+                payload = json.dumps(answers)
+                display = self.invoke(payload)
+                save = self.invoke(payload, "--write")
+                if policy == "immediate" and (operations, extinguishers) != (
+                    "none",
+                    "none",
+                ):
+                    for result in (display, save):
+                        self.assertEqual(result.exit_code, 1)
+                        self.assertIn("immediate evacuation", result.stderr)
+                        self.assertIn(
+                            "extinguisher" if extinguishers != "none" else "shutdown",
+                            result.stderr,
+                        )
+                        self.assertEqual(result.stdout, "")
+                    self.assertFalse(self.draft.parent.exists())
+                    self.draft.parent.mkdir()
+                    self.draft.write_text("Original", encoding="utf-8")
+                    self.assertEqual(
+                        self.invoke(payload, "--write").stderr, save.stderr
+                    )
+                    self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original")
+                    continue
+                self.assertEqual(display.exit_code, 0, display.output)
+                self.assertEqual(save.exit_code, 0, save.output)
+                self.assertEqual(self.draft.read_text(encoding="utf-8"), display.stdout)
+                self.assertEqual("immediately" in display.stdout, policy == "immediate")
+                self.assertEqual(
+                    "Any employee" in display.stdout, extinguishers == "any"
+                )
+                for key in ("policy_details", "shutdown", "authorized"):
+                    if key in answers:
+                        self.assertIn(answers[key], display.stdout)
+
+    def test_revisit_conflicting_choices(self) -> None:
+        """Review the two selections before asking for follow-up details.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the corrected plan with JSON input.
+        Raises:
+            AssertionError: The wrong questions repeat or an inactive answer survives.
+        """
+        for field, first, correction in (
+            ("extinguishers", "any", {}),
+            ("extinguishers", "designated", {"authorized": "Fire wardens"}),
+            ("operations", "assigned", {"shutdown": "Lee stops the press."}),
+        ):
+            with self.subTest(field=field, first=first):
+                expected = self.answers | {"additional": ""}
+                if correction:
+                    expected.update(
+                        policy="custom",
+                        policy_details="Evacuate in stages.",
+                        **correction,
+                    )
+                    expected[field] = first
+                choices = {
+                    "policy": iter(["immediate", expected["policy"]]),
+                    field: iter([first, expected[field]]),
+                }
+                responses = expected | {"output": "display"}
+                with (
+                    patch("scripts.eap_cli.sys") as terminal,
+                    patch.object(Prompts, "ask") as ask,
+                ):
+                    terminal.stdin.isatty.return_value = True
+                    ask.side_effect = (
+                        lambda q, heading="", choices=choices, responses=responses: (
+                            next(choices[q.name])
+                            if q.name in choices
+                            else responses.get(q.name, "")
+                        )
+                    )
+                    result = self.runner.invoke(app, [], catch_exceptions=False)
+                self.assertEqual(result.exit_code, 0, result.output)
+                calls = ask.call_args_list
+                order = [call.args[0].name for call in calls]
+                self.assertEqual(order.count("policy"), 2)
+                self.assertEqual(order.count(field), 2)
+                self.assertEqual(order.count("routes"), 1)
+                for name in ("policy_details", "authorized", "shutdown"):
+                    self.assertEqual(order.count(name), int(name in expected))
+                review = order.index(field) + 1
+                self.assertEqual(order[review], "policy")
+                self.assertIn("immediate evacuation", calls[review].args[1])
+                self.assertEqual(
+                    result.stdout, self.invoke(json.dumps(expected)).stdout
+                )
+
+    def test_conflict_references(self) -> None:
+        """Reject a conflict that cannot match a questionnaire choice.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both sides of the rule.
+        Raises:
+            AssertionError: An invalid rule can reach the interview.
+        """
+        source = Resources().read()
+        for field, value in (
+            ("question", "missing"),
+            ("answer", "other"),
+            ("choices", ["bad"]),
+        ):
+            with self.subTest(field=field), self.assertRaises(ResourceError):
+                data = json.loads(source.questionnaire)
+                data["steps"][4]["questions"][0]["conflicts"][0][field] = value
+                Questionnaire(
+                    replace(source, questionnaire=json.dumps(data))
+                ).validate()
 
     def test_invalid_interviews(self) -> None:
         """Reject malformed answers and incomplete follow-ups before writing.
@@ -383,6 +515,18 @@ class EmergencyActionPlanTest(unittest.TestCase):
             {"routes": "custom"},
             {"extinguishers": "designated"},
             {"operations": "assigned"},
+            {
+                "policy": "custom",
+                "policy_details": "Site plan",
+                "operations": "assigned",
+            },
+            {
+                "policy": "custom",
+                "policy_details": "Site plan",
+                "extinguishers": "designated",
+            },
+            {"shutdown": "Inactive"},
+            {"authorized": "Inactive"},
             {"duties": "assigned"},
             {"assembly": ""},
             {"accounting": "  "},
@@ -440,4 +584,31 @@ class EmergencyActionPlanTest(unittest.TestCase):
         confirm.assert_called_once()
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn(self.answers["company"], result.stdout)
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original plan")
+
+    def test_decline_display_when_occupied(self) -> None:
+        """Keep the draft and respect the decision to decline display.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the terminal response and original file.
+        Raises:
+            OSError: The original file cannot be created or read.
+            AssertionError: The command displays the plan or replaces the draft.
+        """
+        self.draft.parent.mkdir()
+        self.draft.write_text("Original plan", encoding="utf-8")
+        with (
+            patch("scripts.eap_cli.sys") as terminal,
+            patch.object(Prompts, "collect", return_value=self.answers),
+            patch.object(Prompts, "ask", return_value="write"),
+            patch.object(Prompts, "offer_display", return_value=False) as offer,
+        ):
+            terminal.stdin.isatty.return_value = True
+            result = self.runner.invoke(app, [], catch_exceptions=False)
+        offer.assert_called_once()
+        self.assertEqual(result.exit_code, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("preserved", result.stderr)
         self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original plan")

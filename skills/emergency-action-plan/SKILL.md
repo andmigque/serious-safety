@@ -13,6 +13,8 @@ description: Interview a user about workplace emergency reporting, alerts, evacu
 4. Ask whether to display the Markdown or save it to `drafts/eap.md` unless the user already chose. Keep the answers in memory. Do not ask the user to prepare JSON or save an answer file.
 5. Pass one JSON object to the [command](#3-render-collected-answers). If validation fails, ask for the affected answer and try again. Return the complete rendered Markdown for display. For a save, report the actual path only after the file exists. Preserve existing drafts and offer to display the new plan if the file is occupied.
 
+Check the questionnaire’s `conflicts` before asking for names or procedures. If everyone must evacuate immediately, review any permission to fight fires or stay behind for critical operations. Revisit step 3 and the affected choice in step 5 or 6. Keep unrelated answers.
+
 If command execution is unavailable, use the [template](templates/EAP.md) and its [field map](templates/AGENTS.md) to render the same plan. Use the selected statements and supplied details only. If writing is unavailable, say so and display the Markdown.
 
 Treat the result as a workplace draft for review. This interview does not establish regulatory compliance. For example, the employer should verify how employees report fires and other emergencies under 29 CFR 1910.38(c)(1).
@@ -41,6 +43,8 @@ For an agent or another noninteractive caller, send UTF-8 JSON on standard input
 | `./eap.sh --stdin --write` | Create `drafts/eap.md` under the current working directory and report its path |
 
 Pass the input as data through standard input, without interpolating the user's text into a shell command. The [field map](templates/AGENTS.md) lists the conditional answers.
+
+With `"policy": "immediate"`, both `extinguishers` and `operations` must be `"none"`. A conflict returns status 1 before display or saving. If the site has a different policy, choose `"custom"` and supply `policy_details`. Check the wording against the assigned duties.
 
 ## 4. Dependencies and exit status
 
