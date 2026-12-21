@@ -16,7 +16,7 @@ Before asking for the applicable provision, show the lookup instructions and exa
 1. Read the [questionnaire](data/lab_testing.json). Ask one step at a time. Keep facts the user has already provided. Ask only for missing active fields and offer the configured choices. Use `unknown` for information the user cannot establish.
 2. Record the provision invoking the NRTL requirement, laboratory, site, item and procedure. Keep an unidentified provision unresolved. Collect the capability, controls, independence, reporting and dispute evidence separately. If the user says an item does not apply, ask why and keep the reason with that item. Leave unexplained answers open.
 3. Ask for the test standard and the evidence for its selected basis. Distinguish an alternative under paragraph (d) from changing a standard under Appendix A, II.A.
-4. Collect records and milestones. Ask for the revision only for changes and the expiration only for renewal. Check the applicable sources below. Preserve any exception or uncertainty in the user's records.
+4. Collect records and milestones. Ask for the revision only for changes and the expiration only for renewal. Confirm the date separately from renewal terms. If an estimated charge is mentioned, ask whether it has been paid and what remains due. Keep unresolved dates, notices and payments open. Check the applicable sources below and preserve the user's wording.
 5. Use `--stdin` when available. Otherwise follow the [report layout](templates/LAB_TESTING.md). Include common sections and the selected basis, procedure, fees and open items. Omit the HTML comments. Return the Markdown in chat. Distinguish the user's evidence from regulatory requirements. Do not infer that OSHA recognizes a lab or approves a product.
 
 ## 2. Regulatory text
@@ -67,6 +67,10 @@ JSON
 Use `unknown` for missing records. If a criterion does not apply, include the reason in the same answer, for example `N/A — The product does not carry a mark under the stated scope.` A bare `N/A`, `TBD` or a pending reason stays in Open items. The review records the reason without deciding that the criterion can be waived.
 
 For a renewal, start `expiration` with the confirmed `YYYY-MM-DD` from the recognition letter. The ordinary window runs from one year to nine months before that date. Calendar calculations use the last day of a shorter month when needed. Use `unknown` or mark an unconfirmed date explicitly, for example `2028-12-31 unconfirmed`. The review keeps that answer open and withholds the dates. Verify any certification alternative or exception against the actual letter.
+
+Describe renewal terms in a separate sentence. For example, `2028-12-31 approved. No pending terms.` gives the ordinary window of December 31, 2027 through March 31, 2028. With `2028-12-31 confirmed. Renewal terms pending.`, the same dates apply and the terms stay in Open items.
+
+In `milestones`, record the payment status with each fee. A paid estimate can coexist with an unpaid balance. For example, `Estimated assessment fees paid in full. Audit fee still outstanding.` keeps the payment follow-up.
 
 ## 4. Dependencies and exit status
 

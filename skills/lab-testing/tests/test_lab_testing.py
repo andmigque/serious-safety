@@ -325,6 +325,101 @@ class LabTestingTest(unittest.TestCase):
                 ):
                     self.assertIn(item, gaps)
 
+    def test_expiration_and_terms(self) -> None:
+        """Separate confirmation of the expiration date from renewal conditions.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the window, remaining questions and source text.
+        Raises:
+            AssertionError: A term hides a date or an uncertain date enters the window.
+        """
+        for answer, confirmed, terms_open in (
+            ("2028-12-31", True, False),
+            ("2028-12-31 per letter", True, False),
+            ("2028-12-31 approved. No pending terms.", True, False),
+            ("2028-12-31 approved with no pending renewal terms.", True, False),
+            ("2028-12-31 confirmed. Renewal terms pending.", True, True),
+            ("2028-12-31 confirmed. Conditions remain unverified.", True, True),
+            ("2028-12-31 unconfirmed. No pending terms.", False, False),
+            ("2028-12-31? No pending terms.", False, False),
+            ("2028-12-31 approved. Expiration date not confirmed.", False, False),
+            ("2028-12-31 subject to approval", False, False),
+            ("2028-12-31 estimated", False, False),
+            ("See recognition letter", False, False),
+            ("unknown", False, False),
+        ):
+            with self.subTest(expiration=answer):
+                report = self.review(stage="renewal", expiration=answer)
+                gaps = report.split("## 5. Open items")[1]
+                self.assertIn(answer, report)
+                self.assertEqual("2027-12-31 through 2028-03-31" in report, confirmed)
+                self.assertEqual("Filing dates unresolved" in report, not confirmed)
+                self.assertEqual("expiration date" in gaps, not confirmed)
+                self.assertEqual("unresolved renewal terms" in gaps, terms_open)
+
+    def test_only_terms_open(self) -> None:
+        """Leave a single follow-up when the date and other records are reported.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the open items with the filing window.
+        Raises:
+            AssertionError: The only open item disappears or another one is invented.
+        """
+        report = self.review(
+            stage="renewal",
+            expiration="2028-12-31 per letter. Terms pending.",
+            basis="alternative",
+            evaluation="Prior evaluation letter",
+        )
+        self.assertIn("2027-12-31 through 2028-03-31", report)
+        gaps = report.split("## 5. Open items")[1].split("## 6.")[0]
+        self.assertTrue(gaps.startswith("\n\n- Verify the unresolved renewal terms"))
+        self.assertEqual(gaps.count("- "), 1)
+        self.assertNotIn("No response was marked missing", gaps)
+
+    def test_estimated_charges(self) -> None:
+        """Keep a paid charge distinct from a missing payment or another open item.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the reported text and follow-up list.
+        Raises:
+            AssertionError: An estimate creates a gap or a payment hides a separate gap.
+        """
+        paid = "Estimated assessment fees paid in full on 2026-06-01."
+        for record, needs_review in (
+            (paid, False),
+            ("Paid estimated audit fees on June 1.", False),
+            ("Estimated staff and travel costs paid. No outstanding balance.", False),
+            ("No fees remain outstanding.", False),
+            ("N/A — No payment required for this procedure.", False),
+            ("Assessment fee receipt M36", False),
+            ("Assessment fees remain outstanding.", True),
+            ("Assessment fees not yet paid.", True),
+            ("Estimated payment date is June 1.", True),
+            ("Estimated assessment fees. Application fees paid.", True),
+            ("Estimated assessment fees possibly paid.", True),
+            ("Audit fee partially paid.", True),
+            ("Audit fee remains due.", True),
+            ("No payment received.", True),
+            (paid + " Audit fees unpaid.", True),
+            (paid + " Final notice pending.", True),
+            (paid + " Payment date unconfirmed.", True),
+        ):
+            with self.subTest(milestones=record):
+                report = self.review(
+                    stage="renewal", expiration="2028-12-31", milestones=record
+                )
+                self.assertIn(record, report)
+                self.assertIn("2027-12-31 through 2028-03-31", report)
+                gaps = report.split("## 5. Open items")[1]
+                self.assertEqual("outstanding notices" in gaps, needs_review)
+
     def test_inapplicable_evidence(self) -> None:
         """Preserve the stated reason without treating a placeholder as a reason.
 
@@ -356,17 +451,33 @@ class LabTestingTest(unittest.TestCase):
         Raises:
             AssertionError: The interview loses a reason or shows different deadlines.
         """
-        for controls, reason, expiration in (
-            ("Log 12", "", "2028-12-31 per letter L14"),
-            ("TBD", "", "2028-12-31 unconfirmed"),
-            ("N/A", "Marking is outside the recorded scope.", "2028-12-31"),
-            ("N/A", "unknown", "unknown"),
+        receipt = self.answers["milestones"]
+        for controls, reason, expiration, milestones in (
+            ("Log 12", "", "2028-12-31 per letter L14", receipt),
+            ("TBD", "", "2028-12-31 unconfirmed", receipt),
+            ("N/A", "Marking is outside the recorded scope.", "2028-12-31", receipt),
+            ("N/A", "unknown", "unknown", receipt),
+            (
+                "Log 12",
+                "",
+                "2028-12-31 approved. No pending terms.",
+                "Estimated assessment fees paid in full on 2026-06-01.",
+            ),
+            (
+                "Log 12",
+                "",
+                "2028-12-31 confirmed. Terms pending.",
+                "Audit fee remains outstanding.",
+            ),
         ):
-            with self.subTest(controls=controls, expiration=expiration):
+            with self.subTest(
+                controls=controls, expiration=expiration, milestones=milestones
+            ):
                 expected = self.review(
                     stage="renewal",
                     controls=f"{controls} — {reason}" if reason else controls,
                     expiration=expiration,
+                    milestones=milestones,
                 )
                 values = [
                     self.answers[key]
@@ -385,7 +496,7 @@ class LabTestingTest(unittest.TestCase):
                         "records",
                     )
                 )
-                values.extend([expiration, self.answers["milestones"]])
+                values.extend([expiration, milestones])
                 with (
                     patch("scripts.lab_testing_cli.sys") as terminal,
                     patch("questionary.text") as text,
