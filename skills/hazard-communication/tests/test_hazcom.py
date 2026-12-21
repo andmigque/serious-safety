@@ -139,27 +139,48 @@ class HazcomTest(unittest.TestCase):
         """
         self.assertEqual(self.choices("cOrRoSiOn"), self.choices("corrosion"))
 
-    def test_tie_breakers(self) -> None:
-        """Prioritize a heading over repetition and repetition over a single hit.
+    def test_ranked_menu(self) -> None:
+        """Break score ties by heading, then phrase count, then filename.
 
         Args:
             No arguments.
         Returns:
-            Completes on success.
+            Completes after checking the three visible results for each query.
         Raises:
-            AssertionError: Either tie breaker is ignored.
+            OSError: The temporary publication cannot be created.
+            AssertionError: The menu order, exclusions or result limit changes.
         """
-        heading = Document("Labels", "# Labels")
-        repeated = Document("Sample", "# Sample\nLabels and more labels")
-        single = Document("Example", "# Example\nLabels")
-        self.assertGreater(
-            DocumentSearch.rank("labels", heading),
-            DocumentSearch.rank("labels", repeated),
-        )
-        self.assertGreater(
-            DocumentSearch.rank("labels", repeated),
-            DocumentSearch.rank("labels", single),
-        )
+        sections = {
+            "E.md": ("Labels", "Overview"),
+            "D.md": ("Sample", "Labels and more LABELS"),
+            "C.md": ("Alpha", "Labels"),
+            "B.md": ("Zulu", "Labels"),
+            "A.md": ("Local rules", "Overview"),
+        }
+        with TemporaryDirectory() as directory:
+            templates = Path(directory)
+            links = ["# Labels index", "[Labels setup](AGENTS.md)"]
+            for name, (title, body) in sections.items():
+                (templates / name).write_text(f"# {title}\n{body}\n", encoding="utf-8")
+                links.append(f"[{title}]({name})")
+            (templates / "AGENTS.md").write_text("# Labels setup\n", encoding="utf-8")
+            (templates / "HAZCOM.md").write_text("\n".join(links), encoding="utf-8")
+
+            # B and C tie at the cutoff. A typo also removes D's count advantage.
+            for query, expected in (
+                ("labels", ["Labels", "Sample", "Zulu"]),
+                ("LaBeLs", ["Labels", "Sample", "Zulu"]),
+                ("labls", ["Labels", "Zulu", "Alpha"]),
+            ):
+                with (
+                    self.subTest(query=query),
+                    patch("hazcom_cli.DocumentSearch.templates", templates),
+                ):
+                    result = self.runner.invoke(app, [query])
+                    self.assertEqual(result.exit_code, 0, result.output)
+                    self.assertEqual(
+                        result.stdout.splitlines()[1:], [*expected, "Exit"]
+                    )
 
     def test_pictogram_and_hazard_pairs(self) -> None:
         """Find each Figure 1 symbol by name and an associated hazard.
