@@ -20,4 +20,4 @@
 
 ## 3. Extraction checks
 
-Keep the introductory qualifier in the contents page so the lookup can display it with any term. Use the complete term as each searchable heading. Join (g)(1)–(2) on page 1 to (g)(3) on page 2. Omit running headers and footers. There are no figures, tables or substantive footnotes.
+Keep the introductory qualifier as the second block in `DEFINE.md` and the source link as the last block. Use the complete term as each searchable heading. Separate the heading, regulatory text and final paragraph citation with blank lines. Join (g)(1)–(2) on page 1 to (g)(3) on page 2. Omit running headers and footers. There are no figures, tables or substantive footnotes.

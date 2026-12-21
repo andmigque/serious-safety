@@ -17,5 +17,12 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-package-dir = {"" = "scripts"}
+package-dir = {"" = "scripts", lab_testing_resources = "."}
+packages = ["lab_testing_resources"]
 py-modules = ["lab_testing_cli"]
+
+[tool.setuptools.package-data]
+lab_testing_resources = ["data/*.json", "schema/*.json", "templates/*.md"]
+
+[tool.setuptools.exclude-package-data]
+lab_testing_resources = ["templates/AGENTS.md"]

@@ -1,0 +1,3 @@
+### § 1910.5(c)(1) — Precedence
+
+> If a particular standard is specifically applicable to a condition, practice, means, method, operation, or process, it shall prevail over any different general standard which might otherwise be applicable to the same condition, practice, means, method, operation, or process. For example, § 1915.23(c)(3) of this title prescribes personal protective equipment for certain ship repairmen working in specified areas. Such a standard shall apply, and shall not be deemed modified nor superseded by any different general standard whose provisions might otherwise be applicable, to the ship repairmen working in the areas specified in § 1915.23(c)(3).

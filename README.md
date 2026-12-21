@@ -15,6 +15,9 @@ Use Serious Safety to search OSHA publications, look up Review Commission rules 
 | [Hazard Communication](skills/hazard-communication/SKILL.md) | `hazcom` | Chemical labels, pictograms, associated hazards and sample labels (OSHA 3636, February 2013) |
 | [Emergency Action Plan](skills/emergency-action-plan/SKILL.md) | `eap` | Draft a workplace emergency action plan in ten steps. Display the Markdown or save it to `drafts/eap.md`. |
 | [Surface Inspection Plan](skills/surface-inspection-plan/SKILL.md) | `sip` | Plan inspections of walking-working surfaces by area and equipment. Display the plan and blank checklists or save them to `drafts/sip.md`. |
+| [Define](skills/define/SKILL.md) | `define` | Look up any of the eight definitions in 29 CFR § 1910.2 by term, citation or phrase. |
+| [Standard](skills/standard/SKILL.md) | `standard` | Compare the scope of particular and general standards for one working condition under § 1910.5. |
+| [Lab Testing](skills/lab-testing/SKILL.md) | `lab-testing` | Review NRTL readiness, recognition procedures and deadlines under § 1910.7 and Appendix A. |
 
 HazCom searches a historical brief. For current compliance questions, check the [current Hazard Communication Standard](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200) and applicable interpretations.
 
@@ -33,6 +36,12 @@ Enable the Serious Safety plugin and ask a question in plain language. Available
 > Walk me through an emergency action plan for my workplace.
 
 > Build an inspection plan for our warehouse, including the fixed ladders and loading docks.
+
+> What does OSHA mean by a national consensus standard?
+
+> How do I check whether the general noise standard applies in a paper mill?
+
+> Walk me through an NRTL renewal review for our testing laboratory.
 
 ### On Linux
 
@@ -84,6 +93,24 @@ Search by citation or phrase from the repository root.
 
 Select a heading to read the complete section with its citation and PDF pages. For `2200.7(g)(4)`, the first result is § 2200.7, **Service, notice, and posting**. Check the paragraph and any exceptions before relying on the result. The [Rules of Procedure skill](skills/rules-of-procedure/SKILL.md) also explains how to install `oshrc` as a standalone command.
 
+### Look up a Part 1910 definition
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run the launcher from the repository root.
+
+```bash
+./skills/define/define.sh "national consensus standard"
+```
+
+Choose a term to see the full definition, scope and citation. With redirected input or output, `define` displays the closest definition immediately.
+
+### Review which standards apply
+
+Run `./skills/standard/standard.sh` with uv. Supply the working condition, agency authority and candidate standards. The review shows the relevant paragraphs and leaves unresolved scope questions open. For JSON input, see the [paper mill example](skills/standard/SKILL.md#3-noninteractive-input).
+
+### Review a testing laboratory
+
+Run `./skills/lab-testing/lab_testing.sh` with uv. Review one site and item, then check the evidence gaps and deadlines for the selected procedure. See the [renewal example](skills/lab-testing/SKILL.md#31-json-input) for JSON input.
+
 ### Draft an emergency action plan
 
 Start the ten-step interview from the repository root.
@@ -112,7 +139,7 @@ Enter each area and its equipment configurations. The plan includes applicable i
 
 1. [HazCom](skills/hazard-communication/scripts/hazcom_cli.py) searches 11 Markdown sections, including the names and hazards of all nine [pictograms](skills/hazard-communication/templates/PICTOGRAMS.md). [Post-Inspection](skills/post-inspection/scripts/rights_cli.py) searches 18 sections. [Rules of Procedure](skills/rules-of-procedure/scripts/oshrc_cli.py) searches 75 sections and gives exact section numbers priority over cross-references. Each skill excludes its table of contents and extraction instructions.
 2. RapidFuzz scores each section against your phrase, ignoring case and allowing for typos. When scores tie, a matching heading takes priority, followed by the number of exact matches in the text.
-3. Questionary offers the three highest-ranked sections. Without an interactive terminal, the command prints the choices and exits so an agent can present them in chat.
+3. Questionary offers the three highest-ranked sections. Without an interactive terminal, these three commands print the choices and exit. [Define](skills/define/templates/DEFINE.md) gives exact terms and paragraph citations priority and displays the best match when redirected.
 
 Search runs locally against the bundled edition. If the results look unrelated, try a more specific phrase or browse the contents of [Hazard Communication](skills/hazard-communication/templates/HAZCOM.md), [Post-Inspection](skills/post-inspection/templates/RIGHTS.md) or [Rules of Procedure](skills/rules-of-procedure/templates/OSHRC.md).
 
@@ -144,6 +171,9 @@ Use a separate branch for review. Follow the [repository instructions](AGENTS.md
 
 ## Project references
 
+- [29 CFR § 1910.2 (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.2)
+- [29 CFR § 1910.5 (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.5)
+- [29 CFR § 1910.7 (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.7)
 - [29 CFR Part 1910, Subpart D, Walking-Working Surfaces (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/subtitle-B/chapter-XVII/part-1910/subpart-D)
 - [Hazard Communication Standard: Labels and Pictograms](https://www.osha.gov/sites/default/files/publications/OSHA3636.pdf) (OSHA 3636, February 2013)
 - [Employer Rights and Responsibilities Following a Federal OSHA Inspection](https://www.osha.gov/sites/default/files/publications/OSHA3000.pdf) (OSHA 3000-07R 2026)

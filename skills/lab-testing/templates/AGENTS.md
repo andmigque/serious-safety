@@ -8,7 +8,7 @@
 
 | Template | Printed pages | PDF pages | Content |
 |---|---:|---:|---|
-| `LAB_TESTING.md` | 1–10 | 1–10 | Readiness report layout, section index and source citation |
+| `LAB_TESTING.md` | 1–10 | 1–10 | Readiness report layout, conditional guidance, open items and source citation |
 | `APPLICATION.md` | 1 | 1 | (a) Use of the term in Part 1910 and (b) opening definition of an NRTL |
 | `CAPABILITY.md` | 1 | 1 | (b)(1) Item-specific capability and both testing paths |
 | `CONTROLS.md` | 1 | 1 | (b)(2) Identification, production inspections and field monitoring as needed |
@@ -39,6 +39,8 @@ Use the active fields from [lab_testing.json](../data/lab_testing.json) in [LAB_
 | 3. Independence and reporting | `independence`, `reports`, `disputes` | (b)(3)–(4) |
 | 4. Test standard | `test_standard`, `basis`, `criteria_evidence`, `designation_evidence`, `evaluation` | (c)–(d) |
 | 5. Recognition process | `records`, `revision`, `expiration`, `milestones` | (e)–(f) and Appendix A, I–II |
+
+Use the [regulatory text index](../SKILL.md#2-regulatory-text) for direct reference questions. In the report, a Markdown comment starts a conditional block. Each block continues until the next marker. A vertical bar separates allowed values. The `common` marker resumes unconditional text. Resolve markers before substituting answers. Preserve the ordinary window and qualifying language even when dates cannot be calculated.
 
 ## 4. Extraction checks
 

@@ -4,11 +4,11 @@
 
 Use `lab-testing` to review a laboratory's readiness for OSHA recognition for specific equipment or materials. Base the assessment on 29 CFR § 1910.7, *Definition and requirements for a nationally recognized testing laboratory*, and its Appendix A (eCFR, December 17, 2026).
 
-The planned Markdown report will pair each criterion with evidence, identify gaps and show the recognition procedure and deadlines relevant to the review. OSHA determines recognition. The supplied regulation does not establish a particular laboratory's current status or a product's approval.
+The Markdown report pairs each criterion with evidence, identifies gaps and shows the recognition procedure and deadlines relevant to the review. OSHA determines recognition. The supplied regulation does not establish a particular laboratory's current status or a product's approval.
 
 ## 2. Project layout
 
-Follow the [Emergency Action Plan interview](../emergency-action-plan/AGENTS.md) for question handling. Reserve the launcher, Python modules and mapped Markdown files until implementation and extraction.
+Follow the [Emergency Action Plan interview](../emergency-action-plan/AGENTS.md) for question handling. Keep the CLI and its installed resources together so the launcher and installed wheel work from any directory.
 
 | File | Responsibility |
 |---|---|
@@ -32,9 +32,9 @@ Follow the [Emergency Action Plan interview](../emergency-action-plan/AGENTS.md)
 
 ## 4. Verification
 
-Run `uv lock --check` and `uv build --wheel`. Inspect the packaged module and entry point. Validate the JSON and confirm every conditional field refers to an earlier choice. Verify the page map against the empty templates, including the table across pages 3–4.
+Run `uv lock --check` and `uv build --wheel`. Inspect the packaged module and entry point. Validate the JSON and confirm every conditional field refers to an earlier choice. Check the page map against the source sections, including the table across pages 3–4. Run `uv run --locked python -m unittest discover -s tests` and try the [sample review](SKILL.md#31-json-input) from another directory.
 
-## 5. Acceptance criteria for implementation
+## 5. Acceptance criteria
 
 - Each item has distinct evidence for capability, controls, independence, reporting and dispute handling.
 - The report distinguishes (c)(1)–(3) together, the alternative in (c)(4) and prior evaluation under (d).

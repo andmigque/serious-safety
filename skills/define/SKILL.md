@@ -1,14 +1,46 @@
 ---
 name: define
-description: Placeholder for looking up the eight terms defined in 29 CFR § 1910.2.
+description: Look up the wording or citation of a term in OSHA's 29 CFR § 1910.2. Use for Act, Assistant Secretary of Labor, Employer, Employee, Commerce, Standard, National consensus standard or Established Federal standard in Part 1910.
 ---
 
 # Part 1910 definitions
 
-## 1. Scaffold
+## 1. In chat
 
-The `define` command and Markdown templates are empty. See the [implementation plan](AGENTS.md) and [template map](templates/AGENTS.md) for the planned workflow.
+1. Find the requested term or paragraph in the [index](templates/DEFINE.md). If several terms fit, offer the likely headings and let the user choose. For example, a request to compare standards can involve paragraphs (f), (g) and (h).
+2. Open the linked definition. Include the introductory qualification from the index, the complete paragraph and its citation. Keep (g)(1)–(3) together. When a user asks for an explanation, distinguish your explanation from the regulatory text.
+3. Identify the edition and link to the source. If the term is absent, say that § 1910.2 does not define it. A fuzzy result is only a suggestion. Do not use a definition alone to decide which workplace standard applies.
 
-## 2. Sources
+## 2. In a terminal
+
+Run the launcher from this skill directory with [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.13 or later.
+
+```bash
+./define.sh employer
+./define.sh "national consensus standard"
+./define.sh "1910.2(g)(3)"
+```
+
+Use the arrow keys to choose one of the three closest terms. Press Enter to display the definition or select **Exit** to leave. Redirecting input or output displays the best match immediately. Check its heading before relying on a fuzzy match.
+
+To install the command in an isolated environment, run these commands from the skill directory.
+
+```bash
+uv tool install .
+define "established federal standard"
+define --help
+```
+
+## 3. Dependencies and exit status
+
+| Python package | Purpose | Exit status when missing |
+|---|---|---:|
+| Typer | Parse the search words and provide help | 1 |
+| RapidFuzz | Rank similar terms | 1 |
+| Questionary | Present the ranked choices and Exit | 1 |
+
+The launcher uses uv to install the locked dependencies. The test suite also uses jsonschema to validate the menu. A lookup or Exit returns 0. Unreadable resources return 1, invalid arguments return 2 and an interrupted prompt returns 130.
+
+## 4. Sources
 
 [29 CFR § 1910.2, Definitions (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.2).

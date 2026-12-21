@@ -13,6 +13,8 @@
 - [Hazard Communication source pages and Markdown templates](skills/hazard-communication/templates/AGENTS.md)
 - [Rules of Procedure skill layout and implementation](skills/rules-of-procedure/AGENTS.md)
 - [Rules of Procedure source pages and Markdown templates](skills/rules-of-procedure/templates/AGENTS.md)
+- [Define implementation and verification](skills/define/AGENTS.md)
+- [Define source pages and template mapping](skills/define/templates/AGENTS.md)
 
 ## 3. Fuzzy Search Skill — Scaffolding Plan
 
@@ -248,3 +250,7 @@ uv build --wheel
 - [Emergency Action Plan question and template mapping](skills/emergency-action-plan/templates/AGENTS.md)
 - [Surface Inspection Plan implementation and verification](skills/surface-inspection-plan/AGENTS.md)
 - [Surface Inspection Plan regulatory sources and template mapping](skills/surface-inspection-plan/templates/AGENTS.md)
+- [Standard implementation and verification](skills/standard/AGENTS.md)
+- [Standard source pages and template mapping](skills/standard/templates/AGENTS.md)
+- [Lab Testing implementation and verification](skills/lab-testing/AGENTS.md)
+- [Lab Testing source pages and template mapping](skills/lab-testing/templates/AGENTS.md)

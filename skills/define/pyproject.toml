@@ -17,5 +17,15 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-package-dir = {"" = "scripts"}
+package-dir = {"" = "scripts", define_resources = "."}
+packages = ["define_resources"]
 py-modules = ["define_cli"]
+
+[tool.setuptools.package-data]
+define_resources = ["data/*.json", "schema/*.json", "templates/*.md"]
+
+[tool.setuptools.exclude-package-data]
+define_resources = ["templates/AGENTS.md"]
+
+[dependency-groups]
+dev = ["jsonschema"]

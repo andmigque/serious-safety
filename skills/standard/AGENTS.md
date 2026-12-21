@@ -2,11 +2,11 @@
 
 ## 1. Objective
 
-Guide a user through the applicability of standards to one working condition under 29 CFR § 1910.5, *Applicability of standards* (eCFR, December 17, 2026). The planned `standard` command will display a Markdown assessment of the provisions supplied by the user, any overlap and the facts still needed.
+Guide a user through the applicability of standards to one working condition under 29 CFR § 1910.5, *Applicability of standards* (eCFR, December 17, 2026). The `standard` command displays a Markdown assessment of the provisions supplied by the user, any overlap and the facts still needed.
 
 ## 2. Project layout
 
-Follow the [Emergency Action Plan interview](../emergency-action-plan/AGENTS.md) for question handling. Reserve the launcher, Python modules and mapped Markdown files until implementation and extraction.
+Follow the [Emergency Action Plan interview](../emergency-action-plan/AGENTS.md) for question handling. Both input modes use the same questionnaire and active answer schema.
 
 | File | Responsibility |
 |---|---|
@@ -29,7 +29,14 @@ Follow the [Emergency Action Plan interview](../emergency-action-plan/AGENTS.md)
 
 ## 4. Verification
 
-Run `uv lock --check` and `uv build --wheel`. Inspect the packaged module and entry point. Validate the JSON, check each follow-up against an earlier choice and match the empty files to the page map.
+Run `uv lock --check` and `uv build --wheel`. Inspect the packaged module and entry point. Validate the JSON, check each follow-up against an earlier choice and match the regulatory text to the page map. Run the following checks from this skill directory.
+
+```bash
+uv run --locked python -m unittest -v
+./standard.sh --help
+```
+
+Run the sample from [SKILL.md](SKILL.md#3-noninteractive-input) by launcher path from another directory. Verify the report shows the paper mill example and leaves the directory empty.
 
 ## 5. Acceptance criteria for implementation
 
