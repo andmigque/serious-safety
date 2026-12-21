@@ -146,6 +146,28 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
             self.assertNotIn(text, plan)
         self.assertFalse(any(Path.cwd().iterdir()))
 
+    def test_write_once(self) -> None:
+        """Preserve literal answers, display parity and an existing draft.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after the second save attempt.
+        Raises:
+            OSError: The draft cannot be read.
+            AssertionError: Saving modifies the plan or replaces an existing draft.
+        """
+        self.answers["additional"] = "Check $company and ${areas} at bay $5."
+        plan = self.render()
+        self.assertIn(self.answers["additional"], plan)
+        saved = self.invoke(self.answers, "--write")
+        self.assertEqual(saved.exit_code, 0, saved.output)
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), plan)
+        duplicate = self.invoke(self.answers | {"company": "New owner"}, "--write")
+        self.assertNotEqual(duplicate.exit_code, 0)
+        self.assertTrue(duplicate.stderr.strip())
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), plan)
+
     def test_retry_after_failed_save(self) -> None:
         """Discard incomplete writes and allow a complete retry.
 
@@ -232,28 +254,6 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         self.assertIn("already exists", result.stderr)
         self.assertEqual(self.draft.read_bytes(), winner)
         self.assertEqual(list(self.draft.parent.iterdir()), [self.draft])
-
-    def test_write_once(self) -> None:
-        """Preserve literal answers, display parity and an existing draft.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after the second save attempt.
-        Raises:
-            OSError: The draft cannot be read.
-            AssertionError: Saving modifies the plan or replaces an existing draft.
-        """
-        self.answers["additional"] = "Check $company and ${areas} at bay $5."
-        plan = self.render()
-        self.assertIn(self.answers["additional"], plan)
-        saved = self.invoke(self.answers, "--write")
-        self.assertEqual(saved.exit_code, 0, saved.output)
-        self.assertEqual(self.draft.read_text(encoding="utf-8"), plan)
-        duplicate = self.invoke(self.answers | {"company": "New owner"}, "--write")
-        self.assertNotEqual(duplicate.exit_code, 0)
-        self.assertTrue(duplicate.stderr.strip())
-        self.assertEqual(self.draft.read_text(encoding="utf-8"), plan)
 
     def test_invalid_answers(self) -> None:
         """Reject inactive, conflicting and malformed fields before saving.
