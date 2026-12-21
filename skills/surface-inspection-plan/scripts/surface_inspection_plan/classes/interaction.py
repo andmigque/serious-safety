@@ -10,7 +10,7 @@ import typer
 
 from ..exceptions import AnswerError, FigureOpenError, PromptError
 from ..records import Answers, Figure, Question, Response
-from .interview import QuestionRules
+from .interview import Dockboards, QuestionRules
 
 
 class FigureViewer:
@@ -116,10 +116,16 @@ class Prompts:
             if not question.questions:
                 row[question.name] = self.ask(question)
                 continue
+            fields = question.questions
+            if (
+                question.name == "boards"
+                and len(Dockboards(question, row).selected) == 1
+            ):
+                fields = tuple(q for q in fields if q.name != "board_type")
             records: list[Answers] = []
             while True:
                 record: Answers = {}
-                self.collect(question.questions, record)
+                self.collect(fields, record)
                 records.append(record)
                 if not self.confirm(question.another):
                     break

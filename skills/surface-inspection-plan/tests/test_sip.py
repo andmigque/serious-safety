@@ -848,7 +848,14 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
                 for style in ("standard", "spiral", "ship", "alternating")
             ],
             boards=[
-                {"id": "D1", "installed": "2020-03-04", "drop": 7, "motorized": "no"}
+                {
+                    "id": name,
+                    "board_type": kind,
+                    "installed": "2020-03-04",
+                    "drop": 7,
+                    "motorized": "no",
+                }
+                for name, kind in (("D1", "portable_dock"), ("D2", "fixed_dock"))
             ],
             descents=[
                 {"id": "R1", "height": 150, "drop": 150, "anchor": "Owner letter"}

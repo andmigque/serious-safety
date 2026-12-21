@@ -136,6 +136,9 @@ Table D-2 (§ 1910.28(b)(11)(ii)) — $requirement
 <!-- rail_review -->
 Verify the applicable Table D-2 row, column and any special stair requirements before choosing rails (§ 1910.28(b)(11)).
 
+<!-- dock_missing -->
+**Needs verification** $location — $details have no matching dockboard record. Confirm the inventory and add each missing board and its fall exposure before using the checklist.
+
 <!-- dock_exception -->
 Check the conditions for the limited motorized materials-handling exception (§ 1910.28(b)(4)(ii)). Confirm all three before relying on it.
 

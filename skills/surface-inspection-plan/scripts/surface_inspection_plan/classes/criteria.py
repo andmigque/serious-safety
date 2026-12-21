@@ -222,6 +222,8 @@ class Criteria:
                 if item["replacement"] != "no":
                     topics.add("fixed_replaced")
         elif group == "boards":
+            if item["board_type"] == "portable_dock":
+                topics.add("portable_handling")
             if (
                 item["installed"] == "unknown"
                 or item["installed"] >= limits["dock_date"]

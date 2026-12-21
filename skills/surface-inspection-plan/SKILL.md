@@ -14,6 +14,8 @@ description: Guide a workplace through a walking-working surfaces inspection pla
 5. Collect the organizational answers in steps 9 and 10. Offer display or save unless the user already chose. Pass one answer object to the [command](#3-render-collected-answers). Keep responses in memory. Handle a validation error by asking for the affected answer.
 6. Return the complete Markdown for display. After the document, offer only [figures](data/sip.json) associated with included procedures. Use the corresponding local SVG when requested. For a save, report the actual path after success. If a draft already exists, preserve it and offer display.
 
+In step 6, if the area has both portable and fixed dockboards, ask which type each ID represents. Confirm that both types are accounted for. Keep each board’s service date, drop and handling conditions with that board.
+
 If command execution is unavailable, follow the [template map](templates/AGENTS.md) and use the same [plan structure](templates/SIP.md), conditions, source passages and checklists. If writing is unavailable, display the draft and explain the limitation.
 
 ### 1.1 Scope
@@ -54,6 +56,7 @@ Use the field names and choice keys from [sip.json](data/sip.json). Supply UTF-8
 - A question with nested `questions` takes a nonempty array of answer objects. For example, `access: ["fixed"]` activates `fixed_ladders`. Include an ID or location for each record. If two entries in an area share a name, the plan numbers all configurations in that area in interview order. Use those numbers to match each procedure and checklist to the inventory.
 - Use JSON numbers in the units requested, whole counts and ISO dates (`YYYY-MM-DD`). Measurements and dates also accept the string `"unknown"`. Retain leading zeroes in text fields such as ZIP codes.
 - For each fixed ladder, record `platform` as `"yes"`, `"no"` or `"unknown"` independently of a cage or well. An older answer without this field needs verification. Check the size of each platform found and evaluate spacing separately.
+- When `equipment` includes both `"portable_dock"` and `"fixed_dock"`, set `board_type` on every entry in `boards` to one of those keys. With one selected dockboard type, the command infers it if omitted. A conflicting type stops the interview. If a selected type has no record, the plan flags the gap for verification before use.
 - When `hazards` includes `"pits"`, supply one record per pit in `pits`. Include `id`, `depth` in feet and `geometry` (`"hole"`, `"edge"`, `"both"` or `"unknown"`). Record `restricted`, `boundary` and `signs` as `"yes"`, `"no"` or `"unknown"`. Missing answers stay open. The exception requires a verified depth under 10 feet and all three conditions. Never infer depth or protection from `activities`.
 - Omit inactive answers. You can skip `additional`. Use the command options for delivery.
 

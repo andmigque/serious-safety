@@ -185,6 +185,8 @@ Collect applicable characteristics for each stairway configuration.
 
 Collect equipment-specific information and identify additional applicable standards.
 
+For mixed dockboard inventories, record the type of each board and flag any selected type without a matching record. Check portable restraint and handhold requirements by ID. Evaluate fall exposure separately for each board.
+
 ### Step 7 of 10 — Fall Hazards
 
 - [ ] Unprotected sides and edges

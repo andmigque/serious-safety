@@ -179,6 +179,33 @@
       "dependentSchemas": {
         "questions": {"properties": {"kind": false, "choices": false}},
         "choices": {"properties": {"kind": false}}
+      },
+      "if": {"properties": {"name": {"const": "boards"}}},
+      "then": {
+        "required": ["when", "questions"],
+        "properties": {
+          "when": {
+            "required": ["equipment"],
+            "properties": {
+              "equipment": {
+                "minItems": 2,
+                "items": {"enum": ["portable_dock", "fixed_dock"]}
+              }
+            }
+          },
+          "questions": {
+            "contains": {
+              "required": ["name", "choices", "optional"],
+              "properties": {
+                "name": {"const": "board_type"},
+                "optional": {"const": true},
+                "multiple": {"const": false},
+                "when": false,
+                "choices": {"required": ["portable_dock", "fixed_dock"], "maxProperties": 2}
+              }
+            }
+          }
+        }
       }
     }
   }

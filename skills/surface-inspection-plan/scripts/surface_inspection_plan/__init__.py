@@ -3,6 +3,7 @@
 from .classes import (
     AnswerReader,
     Criteria,
+    Dockboards,
     Draft,
     FigureViewer,
     Form,
@@ -41,6 +42,7 @@ __all__ = [
     "AnswerReader",
     "Answers",
     "Criteria",
+    "Dockboards",
     "Draft",
     "DraftExistsError",
     "DraftWriteError",
