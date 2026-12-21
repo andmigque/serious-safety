@@ -15,7 +15,9 @@ Run this from the directory containing this file as your regular user.
 ./rights.sh "violations"
 ```
 
-The script installs missing tools, refreshes the installation when `pyproject.toml` changes, and runs your search. It uses sudo only for system packages and may prompt for confirmation. If needed, it updates your shell’s PATH for future sessions. Run `./rights.sh` without arguments to set up the command and display help.
+The launcher runs this checkout’s locked project in its own `.venv`. It can install a missing `uv` through `pipx` and may prompt for `sudo` to install `pipx`. Run `./rights.sh` without arguments for help.
+
+To use `rights` from any directory, [install it separately](#manual-installation). Running the launcher leaves that installation unchanged.
 
 ## Manual installation
 
@@ -69,7 +71,7 @@ If you run `python scripts/rights_cli.py` directly, a missing package stops the 
 | RapidFuzz | Rank the sections by their text and headings | 1 |
 | Questionary | Present the three closest sections and Exit in a terminal | 1 |
 
-`rights.sh` runs `uv tool install --editable .` when the command is missing or `pyproject.toml` is newer than the command. If an installed command is missing a package, run `uv tool install --reinstall --editable .` from this directory.
+If the installed command is missing a package or points to a different checkout, run `uv tool install --reinstall --editable .` from this directory.
 
 ## Search
 
