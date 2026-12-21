@@ -10,14 +10,16 @@ from pathlib import Path
 from shutil import get_terminal_size
 from string import Template
 from textwrap import fill
-from typing import Annotated, TextIO
+from typing import Annotated, Literal, TextIO
 
 try:
     import questionary
     import typer
     from jsonschema import Draft202012Validator, SchemaError, ValidationError
 except ImportError as error:
-    raise SystemExit(f"Cannot load {error.name}. Run uv sync --locked in the skill directory.") from error
+    raise SystemExit(
+        f"Cannot load {error.name}. Run uv sync --locked in the skill directory."
+    ) from error
 
 
 app = typer.Typer(add_completion=False)
@@ -44,6 +46,7 @@ class Step:
 class Interview:
     steps: tuple[Step, ...]
     template: str
+    reason_prompt: str
 
 
 @dataclass(frozen=True)
@@ -107,8 +110,12 @@ class Resources:
         """
         try:
             data = (self._root / "data/lab_testing.json").read_text(encoding="utf-8")
-            schema = (self._root / "schema/lab_testing.schema.json").read_text(encoding="utf-8")
-            template = (self._root / "templates/LAB_TESTING.md").read_text(encoding="utf-8")
+            schema = (self._root / "schema/lab_testing.schema.json").read_text(
+                encoding="utf-8"
+            )
+            template = (self._root / "templates/LAB_TESTING.md").read_text(
+                encoding="utf-8"
+            )
             return json.loads(data), json.loads(schema), template
         except (OSError, ValueError) as error:
             raise ResourceError(f"Cannot load the NRTL review. {error}") from error
@@ -158,14 +165,24 @@ class Questionnaire:
                 name = raw["name"]
                 when = tuple(raw.get("when", {}).items())
                 choices = raw.get("choices", {})
-                if name in earlier or any(key not in earlier.get(parent, {}) for parent, key in when):
-                    raise ResourceError(f"Duplicate question or invalid condition for {name}.")
+                if name in earlier or any(
+                    key not in earlier.get(parent, {}) for parent, key in when
+                ):
+                    raise ResourceError(
+                        f"Duplicate question or invalid condition for {name}."
+                    )
                 earlier[name] = choices
                 questions.append(
-                    Question(name, raw["message"], raw["follow_up"], tuple(choices.items()), when)
+                    Question(
+                        name,
+                        raw["message"],
+                        raw["follow_up"],
+                        tuple(choices.items()),
+                        when,
+                    )
                 )
             steps.append(Step(step["title"], tuple(questions)))
-        return Interview(tuple(steps), self._template)
+        return Interview(tuple(steps), self._template, self._data["reason_prompt"])
 
 
 class InterviewRules:
@@ -260,6 +277,51 @@ class AnswerReader:
         return data
 
 
+class Evidence:
+    """Distinguish a stated reason for inapplicability from a missing record."""
+
+    inapplicable = re.compile(r"^(?:n\s*/?\s*a|not applicable)\b", re.IGNORECASE)
+    missing = re.compile(
+        r"\b(unknown|unsure|missing|unavailable|pending|undetermined|unconfirmed|"
+        r"unverified|tentative|provisional|estimated|tbd|tbc|to be (?:confirmed|determined)|"
+        r"no (?:evidence|records?|documentation|recognition letter|information)|"
+        r"not (?:yet )?(?:known|provided|available|documented|supplied|verified|"
+        r"established|assessed|received|identified|confirmed))\b|^none\b",
+        re.IGNORECASE,
+    )
+
+    @classmethod
+    def needs_reason(cls, value: str) -> bool:
+        """Identify a bare statement of inapplicability.
+
+        Args:
+            value: One answer from the interview or JSON.
+        Returns:
+            Whether the answer still needs a reason.
+        Raises:
+            No expected exceptions.
+        """
+        return bool(cls.inapplicable.fullmatch(value.strip().rstrip(" .:–—-")))
+
+    @classmethod
+    def status(cls, value: str) -> Literal["reported", "inapplicable", "open"]:
+        """Classify explicit gaps without judging the adequacy of the evidence.
+
+        Args:
+            value: A reported record, choice key or statement of inapplicability.
+        Returns:
+            The review status shared by the report and filing calculation.
+        Raises:
+            No expected exceptions.
+        """
+        detail = cls.inapplicable.sub("", value).strip(" .:–—-")
+        if not detail or cls.missing.search(detail) or detail.endswith("?"):
+            return "open"
+        if cls.inapplicable.match(value):
+            return "open" if cls.needs_reason(detail) else "inapplicable"
+        return "reported"
+
+
 class Prompts:
     """Ask only the questions activated by previous selections."""
 
@@ -276,6 +338,7 @@ class Prompts:
         """
         self._steps = interview.steps
         self._rules = rules
+        self._reason_prompt = interview.reason_prompt
 
     def collect(self) -> Answers:
         """Collect the applicable answers from a terminal.
@@ -298,11 +361,20 @@ class Prompts:
                     title = f"Step {number} of {len(self._steps)} · {step.title}"
                     message = title + "\n" + fill(q.message, width)
                     if q.choices:
-                        options = [questionary.Choice(fill(v, width), value=k) for k, v in q.choices]
+                        options = [
+                            questionary.Choice(fill(v, width), value=k)
+                            for k, v in q.choices
+                        ]
                         prompt = questionary.select(message, choices=options)
                     else:
                         prompt = questionary.text(message, validate=text.is_valid)
-                    answers[q.name] = prompt.unsafe_ask()
+                    answer = prompt.unsafe_ask().strip()
+                    if not q.choices and Evidence.needs_reason(answer):
+                        reason = questionary.text(
+                            fill(self._reason_prompt, width), validate=text.is_valid
+                        ).unsafe_ask()
+                        answer = f"{answer} — {reason.strip()}"
+                    answers[q.name] = answer
         except (KeyboardInterrupt, EOFError) as error:
             raise Cancelled("Review cancelled.") from error
         except OSError as error:
@@ -332,18 +404,20 @@ class Renewal:
             No arguments.
         Returns:
             Boundaries one year and nine months before the reported expiration,
-            or an empty tuple when the record has no leading ISO date.
+            or an empty tuple when the expiration is absent or uncertain.
         Raises:
             AnswerError: A supplied ISO date is invalid or outside the supported range.
         """
         match = re.match(r"\d{4}-\d{2}-\d{2}\b", self._expiration)
-        if not match:
+        if not match or Evidence.status(self._expiration) != "reported":
             return ()
         try:
             end = date.fromisoformat(match.group())
             return FilingWindow(self._before(end, 12), self._before(end, 9))
         except ValueError as error:
-            raise AnswerError("Check the expiration date. Use YYYY-MM-DD or unknown.") from error
+            raise AnswerError(
+                "Check the expiration date. Use YYYY-MM-DD or unknown."
+            ) from error
 
     # Private because calendar adjustment is specific to the two filing boundaries.
     def _before(self, end: date, months: int) -> date:
@@ -389,50 +463,40 @@ class Report:
             ResourceError: A report section references an unavailable field.
         """
         answers = {r.question.name: r.value for r in responses}
-        unresolved = {r.question.name for r in responses if self._missing(r.value)}
+        statuses = {name: Evidence.status(value) for name, value in answers.items()}
+        unresolved = {name for name, status in statuses.items() if status == "open"}
         values = {
-            r.question.name: dict(r.question.choices).get(r.value, r.value)
+            r.question.name: (
+                f"Reported as inapplicable — {r.value}"
+                if statuses[r.question.name] == "inapplicable"
+                else dict(r.question.choices).get(r.value, r.value)
+            )
             for r in responses
         }
-        answers["provision_status"] = "open" if "provision" in unresolved else "reported"
+        answers["provision_status"] = statuses["provision"]
         if "expiration" in answers:
             window = Renewal(answers["expiration"]).window()
             if window:
                 answers["window"] = "known"
-                values.update(opens=window.opens.isoformat(), closes=window.closes.isoformat())
+                values.update(
+                    opens=window.opens.isoformat(), closes=window.closes.isoformat()
+                )
             else:
                 answers["window"] = "open"
                 unresolved.add("expiration")
+                values["expiration"] = f"Needs verification — {answers['expiration']}"
 
         answers["gaps"] = "open" if unresolved else "clear"
         values["follow_up"] = "\n".join(
-            f"- {r.question.follow_up}" for r in responses if r.question.name in unresolved
+            f"- {r.question.follow_up}"
+            for r in responses
+            if r.question.name in unresolved
         )
         layout = self._sections(answers)
         try:
             return Review(Template(layout).substitute(values))
         except (KeyError, ValueError) as error:
             raise ResourceError(f"Invalid NRTL report field. {error}") from error
-
-    # Private because these phrases flag missing evidence only in this report.
-    def _missing(self, answer: str) -> bool:
-        """Recognize explicit gaps without judging the adequacy of supplied records.
-
-        Args:
-            answer: Text or a choice key.
-        Returns:
-            Whether the response explicitly indicates an unresolved item.
-        Raises:
-            No expected exceptions.
-        """
-        return bool(re.search(
-            r"\b(unknown|unsure|missing|unavailable|pending|undetermined|unconfirmed|"
-            r"no (?:evidence|records?|documentation|recognition letter|information)|"
-            r"not (?:yet )?(?:known|provided|available|documented|supplied|verified|"
-            r"established|assessed|received|identified|confirmed))\b|^none\b",
-            answer,
-            re.IGNORECASE,
-        ))
 
     # Private because section markers belong to the bundled report format.
     def _sections(self, answers: Answers) -> str:
@@ -463,7 +527,9 @@ class Report:
 
 @app.command(help="Review NRTL readiness for one site and item under 29 CFR 1910.7.")
 def main(
-    stdin: Annotated[bool, typer.Option("--stdin", help="Read one JSON object of answers.")] = False,
+    stdin: Annotated[
+        bool, typer.Option("--stdin", help="Read one JSON object of answers.")
+    ] = False,
 ) -> None:
     """Collect the NRTL interview and display one Markdown review.
 
@@ -483,7 +549,9 @@ def main(
         elif sys.stdin.isatty():
             answers = Prompts(interview, rules).collect()
         else:
-            raise AnswerError("Run lab-testing in a terminal or pass --stdin with JSON answers.")
+            raise AnswerError(
+                "Run lab-testing in a terminal or pass --stdin with JSON answers."
+            )
         responses = rules.validate(answers)
         report = Report(interview.template).render(responses)
         typer.echo(report.markdown)
