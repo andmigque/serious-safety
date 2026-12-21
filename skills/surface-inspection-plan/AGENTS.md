@@ -43,7 +43,18 @@ skills/surface-inspection-plan/
 ├── schema/
 │   └── sip.schema.json
 ├── scripts/
-│   └── sip_cli.py
+│   ├── sip_cli.py
+│   └── surface_inspection_plan/
+│       ├── __init__.py
+│       ├── records.py
+│       ├── exceptions.py
+│       └── classes/
+│           ├── __init__.py
+│           ├── criteria.py
+│           ├── files.py
+│           ├── interaction.py
+│           ├── interview.py
+│           └── rendering.py
 ├── templates/
 │   ├── AGENTS.md
 │   ├── SIP.md
@@ -57,9 +68,14 @@ skills/surface-inspection-plan/
 │   ├── PROTECTION_SYSTEMS.md
 │   └── TRAINING.md
 └── tests/
+    ├── test_drafts.py
+    ├── test_figures.py
     ├── test_inventory.py
+    ├── test_records.py
     └── test_sip.py
 ```
+
+Keep the Typer entry point in [sip_cli.py](scripts/sip_cli.py). The implementation exceeded 1,000 lines. [Records](scripts/surface_inspection_plan/records.py) hold ordered, immutable definitions. [Interview rules](scripts/surface_inspection_plan/classes/interview.py) apply the same conditions to terminal and JSON answers. [Criteria](scripts/surface_inspection_plan/classes/criteria.py) and [rendering](scripts/surface_inspection_plan/classes/rendering.py) work from the supplied records and text. Keep file operations and desktop interaction outside these calculations.
 
 ## 4. Regulatory Source Mapping
 

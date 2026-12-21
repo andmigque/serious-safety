@@ -19,7 +19,7 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 include-package-data = false
 package-dir = {"" = "scripts", sip_resources = "."}
-packages = ["sip_resources"]
+packages = ["sip_resources", "surface_inspection_plan", "surface_inspection_plan.classes"]
 py-modules = ["sip_cli"]
 
 [tool.setuptools.package-data]

@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from sip_cli import Figure
+from surface_inspection_plan import Figure, FigureViewer
 
 
 class FigureTest(unittest.TestCase):
@@ -27,22 +27,29 @@ class FigureTest(unittest.TestCase):
         for system, wait in (("linux", True), ("darwin", False)):
             with (
                 self.subTest(system=system),
-                patch("sip_cli.sys.platform", system),
-                patch("sip_cli.typer.launch", return_value=0) as launch,
+                patch(
+                    "surface_inspection_plan.classes.interaction.sys.platform", system
+                ),
+                patch(
+                    "surface_inspection_plan.classes.interaction.typer.launch",
+                    return_value=0,
+                ) as launch,
             ):
-                figure.open()
+                FigureViewer.open(figure)
                 launch.assert_called_once_with(str(path), wait=wait)
                 launch.return_value = 3
                 with self.assertRaises(OSError):
-                    figure.open()
+                    FigureViewer.open(figure)
                 launch.side_effect = FileNotFoundError("Missing viewer")
                 with self.assertRaises(FileNotFoundError):
-                    figure.open()
+                    FigureViewer.open(figure)
         with (
-            patch("sip_cli.sys.platform", "win32"),
-            patch("sip_cli.os.startfile", create=True) as start,
+            patch("surface_inspection_plan.classes.interaction.sys.platform", "win32"),
+            patch(
+                "surface_inspection_plan.classes.interaction.os.startfile", create=True
+            ) as start,
         ):
-            figure.open()
+            FigureViewer.open(figure)
             start.assert_called_once_with(path)
 
     def test_missing_or_linked_figure(self) -> None:
@@ -62,10 +69,10 @@ class FigureTest(unittest.TestCase):
         link = folder / "linked.svg"
         link.symlink_to(target)
         with (
-            patch("sip_cli.sys.platform", "linux"),
-            patch("sip_cli.typer.launch") as launch,
+            patch("surface_inspection_plan.classes.interaction.sys.platform", "linux"),
+            patch("surface_inspection_plan.classes.interaction.typer.launch") as launch,
         ):
             for path in (folder / "missing.svg", link):
                 with self.subTest(path=path), self.assertRaises(FileNotFoundError):
-                    Figure("stairs", "Figure D-1", path).open()
+                    FigureViewer.open(Figure("stairs", "Figure D-1", path))
             launch.assert_not_called()

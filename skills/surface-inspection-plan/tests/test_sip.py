@@ -1,15 +1,15 @@
 """Check the Surface Inspection Plan command from an empty working directory."""
 
 import json
-import os
 import unittest
 from contextlib import chdir
 from pathlib import Path
-from tempfile import NamedTemporaryFile, TemporaryDirectory
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from sip_cli import ROOT, Answers, Interview, Prompts, Resources, Templates, app
+from sip_cli import ROOT, app
+from surface_inspection_plan import Answers, Interview, Prompts, Resources, Templates
 from typer.testing import CliRunner, Result
 
 
@@ -150,115 +150,6 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             self.assertNotIn(text, plan)
         self.assertFalse(any(Path.cwd().iterdir()))
 
-    def test_write_once(self) -> None:
-        """Preserve literal answers, display parity and an existing draft.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after the second save attempt.
-        Raises:
-            OSError: The draft cannot be read.
-            AssertionError: Saving modifies the plan or replaces an existing draft.
-        """
-        self.answers["additional"] = "Check $company and ${areas} at bay $5."
-        plan = self.render()
-        self.assertIn(self.answers["additional"], plan)
-        saved = self.invoke(self.answers, "--write")
-        self.assertEqual(saved.exit_code, 0, saved.output)
-        self.assertEqual(self.draft.read_text(encoding="utf-8"), plan)
-        duplicate = self.invoke(self.answers | {"company": "New owner"}, "--write")
-        self.assertNotEqual(duplicate.exit_code, 0)
-        self.assertTrue(duplicate.stderr.strip())
-        self.assertEqual(self.draft.read_text(encoding="utf-8"), plan)
-
-    def test_retry_after_failed_save(self) -> None:
-        """Discard incomplete writes and allow a complete retry.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after exercising both write and close failures.
-        Raises:
-            AssertionError: An incomplete file survives or a retry changes the plan.
-            OSError: A test file cannot be created or inspected.
-        """
-        payload = self.answers
-        expected = self.invoke(payload).stdout.encode()
-        for operation in ("write", "close"):
-            with (
-                self.subTest(operation=operation),
-                TemporaryDirectory() as directory,
-                chdir(directory),
-            ):
-                self.draft.parent.mkdir()
-                pending = self.enterContext(
-                    NamedTemporaryFile(dir=self.draft.parent, delete_on_close=False)
-                )
-                pending.write(b"partial")
-                with (
-                    patch("sip_cli.NamedTemporaryFile", return_value=pending),
-                    patch.object(pending, operation, side_effect=OSError("disk full")),
-                ):
-                    failed = self.invoke(payload, "--write")
-                self.assertEqual(failed.exit_code, 1)
-                self.assertIn("disk full", failed.stderr)
-                self.assertFalse(list(self.draft.parent.iterdir()))
-                saved = self.invoke(payload, "--write")
-                self.assertEqual(saved.exit_code, 0, saved.output)
-                self.assertEqual(list(self.draft.parent.iterdir()), [self.draft])
-                self.assertEqual(self.draft.read_bytes(), expected)
-                if os.name == "posix":
-                    self.assertEqual(self.draft.stat().st_mode & 0o777, 0o600)
-
-    def test_competing_save(self) -> None:
-        """Preserve a draft published while the other writer finishes.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after checking the first draft and temporary file cleanup.
-        Raises:
-            AssertionError: The losing save publishes early or replaces the winner.
-            OSError: A test file cannot be created or inspected.
-        """
-        payload = self.answers
-        expected = self.invoke(payload).stdout.encode()
-        self.draft.parent.mkdir()
-        pending = self.enterContext(
-            NamedTemporaryFile(dir=self.draft.parent, delete_on_close=False)
-        )
-        publish = os.link
-        winner = b"First complete draft\n"
-
-        def publish_first(source: str, destination: Path) -> None:
-            """Simulate another writer taking the destination at publication.
-
-            Args:
-                source: Temporary copy prepared by the command.
-                destination: Requested draft path.
-            Returns:
-                Attempts the original publication after creating the competing file.
-            Raises:
-                AssertionError: The source is open or incomplete.
-                OSError: Publishing the second file fails.
-            """
-            self.assertTrue(pending.closed)
-            self.assertEqual(Path(source).read_bytes(), expected)
-            with destination.open("xb") as first:
-                first.write(winner)
-            publish(source, destination)
-
-        with (
-            patch("sip_cli.NamedTemporaryFile", return_value=pending),
-            patch("sip_cli.os.link", side_effect=publish_first),
-        ):
-            result = self.invoke(payload, "--write")
-        self.assertEqual(result.exit_code, 1)
-        self.assertIn("already exists", result.stderr)
-        self.assertEqual(self.draft.read_bytes(), winner)
-        self.assertEqual(list(self.draft.parent.iterdir()), [self.draft])
-
     def test_invalid_answers(self) -> None:
         """Reject inactive, conflicting and malformed fields before saving.
 
@@ -272,8 +163,12 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         invalid = [{"extra": "unexpected"}, {"company": "  "}, {"areas": []}]
         invalid.extend({"areas": rows} for rows in (["unknown"], [self.area, 1]))
         for change in (
-            {"height": "25.5"}, {"height": float("inf")}, {"height": ["unknown"]},
-            {"installed": "unsure"}, {"protection": "unknown"}, {"protection": ["unknown", "cages"]},
+            {"height": "25.5"},
+            {"height": float("inf")},
+            {"height": ["unknown"]},
+            {"installed": "unsure"},
+            {"protection": "unknown"},
+            {"protection": ["unknown", "cages"]},
         ):
             ladders = [self.fixed, self.fixed | change]
             area = self.area | {"access": ["fixed"], "fixed_ladders": ladders}
@@ -322,8 +217,10 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         Raises:
             AssertionError: A retry, number, unknown value or nested answer is lost.
         """
-        interview = Interview(*Resources().load())
-        step = next(s for s in interview.steps() if any(q.name == "access" for q in s.questions))
+        interview = Interview(*Resources(ROOT).load())
+        step = next(
+            s for s in interview.steps() if any(q.name == "access" for q in s.questions)
+        )
         collected: Answers = {}
         with (
             patch("sip_cli.questionary.checkbox") as checkbox,
@@ -331,10 +228,18 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             patch("sip_cli.questionary.confirm") as confirm,
         ):
             checkbox.return_value.unsafe_ask.side_effect = [
-                ["unknown", "portable"], ["portable"]
+                ["unknown", "portable"],
+                ["portable"],
             ]
             text.return_value.unsafe_ask.side_effect = [
-                "L1", "Wood", "nan", "-1", "7.5", "L2", "Steel", "unknown"
+                "L1",
+                "Wood",
+                "nan",
+                "-1",
+                "7.5",
+                "L2",
+                "Steel",
+                "unknown",
             ]
             confirm.return_value.unsafe_ask.side_effect = [True, False]
             Prompts(interview.config).collect(step.questions, collected)
@@ -763,14 +668,17 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             AssertionError: Metadata, a check or an illustration is incorrect.
             OSError: A bundled file is unavailable.
         """
-        interview = Interview(*Resources().load())
+        interview = Interview(*Resources(ROOT).load())
         interview.validate()
         self.assertEqual(len(interview.steps()), 10)
         templates = Templates(interview.sources)
         procedures = templates.procedures(interview.config["sections"])
         for source, related in interview.config["includes"].items():
             choices = {
-                key for s in interview.steps() for q in s.questions for key in q.choices
+                key
+                for s in interview.steps()
+                for q in s.questions
+                for key, _ in q.choices
             }
             self.assertIn(source, procedures.keys() | choices)
             self.assertLessEqual(set(related), procedures.keys())
@@ -819,6 +727,9 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             else "Done"
         )
         viewer = self.enterContext(patch("sip_cli.typer.launch", return_value=3))
+        self.enterContext(
+            patch("surface_inspection_plan.classes.interaction.sys.platform", "linux")
+        )
         result = self.runner.invoke(app, [], catch_exceptions=False)
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(ask.call_args_list[0].args[0].name, "welcome")
@@ -853,7 +764,7 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         self.enterContext(patch("sip_cli.sys")).stdin.isatty.return_value = True
         select = self.enterContext(patch("sip_cli.questionary.select"))
         collect = self.enterContext(patch("sip_cli.Prompts.collect"))
-        interview = Interview(*Resources().load())
+        interview = Interview(*Resources(ROOT).load())
         welcome = interview.config["welcome"]
         for flags in ([], ["--write"]):
             with self.subTest(flags=flags):
@@ -907,12 +818,12 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         Raises:
             AssertionError: A branch breaks, duplicates or drops a procedure.
         """
-        interview = Interview(*Resources().load())
+        interview = Interview(*Resources(ROOT).load())
         fields = {q.name: q for s in interview.steps() for q in s.questions}
         area = self.area.copy()
         for name in ("surfaces", "access", "hazards", "systems", "equipment"):
             area[name] = [
-                key for key in fields[name].choices if key not in {"unknown", "none"}
+                key for key, _ in fields[name].choices if key not in {"unknown", "none"}
             ]
         area.update(
             surfaces_other="Inspection deck",
