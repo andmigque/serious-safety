@@ -38,6 +38,8 @@ The launcher runs the locked project with Python 3.13 or later. Run `uv tool ins
 
 ## 3. Render collected answers
 
+When you redirect Markdown from `--stdin`, the command writes UTF-8 to standard output. Diagnostics go to standard error. If your console cannot display the plan, the command exits with status 1. Use a UTF-8 terminal or redirect the output to a file.
+
 For an agent or another noninteractive caller, send UTF-8 JSON on standard input. Use each question's `name` as a key. Text answers are strings, including ZIP codes and phone numbers. Use the matching choice key for single selections and an array of distinct keys for `alerts`. Include only applicable follow-ups. Omit `reporting` if unverified and `additional` if skipped. A missing or blank `reporting` answer leaves a warning in the draft. The delivery option is a command flag.
 
 | Command | Result |

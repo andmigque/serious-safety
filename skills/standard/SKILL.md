@@ -45,6 +45,8 @@ The command displays the next checks and your notes without creating a file. Run
 
 ## 3. Noninteractive input
 
+When you redirect Markdown from `--stdin`, the command writes UTF-8 to standard output. Diagnostics go to standard error. If your console cannot display the review, the command exits with status 1. Use a UTF-8 terminal or redirect the output to a file.
+
 Pass one UTF-8 JSON object to `./standard.sh --stdin`. This mode includes the cited paragraphs and skips all prompts. Use `"compliance": "unknown"` if you have no details for the final step. Use each active question's `name` and a nonblank string or the exact choice key. Omit inactive fields. When a required citation or agency action is unknown, set the controlling choice to `unknown` and omit the evidence field. The [field map](templates/AGENTS.md#3-interview-to-assessment) covers each branch.
 
 If the agency record is pending, use `"authority": "unknown"` and continue with the standards comparison. If you have the record but still need to check its scope, supply `authority_basis` and use `"authority_scope": "unknown"`. For partial coverage, identify the work left out in `authority_remainder`. Use `"full"` only after checking that the record covers the entire condition.

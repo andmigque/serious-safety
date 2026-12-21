@@ -128,7 +128,21 @@ def main(
             else:
                 typer.echo(f"Saved {path}")
                 return
-        typer.echo(plan.markdown, nl=False)
+        try:
+            if not sys.stdout.isatty() and hasattr(sys.stdout, "buffer"):
+                typer.echo(plan.markdown.encode("utf-8"), nl=False)
+            else:
+                # Check before writing even if the console silently replaces characters.
+                encoding = getattr(sys.stdout, "encoding", "")
+                if isinstance(encoding, str) and encoding:
+                    plan.markdown.encode(encoding)
+                typer.echo(plan.markdown, nl=False)
+        except UnicodeEncodeError as error:
+            typer.echo(
+                "Cannot display the plan. Use a UTF-8 terminal or redirect output to a file.",
+                err=True,
+            )
+            raise typer.Exit(1) from error
         if not stdin:
             remaining = list(plan.figures)
             while remaining:

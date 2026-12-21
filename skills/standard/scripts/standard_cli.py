@@ -616,7 +616,21 @@ def main(
         markdown = report.render(
             answers, assessment, stdin or sources, width if sys.stdout.isatty() else 0
         )
-        typer.echo(markdown)
+        try:
+            if not sys.stdout.isatty() and hasattr(sys.stdout, "buffer"):
+                typer.echo(markdown.encode("utf-8"))
+            else:
+                # Check before writing even if the console silently replaces characters.
+                encoding = getattr(sys.stdout, "encoding", "")
+                if isinstance(encoding, str) and encoding:
+                    markdown.encode(encoding)
+                typer.echo(markdown)
+        except UnicodeEncodeError as error:
+            typer.echo(
+                "Cannot display the review. Use a UTF-8 terminal or redirect output to a file.",
+                err=True,
+            )
+            raise typer.Exit(1) from error
     except InterviewCancelled as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(130) from error

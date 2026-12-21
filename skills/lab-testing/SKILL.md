@@ -50,6 +50,8 @@ For a standalone command, run `uv tool install .` here, then run `lab-testing` f
 
 ### 3.1 JSON input
 
+When you redirect Markdown from `--stdin`, the command writes UTF-8 to standard output. Diagnostics go to standard error. If your console cannot display the review, the command exits with status 1. Use a UTF-8 terminal or redirect the output to a file.
+
 Pass one flat object with the active question names and choice keys from the questionnaire. Include every active answer. Omit inactive follow-ups. This example uses fictional records.
 
 ```bash

@@ -61,6 +61,8 @@ Run `uv tool install .` from this skill directory for a standalone `sip` command
 
 ## 3. Render collected answers
 
+When you redirect Markdown from `--stdin`, the command writes UTF-8 to standard output. Diagnostics go to standard error. If your console cannot display the plan, the command exits with status 1. Use a UTF-8 terminal or redirect the output to a file.
+
 Use the field names and choice keys from [sip.json](data/sip.json). Supply UTF-8 JSON on standard input. Keep user text out of the shell command.
 
 - The root object holds steps 1, 9 and 10 plus a nonempty `areas` array. Each area object holds the applicable fields from steps 2–8.

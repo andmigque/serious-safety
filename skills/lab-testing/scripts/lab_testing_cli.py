@@ -722,7 +722,21 @@ def main(
             )
         responses = rules.validate(answers)
         report = Report(interview.template).render(responses)
-        typer.echo(report.markdown)
+        try:
+            if not sys.stdout.isatty() and hasattr(sys.stdout, "buffer"):
+                typer.echo(report.markdown.encode("utf-8"))
+            else:
+                # Check before writing even if the console silently replaces characters.
+                encoding = getattr(sys.stdout, "encoding", "")
+                if isinstance(encoding, str) and encoding:
+                    report.markdown.encode(encoding)
+                typer.echo(report.markdown)
+        except UnicodeEncodeError as error:
+            typer.echo(
+                "Cannot display the review. Use a UTF-8 terminal or redirect output to a file.",
+                err=True,
+            )
+            raise typer.Exit(1) from error
     except Cancelled as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(130) from error
