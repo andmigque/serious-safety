@@ -1,0 +1,220 @@
+import json
+import re
+import unittest
+from contextlib import chdir
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from rights_cli import app
+from typer.testing import CliRunner
+
+
+class RightsTest(unittest.TestCase):
+    runner = CliRunner()
+    templates = Path(__file__).resolve().parents[1] / "templates"
+
+    def test_exact_match(self) -> None:
+        """Rank the document containing an exact reference first.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The query fails or the output differs.
+        """
+        result = self.runner.invoke(app, ["1903.19"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
+
+    def test_misspelled_query(self) -> None:
+        """Find the posting phrase despite a missing letter.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The correct document is not first.
+        """
+        result = self.runner.invoke(app, ["posting requirments"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
+
+    def test_case_insensitive(self) -> None:
+        """Preserve source capitalization regardless of query case.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The case changes the match or its original text.
+        """
+        for query in ("# posting requirements", "# POSTING REQUIREMENTS"):
+            with self.subTest(query=query):
+                result = self.runner.invoke(app, [query])
+                self.assertEqual(result.exit_code, 0)
+                self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
+
+    def test_template_discovery(self) -> None:
+        """Search the heading of every section linked from the contents.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            OSError: The contents or a section cannot be read.
+            AssertionError: A section is missing or its heading cannot be found.
+        """
+        index = (self.templates / "RIGHTS.md").read_text(encoding="utf-8")
+        names = re.findall(r"\]\(([A-Z_]+\.md)\)", index)
+        self.assertEqual(len(set(names)), 18)
+        for name in names:
+            with self.subTest(template=name):
+                heading = (
+                    (self.templates / name).read_text(encoding="utf-8").splitlines()[0]
+                )
+                result = self.runner.invoke(app, [heading])
+                self.assertEqual(result.exit_code, 0)
+                self.assertEqual(
+                    result.stdout.splitlines()[1], heading.removeprefix("# ")
+                )
+
+    def test_template_exclusion(self) -> None:
+        """Keep every configured exclusion out of the search results.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            OSError: The exclusion list or a document cannot be read.
+            ValueError: The exclusion list contains invalid JSON.
+            AssertionError: An excluded document contributes a match.
+        """
+        exclusions = self.templates.parent / "data/template_exclude.json"
+        for name in json.loads(exclusions.read_text(encoding="utf-8")):
+            with self.subTest(template=name):
+                source = (self.templates / name).read_text(encoding="utf-8")
+                heading = source.splitlines()[0]
+                result = self.runner.invoke(app, [heading])
+                self.assertEqual(result.exit_code, 0)
+                self.assertNotIn(heading.removeprefix("# "), result.stdout.splitlines())
+
+    def test_working_directory(self) -> None:
+        """Search from an unrelated empty directory.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            OSError: The temporary directory is unavailable.
+            AssertionError: The working directory affects template discovery.
+        """
+        with TemporaryDirectory() as directory, chdir(directory):
+            result = self.runner.invoke(app, ["1903.19"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
+
+    def test_menu(self) -> None:
+        """Show the same ranked choices without a terminal.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The question, document order, or exit choice differs.
+        """
+        result = self.runner.invoke(app, ["violations"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "Which document would you like to review?",
+                "Types of Violations",
+                "How to Comply",
+                "Informal Conference and Settlement",
+                "Exit",
+            ],
+        )
+
+    def test_review_document(self) -> None:
+        """Display only the complete document selected in Questionary.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            OSError: The selected template cannot be read.
+            AssertionError: The menu or displayed document differs.
+        """
+        menu = self.runner.invoke(app, ["violations"]).stdout.splitlines()
+        with (
+            patch("rights_cli.sys") as terminal,
+            patch("rights_cli.questionary.select") as select,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.ask.return_value = "How to Comply"
+            result = self.runner.invoke(app, ["violations"])
+        select.assert_called_once_with(menu[0], choices=menu[1:])
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(
+            result.stdout,
+            (self.templates / "COMPLIANCE.md").read_text(encoding="utf-8"),
+        )
+
+    def test_exit(self) -> None:
+        """Exit the menu without displaying a document.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: Exit fails or prints document text.
+        """
+        with (
+            patch("rights_cli.sys") as terminal,
+            patch("rights_cli.questionary.select") as select,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.ask.return_value = "Exit"
+            result = self.runner.invoke(app, ["violations"])
+        select.return_value.ask.assert_called_once_with()
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(result.stdout, "")
+
+    def test_help(self) -> None:
+        """Check that Typer describes the query argument.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The command fails to show usage and the query.
+        """
+        result = self.runner.invoke(app, ["--help"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertIn("Usage:", result.stdout)
+        self.assertIn("query", result.stdout)
+
+    def test_missing_argument(self) -> None:
+        """Require a positional query.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: Typer does not report a usage error.
+        """
+        result = self.runner.invoke(app, [])
+        self.assertEqual(result.exit_code, 2)
+        self.assertIn("Missing argument", result.stderr)
