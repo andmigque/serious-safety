@@ -3,10 +3,237 @@
 ## 1. Repository rules
 
 - **Do not commit directly to main.** Use a separate branch for review.
-- When asked to scaffold a plugin, limit the changes to the plugin manifest, directory structure, and a minimal skill placeholder.
 - Keep the Python implementation in one file until it exceeds 1,000 lines.
 
 ## 2. Fuzzy search skills
 
 - [Post-inspection skill layout and implementation](skills/post-inspection/AGENTS.md)
 - [Source pages and Markdown templates](skills/post-inspection/templates/AGENTS.md)
+
+## 3. Fuzzy Search Skill — Scaffolding Plan
+
+### 3.1 Objective
+
+Create a complete skill directory under `skills/`. Populate the plans, configuration, and package metadata. Reserve the launcher, CLI, tests, and publication content as empty files until implementation and extraction.
+
+Use [Post-Inspection](skills/post-inspection/) as the reference project. The example below applies that structure to the [Hazard Communication plan](https://github.com/andmigque/serious-safety/blob/9b5cf945c7c1925dc3686d5952930fca0bcf344f2c9a85d77908c21ead13857c/skills/hazard-communication/AGENTS.md).
+
+| Identifier | Post-Inspection | Hazard Communication |
+|---|---|---|
+| Skill directory and project name | `post-inspection` | `hazard-communication` |
+| Command | `rights` | `hazcom` |
+| Python module | `rights_cli` | `hazcom_cli` |
+| Contents page | `RIGHTS.md` | `HAZCOM.md` |
+
+### 3.2 Technology Stack
+
+| Component | Responsibility |
+|---|---|
+| Python 3.13 | Execution |
+| uv | Dependency resolution, locking, and isolated installation |
+| setuptools | Package the CLI module from `scripts/` |
+| Typer | Command arguments and help |
+| RapidFuzz | Rank each source section against the query |
+| Questionary | Present the three closest sections and Exit |
+| JSON | Menu text and template exclusions |
+| JSON Schema | Define the menu data structure |
+| Markdown | Skill instructions, source map, and publication sections |
+| unittest | Behavioral tests |
+
+### 3.3 Project Structure
+
+Create one file for each row in the publication’s page map. Include the contents page in the map. The following example has 12 mapped files and 11 searchable sections.
+
+```text
+skills/hazard-communication/
+├── AGENTS.md
+├── SKILL.md
+├── pyproject.toml
+├── uv.lock
+├── hazcom.sh
+├── data/
+│   ├── hazcom.json
+│   └── template_exclude.json
+├── schema/
+│   └── hazcom.schema.json
+├── scripts/
+│   └── hazcom_cli.py
+├── templates/
+│   ├── AGENTS.md
+│   ├── HAZCOM.md
+│   ├── REQUIREMENTS.md
+│   ├── ELEMENTS.md
+│   ├── PRECAUTIONARY.md
+│   ├── SUPPLEMENTARY.md
+│   ├── PICTOGRAMS.md
+│   ├── TRANSPORTATION.md
+│   ├── RESPONSIBILITIES.md
+│   ├── WORKPLACE.md
+│   ├── SAMPLES.md
+│   ├── HS85.md
+│   └── OXI252.md
+└── tests/
+    └── test_hazcom.py
+```
+
+### 3.4 Project Definition
+
+#### 3.4.1 pyproject.toml
+
+Set `project.name` to the skill directory name. Register the command in `[project.scripts]`. The module before `:app` must match both `py-modules` and the filename in `scripts/` without its `.py` extension.
+
+```toml
+[project]
+name = "hazard-communication"
+version = "0.1.0"
+description = "Search OSHA 3636 for chemical labels and pictograms."
+requires-python = ">=3.13"
+
+dependencies = [
+    "typer",
+    "questionary",
+    "rapidfuzz",
+]
+
+[project.scripts]
+hazcom = "hazcom_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+py-modules = ["hazcom_cli"]
+```
+
+#### 3.4.2 Dependency Locking
+
+Generate `uv.lock` from the new skill’s `pyproject.toml`. Run from `skills/hazard-communication/`.
+
+```bash
+uv lock
+uv sync --locked --no-install-project
+```
+
+Commit the generated lockfile. The sync installs dependencies in the skill’s `.venv`. Install the command after `scripts/hazcom_cli.py` defines the Typer application `app`.
+
+### 3.5 Configuration
+
+#### 3.5.1 data/hazcom.json
+
+Define the selection prompt and exit label. The searchable section headings supply the remaining choices at runtime.
+
+```json
+{
+  "question": {
+    "message": "Which document would you like to review?",
+    "exit": "Exit"
+  }
+}
+```
+
+#### 3.5.2 schema/hazcom.schema.json
+
+Use the [Post-Inspection schema](skills/post-inspection/schema/rights.schema.json) as the initial contract. It checks the top-level object. Verify the two menu fields separately as described in §3.9.
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object"
+}
+```
+
+#### 3.5.3 data/template_exclude.json
+
+List the exact filenames of the contents page and extraction instructions relative to `templates/`.
+
+```json
+[
+  "HAZCOM.md",
+  "AGENTS.md"
+]
+```
+
+### 3.6 Documentation
+
+#### 3.6.1 AGENTS.md
+
+Place the supplied implementation plan beside `SKILL.md`. Preserve its objective, source edition, command, page assignments, implementation decisions, and acceptance criteria.
+
+#### 3.6.2 SKILL.md
+
+Use the skill directory name in the front matter. Identify the scaffold status and place sources last.
+
+```markdown
+---
+name: hazard-communication
+description: Placeholder for Hazard Communication Standard labels and pictograms in OSHA 3636.
+---
+
+# Hazard Communication — Labels and Pictograms
+
+See the [implementation plan](AGENTS.md).
+
+## Sources
+
+OSHA 3636, *Hazard Communication Standard: Labels and Pictograms* (February 2013).
+```
+
+#### 3.6.3 templates/AGENTS.md
+
+Follow the [Post-Inspection page map](skills/post-inspection/templates/AGENTS.md). Identify the publication and edition, then map each template to its printed pages, PDF pages, and content. Record any figures, tables, and footnotes that need visual review.
+
+| Template | Printed pages | PDF pages | Content |
+|---|---:|---:|---|
+| `HAZCOM.md` | 1, 9 | 1, 9 | Introduction, contents, sources and disclaimer |
+| `PICTOGRAMS.md` | 3–4 | 3–4 | Pictograms and hazards, including all nine symbols in Figure 1 |
+| `OXI252.md` | 7–8 | 7–8 | Complex label, including separate examples 2A and 2B |
+
+These three rows illustrate the format. Include all 12 assignments from the skill plan in the completed map.
+
+### 3.7 Execution Order
+
+1. Create or resume the skill’s review branch, such as `scaffold/hazard-communication`.
+2. Identify the skill name, command, module, and contents filename using §3.1.
+3. Create the directories in §3.3. Preserve existing files when completing a partial scaffold.
+4. Prepare the three documents in §3.6. Create an empty Markdown file for every mapped section, including the contents page.
+5. Create the empty launcher, CLI module, and test module. Set the launcher’s file mode to `100755` in Git.
+6. Populate the three JSON files in §3.5. Replace an empty menu object with the prompt and exit label.
+7. Write the project definition and generate the lockfile using §3.4.
+8. Verify the scaffold against the plan and stage the skill directory for review.
+
+### 3.8 Scope
+
+| File | Scaffold action |
+|---|---|
+| `AGENTS.md`, `SKILL.md`, `templates/AGENTS.md` | Write the plan, skill instructions, and page map |
+| `pyproject.toml`, `data/*.json`, `schema/*.json` | Populate the project and configuration files |
+| `uv.lock` | Generate with uv |
+| `hazcom.sh`, `scripts/hazcom_cli.py`, `tests/test_hazcom.py` | Reserve for implementation |
+| Mapped Markdown files | Reserve for extraction |
+| Root `plugin.json` and existing skills | Leave unchanged |
+
+### 3.9 Verification
+
+Run from the skill directory.
+
+```bash
+uv lock --check
+uv build --wheel
+```
+
+| Check | Expected result |
+|---|---|
+| Lockfile | The locked dependencies match `pyproject.toml` |
+| Wheel | The archive contains `hazcom_cli.py` and the console entry `hazcom = hazcom_cli:app` |
+| Menu | `question.message` and `question.exit` are nonempty strings |
+| Page map | Each mapped filename exists exactly once and every source page is covered |
+| Exclusions | Removing `HAZCOM.md` and `AGENTS.md` leaves 11 section files |
+
+### 3.10 Acceptance Criteria
+
+- [ ] The scaffold matches the skill plan and the reference project’s file roles.
+- [ ] The Hazard Communication scaffold contains 23 tracked files, including 8 populated files and 15 empty placeholders.
+- [ ] All checks in §3.9 pass.
+- [ ] The review branch excludes local environments, build artifacts, and unrelated changes.

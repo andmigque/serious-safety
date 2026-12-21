@@ -1,0 +1,22 @@
+[project]
+name = "hazard-communication"
+version = "0.1.0"
+description = "Search OSHA 3636 for chemical labels and pictograms."
+requires-python = ">=3.13"
+
+dependencies = [
+    "typer",
+    "questionary",
+    "rapidfuzz",
+]
+
+[project.scripts]
+hazcom = "hazcom_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+py-modules = ["hazcom_cli"]

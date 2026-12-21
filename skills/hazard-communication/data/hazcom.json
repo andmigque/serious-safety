@@ -1,1 +1,6 @@
-{}
+{
+  "question": {
+    "message": "Which document would you like to review?",
+    "exit": "Exit"
+  }
+}
