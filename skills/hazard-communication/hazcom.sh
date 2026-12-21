@@ -32,9 +32,6 @@ if ! command -v uv >/dev/null; then
     export PATH="$pipx_bin:$PATH"
 fi
 
-if (( $# == 0 )); then
-    set -- --help
-fi
 export UV_PROJECT_ENVIRONMENT="$project/.venv"
 exec uv run --quiet --project "$project" --locked --no-dev -- \
     "$UV_PROJECT_ENVIRONMENT/bin/hazcom" "$@"
