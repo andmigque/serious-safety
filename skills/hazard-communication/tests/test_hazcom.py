@@ -1,5 +1,6 @@
 import json
 import re
+import struct
 import unittest
 from contextlib import chdir
 from pathlib import Path
@@ -196,8 +197,8 @@ class HazcomTest(unittest.TestCase):
                     with self.subTest(hazard=term):
                         self.assertIn("Pictograms", self.choices(term))
 
-    def test_original_graphics(self) -> None:
-        """Resolve the original figure, pictograms and label images with alt text.
+    def test_document_graphics(self) -> None:
+        """Check image links, reading order and resolution for desktop viewing.
 
         Args:
             No arguments.
@@ -205,7 +206,7 @@ class HazcomTest(unittest.TestCase):
             Completes on success.
         Raises:
             OSError: A template or linked image cannot be read.
-            AssertionError: A graphic is absent, invalid or linked to the wrong example.
+            AssertionError: A graphic is missing, invalid, too small or out of order.
         """
         files = {
             "PICTOGRAMS.md": ["pictograms.png"],
@@ -227,8 +228,13 @@ class HazcomTest(unittest.TestCase):
                     [Image(labels[name], self.templates / name) for name in images],
                 )
                 for image in images:
-                    data = (self.templates / image).read_bytes()
-                    self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+                    with (self.templates / image).open("rb") as stream:
+                        header = stream.read(24)
+                    self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n", image)
+                    self.assertEqual(header[12:16], b"IHDR", image)
+                    self.assertEqual(len(header), 24, image)
+                    width, height = struct.unpack(">II", header[16:24])
+                    self.assertGreaterEqual(min(width, height), 900, image)
 
     def test_packaging_examples(self) -> None:
         """Keep both OXI252 examples and their distinct first aid wording.

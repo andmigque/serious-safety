@@ -40,7 +40,7 @@ See the [extraction instructions and visual checks](templates/AGENTS.md).
 
 Some of the publication’s primary information exists exclusively in images. Text extraction misses the contents of Figure 1 on page 4.
 
-Preserve the original pictograms and provide searchable Markdown equivalents for all nine symbols.
+Keep the original pictogram order and provide searchable Markdown equivalents for all nine symbols.
 
 - Health Hazard
 - Flame
@@ -52,7 +52,7 @@ Preserve the original pictograms and provide searchable Markdown equivalents for
 - Environment
 - Skull and Crossbones
 
-Preserve the associated hazard lists, qualifications, and original sample label graphics.
+Preserve the hazard lists, qualifications, wording and layout of the sample labels. Use the [high-resolution illustrations and source references](templates/AGENTS.md#3-illustrations) for review.
 
 After displaying an illustrated section in a terminal, offer its images in reading order with Questionary. Use the labels in [hazcom.json](data/hazcom.json). Enter opens the highlighted image. Offer any remaining images until the user selects Done or the list is empty. Skip the prompt for text-only sections and noninteractive searches.
 
@@ -93,7 +93,7 @@ uv run --locked python -m unittest discover -s tests
 
 - [x] All nine PDF pages accounted for.
 - [x] All nine pictograms searchable by name and associated hazards.
-- [x] Original graphics preserved.
+- [x] High-resolution illustrations checked against the original graphics.
 - [x] Terminal users can view one, several or none of the selected section’s images.
 - [x] OSHA and DOT sample labels distinguishable.
 - [x] Exact, misspelled and case-insensitive searches tested.
