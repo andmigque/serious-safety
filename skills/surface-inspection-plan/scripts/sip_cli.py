@@ -12,6 +12,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from string import Template
+from tempfile import NamedTemporaryFile
 from textwrap import fill
 from typing import Annotated
 
@@ -861,7 +862,7 @@ class Draft:
     path: Path
 
     def write(self, plan: Plan) -> Path:
-        """Create a private draft under the caller's directory without replacement.
+        """Publish a closed, private copy without replacing a competing draft.
 
         Args:
             plan: Fully rendered plan.
@@ -873,9 +874,10 @@ class Draft:
         """
         data = plan.markdown.encode("utf-8")
         self.path.parent.mkdir(exist_ok=True)
-        descriptor = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(descriptor, "wb") as stream:
-            stream.write(data)
+        with NamedTemporaryFile(dir=self.path.parent, delete_on_close=False) as draft:
+            draft.write(data)
+            draft.close()
+            os.link(draft.name, self.path)
         return self.path.resolve()
 
 
