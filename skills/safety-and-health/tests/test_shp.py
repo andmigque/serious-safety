@@ -3,9 +3,11 @@
 import json
 import re
 import shutil
+import sys
 import unittest
 from contextlib import chdir
 from pathlib import Path
+from string import Template
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -87,13 +89,20 @@ class PlanTest(unittest.TestCase):
             ],
         )
         for text in (
-            "[Worksite]",
+            "$company",
+            "$worksite",
+            "$reporting_contact",
+            "$review_date",
+            "$anonymous_reporting_option",
+            "$host_contact",
             "OSHA 3885",
-            "[Anonymous reporting option]",
             "at least annually",
-            "[Host contact]",
         ):
             self.assertIn(text, plan)
+        self.assertNotRegex(plan, r"\[[^\]\n]+\](?!\()")
+        self.assertIn(
+            "[Section 11(c) information](https://www.whistleblowers.gov/)", plan
+        )
         self.assertNotIn("Template Map", plan)
         written = self.runner.invoke(app, [])
         self.assertEqual(written.exit_code, 0, written.output)
@@ -101,6 +110,83 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(self.destination.read_bytes(), plan.encode("utf-8"))
         self.assertEqual(list(self.destination.parent.iterdir()), [self.destination])
         self.assertEqual(self.choice.call_count, 2)
+
+    def test_partial_values(self) -> None:
+        """Fill repeated variables together without interpreting supplied dollar signs.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking a partial JSON submission and untouched fields.
+        Raises:
+            AssertionError: The command changes a literal, prompts or writes a file.
+        """
+        values = {
+            "company": "Research | Operations",
+            "program_review_lead": "Review team",
+            "steps_time_and_budget": "Budget $500 for $worksite",
+            "worksite": "Dayton",
+        }
+        with patch.object(shp_cli, "sys", sys):
+            result = self.runner.invoke(app, ["--stdin"], input=json.dumps(values))
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn(r"| Employer | Research \| Operations |", result.stdout)
+        self.assertIn("| Worksite and operations covered | Dayton |", result.stdout)
+        self.assertIn("Budget $500 for $worksite", result.stdout)
+        self.assertIn("$reporting_contact", result.stdout)
+        self.assertEqual(result.stdout.count("Review team"), 2)
+        self.assertNotIn("$program_review_lead", result.stdout)
+        self.select.assert_not_called()
+        self.assertEqual(list(self.caller.iterdir()), [])
+
+    def test_complete_values(self) -> None:
+        """Resolve all site fields from one mapping across the seven templates.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking that each variable resolves in every position.
+        Raises:
+            AssertionError: A field is missing or the rendered document is incomplete.
+        """
+        self.choice.return_value = "view"
+        draft = self.runner.invoke(app, []).stdout
+        template = Template(draft)
+        self.assertTrue(template.is_valid())
+        names = template.get_identifiers()
+        self.assertEqual(len(names), 41)
+        self.assertEqual(draft.count("$"), 42)
+        values = {name: f"Example {index}" for index, name in enumerate(names)}
+        with patch.object(shp_cli, "sys", sys):
+            result = self.runner.invoke(app, ["--stdin"], input=json.dumps(values))
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(result.stdout, template.substitute(values))
+
+    def test_invalid_values(self) -> None:
+        """Reject malformed JSON, unknown names and invalid values before display.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes when every submission fails without producing a draft.
+        Raises:
+            AssertionError: An invalid submission succeeds or has side effects.
+        """
+        for data in (
+            "{",
+            "[]",
+            '{"compnay": "Acme"}',
+            '{"company": 1}',
+            '{"worksite": "  "}',
+            json.dumps({"worksite": "A\nB"}),
+        ):
+            with self.subTest(data=data), patch.object(shp_cli, "sys", sys):
+                result = self.runner.invoke(app, ["--stdin"], input=data)
+                self.assertEqual(result.exit_code, 1, result.output)
+                self.assertIn("plan values", result.stderr)
+                self.assertEqual(result.stdout, "")
+        self.select.assert_not_called()
+        self.assertEqual(list(self.caller.iterdir()), [])
 
     def test_existing_plan(self) -> None:
         """Ensure a second writer cannot replace a reviewed plan.
@@ -194,7 +280,7 @@ class PlanTest(unittest.TestCase):
         """
         section = self.resources / "templates" / self.data["templates"][-1]
         section.unlink()
-        for invalid in (b"", b"  \n", b"\xff"):
+        for invalid in (b"", b"  \n", b"\xff", b"Invalid ${role"):
             with self.subTest(invalid=invalid):
                 if invalid:
                     section.write_bytes(invalid)

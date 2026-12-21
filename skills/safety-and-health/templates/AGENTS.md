@@ -18,7 +18,7 @@ Use [OSHA 3885, *Recommended Practices for Safety and Health Programs*](https://
 
 1. Begin the first template with the single title `# Safety and Health Plan`, draft status, editable worksite details, purpose and source credit. Use the cover and disclaimer on PDF pages 1–2. Identify the practices as voluntary and point construction employers to OSHA's separate guidance.
 2. Use the foreword, contents and introduction on PDF pages 3–12 for context. Check the seven headings against the summary on printed page 7. Keep the ten starter tips on printed page 5 separate from the 30 numbered actions. They need no additional template or interview.
-3. Give each element a second-level heading. Turn its numbered actions and “How to accomplish it” guidance into procedures the workplace can adopt. For example, leave `[Reporting channel]` and `[Person responsible for follow-up]` editable. Keep examples distinct from commitments the employer has made.
+3. Give each element a second-level heading. Turn its numbered actions and “How to accomplish it” guidance into procedures the workplace can adopt. Use `$name` variables in lower snake case for site details. Reuse a name such as `$program_review_lead` wherever the same value belongs. Escape literal dollar signs as `$$`. Keep examples distinct from commitments the employer has made.
 4. Use the abbreviations and glossary on printed pages 34–36 (PDF pages 38–40) to clarify terms in context. Omit running headers, page numbers and repeated navigation links.
 
 ## 3. Source checks
