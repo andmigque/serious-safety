@@ -5,6 +5,13 @@
 - **Do not commit directly to main.** Use a separate branch for review.
 - Keep the Python implementation in one file until it exceeds 1,000 lines.
 
+### 1.1 Pull request check
+
+Before submitting a pull request through GitHub or its API, compare the final description with the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Keep both headings in order and replace each placeholder.
+
+1. In **Summary**, explain the change, the checks you ran and their results. Identify any behavior you could not verify. Check that every changed file belongs to the same task.
+2. In **Related issues**, link the issues the change addresses. If there is no linked issue, write “No related issue.”
+
 ## 2. Fuzzy search skills
 
 - [Post-inspection skill layout and implementation](skills/post-inspection/AGENTS.md)
