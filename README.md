@@ -353,7 +353,7 @@ uv run --locked python -m unittest discover -s tests
 uv build --wheel
 ```
 
-Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Describe the change and checks under **1. Summary**. Link related issues under **2. Related issues** or state that none apply.
+Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). The [review guide](REVIEW.md) covers commit messages and the checks for each change. Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md).
 
 ### Verify a plugin release
 
