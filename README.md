@@ -6,7 +6,7 @@
 
 Serious Safety is a ChatGPT plugin for occupational safety. You can also run its skills from a terminal.
 
-The [Post-Inspection](skills/post-inspection/SKILL.md) skill helps employers find the original OSHA guidance on posting citations, contesting penalties, and correcting violations after a federal inspection. Search by topic, phrase, or regulatory reference and choose a section to read in full.
+The [Post-Inspection](skills/post-inspection/SKILL.md) searches OSHA 3000-07R 2026 for employer rights and responsibilities after a federal OSHA inspection, including citations, contests, and abatement.
 
 ## Quick Start
 
