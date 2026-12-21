@@ -499,11 +499,15 @@ class Report:
         Returns:
             Initializes the report layout and source index.
         Raises:
-            No expected exceptions.
+            ResourceError: The report layout is empty.
         """
         layout, *blocks = re.split(
             r"^<!-- ([a-z_]+) -->$", source.template, flags=re.MULTILINE
         )
+        if not layout.strip():
+            raise ResourceError(
+                "Cannot render the assessment. STANDARD.md layout is empty."
+            )
         self._layout = Template(layout.rstrip())
         self._findings = dict(zip(blocks[::2], blocks[1::2], strict=True))
         self._references = dict(source.paragraphs)
@@ -546,7 +550,7 @@ class Report:
         Returns:
             The complete Markdown review.
         Raises:
-            ResourceError: A selected block or paragraph is empty or a resource is missing.
+            ResourceError: The layout or a selected block or paragraph is incomplete.
         """
         facts = []
         values = {a.question.name: a.value for a in answers}
@@ -564,15 +568,21 @@ class Report:
                     for name in assessment.references
                 )
                 references += "\n\n" + paragraphs
-            markdown = self._layout.substitute(
-                condition=values["condition"],
-                location=values["location"],
-                facts="\n".join(facts),
-                findings="\n\n".join(
+            fields = {
+                "condition": values["condition"],
+                "location": values["location"],
+                "facts": "\n".join(facts),
+                "findings": "\n\n".join(
                     self._required(name) for name in assessment.findings
                 ),
-                references=references,
-            ).rstrip()
+                "references": references,
+            }
+            if missing := fields.keys() - self._layout.get_identifiers():
+                names = ", ".join(f"${name}" for name in sorted(missing))
+                raise ResourceError(
+                    f"Cannot render the assessment. STANDARD.md layout is missing {names}."
+                )
+            markdown = self._layout.substitute(fields).rstrip()
         except (KeyError, ValueError) as error:
             raise ResourceError(f"Cannot render the assessment. {error}") from error
         if width > 0 and not include_sources:

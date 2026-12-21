@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
-from typer.testing import CliRunner
+from typer.testing import CliRunner, Result
 
 from scripts import standard_cli as cli
 
@@ -170,6 +170,73 @@ class StandardTest(unittest.TestCase):
                 self.assertEqual(result.stdout, "")
                 self.assertEqual(self._review(SHIPYARD), control)
 
+    # Private because only the resource tests compare all three paper mill reviews.
+    def _mill_reviews(
+        self, source: cli.ResourceRecord
+    ) -> tuple[Result, Result, Result]:
+        """Run the same paper mill submission with each supported report format.
+
+        Args:
+            source: Resources to use for all three invocations.
+        Returns:
+            The JSON, expanded interview and compact interview results in order.
+        Raises:
+            No expected exceptions.
+        """
+        with patch.object(cli.Resources, "read", return_value=source):
+            runner = CliRunner()
+            submitted = runner.invoke(cli.app, ["--stdin"], input=json.dumps(MILL))
+            with (
+                patch.object(cli, "sys") as terminal,
+                patch.object(cli.AnswerReader, "choose", return_value="start"),
+                patch.object(cli.AnswerReader, "interview", return_value=MILL),
+            ):
+                terminal.stdin.isatty.return_value = True
+                terminal.stdout.isatty.return_value = True
+                requested = runner.invoke(cli.app, ["--sources"])
+                compact = runner.invoke(cli.app)
+        return submitted, requested, compact
+
+    def test_report_layout(self) -> None:
+        """Require a real placeholder for each section in every report format.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing plain, braced, escaped and missing fields.
+        Raises:
+            AssertionError: A valid layout changes the review or an incomplete one passes.
+        """
+        source = cli.Resources(Path(cli.__file__)).read()
+        layout, marker, blocks = source.template.partition("<!-- brief -->")
+        braced = layout
+        invalid = [("", "empty"), (" \t\n", "empty")]
+        for name in ("condition", "location", "findings", "facts", "references"):
+            field = f"${name}"
+            braced = braced.replace(field, f"${{{name}}}")
+            invalid.append((layout.replace(field, ""), field))
+            invalid.append((layout.replace(field, "$" + field), field))
+
+        control = self._mill_reviews(source)
+        alternate = replace(source, template=braced + marker + blocks)
+        for plain, wrapped in zip(control, self._mill_reviews(alternate), strict=True):
+            self.assertEqual(plain.exit_code, 0, plain.output)
+            self.assertIn("Check the broader rule.", plain.stdout)
+            self.assertEqual(wrapped.exit_code, 0, wrapped.output)
+            self.assertEqual(wrapped.stdout, plain.stdout)
+
+        for damaged, expected in invalid:
+            with self.subTest(layout=damaged):
+                broken = replace(source, template=damaged + marker + blocks)
+                submitted, requested, compact = self._mill_reviews(broken)
+                self.assertEqual(submitted.stdout, "")
+                for result in (submitted, requested, compact):
+                    self.assertEqual(result.exit_code, 1, result.exception)
+                    self.assertIn("STANDARD.md", result.stderr)
+                    self.assertIn(expected, result.stderr)
+                    self.assertNotIn("Safety review —", result.stdout)
+                    self.assertNotIn("Check the broader rule.", result.stdout)
+
     def test_blank_source(self) -> None:
         """Require a selected source only when the report includes the OSHA text.
 
@@ -185,21 +252,8 @@ class StandardTest(unittest.TestCase):
             paragraphs = dict(source.paragraphs)
             paragraphs["OTHER_CONDITIONS"] = blank
             damaged = replace(source, paragraphs=tuple(paragraphs.items()))
-            with (
-                self.subTest(blank=blank),
-                patch.object(cli.Resources, "read", return_value=damaged),
-            ):
-                runner = CliRunner()
-                submitted = runner.invoke(cli.app, ["--stdin"], input=json.dumps(MILL))
-                with (
-                    patch.object(cli, "sys") as terminal,
-                    patch.object(cli.AnswerReader, "choose", return_value="start"),
-                    patch.object(cli.AnswerReader, "interview", return_value=MILL),
-                ):
-                    terminal.stdin.isatty.return_value = True
-                    terminal.stdout.isatty.return_value = True
-                    requested = runner.invoke(cli.app, ["--sources"])
-                    compact = runner.invoke(cli.app)
+            with self.subTest(blank=blank):
+                submitted, requested, compact = self._mill_reviews(damaged)
                 for result in (submitted, requested):
                     self.assertEqual(result.exit_code, 1, result.exception)
                     self.assertIn("OTHER_CONDITIONS.md", result.stderr)
