@@ -9,6 +9,7 @@ from typing import cast
 
 from ..records import Answers, Figure, Inventory, Plan, Procedure, Question
 from .criteria import Criteria
+from .interview import Dockboards
 
 
 class Templates:
@@ -186,11 +187,23 @@ class Renderer:
                         location=place, details=q.label
                     )
                     reviews.append((q.review, notice))
-                if q.questions:
-                    for item in cast(list[Answers], area.get(q.name, [])):
-                        records.append(
-                            (q, item, " ".join(self.text(item["id"]).split()))
+                if not q.questions or q.name not in area:
+                    continue
+                items = cast(list[Answers], area[q.name])
+                if q.name == "boards":
+                    boards = Dockboards(q, area)
+                    items = [
+                        item | {"board_type": boards.board_type(item)} for item in items
+                    ]
+                    recorded = {str(item["board_type"]) for item in items}
+                    for kind in sorted(boards.selected - recorded):
+                        notice = Template(parts["dock_missing"]).substitute(
+                            location=place, details=choices["equipment"][kind]
                         )
+                        inventory.append(notice)
+                        reviews.append(("equipment", notice))
+                for item in items:
+                    records.append((q, item, " ".join(self.text(item["id"]).split())))
             shared = len({name.casefold() for _, _, name in records}) < len(records)
             for number, (q, item, asset) in enumerate(records, 1):
                 if shared:

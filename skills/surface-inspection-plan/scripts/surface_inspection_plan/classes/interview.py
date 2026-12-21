@@ -3,11 +3,54 @@
 from __future__ import annotations
 
 import math
+from typing import cast
 
 from jsonschema import Draft202012Validator
 
 from ..exceptions import AnswerError, ResourceError
 from ..records import Answer, Answers, Question, Step
+
+
+class Dockboards:
+    """Match individual boards to the dockboard types selected for one area."""
+
+    def __init__(self, question: Question, area: Answers) -> None:
+        """Limit the board types to the choices that activated this group.
+
+        Args:
+            question: The dockboard group in the questionnaire.
+            area: Area with a validated equipment selection.
+        Returns:
+            Stores the types selected for this area.
+        Raises:
+            KeyError: The equipment condition or selection is missing.
+        """
+        types = dict(question.when)["equipment"]
+        self.location = area.get("location", "")
+        self.selected = frozenset(types).intersection(
+            cast(list[str], area["equipment"])
+        )
+
+    def board_type(self, board: Answers) -> str:
+        """Infer a missing type only when the area identifies it unambiguously.
+
+        Args:
+            board: One dockboard with validated fields.
+        Returns:
+            The selected equipment key for this board.
+        Raises:
+            AnswerError: A type is missing in a mixed area or contradicts the area.
+        """
+        if "board_type" not in board and len(self.selected) == 1:
+            return next(iter(self.selected))
+        kind = board.get("board_type", "")
+        if not isinstance(kind, str) or kind not in self.selected:
+            choices = " or ".join(sorted(self.selected))
+            raise AnswerError(
+                f"Set board_type to {choices} for dockboard {board['id']!r} "
+                f"at {self.location!r}."
+            )
+        return kind
 
 
 class QuestionRules:
@@ -158,6 +201,10 @@ class Form:
                 active.add(question.name)
                 if question.name in row:
                     rules.validate(row[question.name], f"{path}.{question.name}")
+                    if question.name == "boards":
+                        boards = Dockboards(question, row)
+                        for board in row["boards"]:
+                            boards.board_type(board)
                 elif not question.optional:
                     raise AnswerError(f"Missing answer for {path}.{question.name}.")
         if extra := row.keys() - active:

@@ -2,6 +2,7 @@
 
 from .classes import (
     Criteria,
+    Dockboards,
     Draft,
     FigureViewer,
     Form,
@@ -30,6 +31,7 @@ __all__ = [
     "AnswerError",
     "Answers",
     "Criteria",
+    "Dockboards",
     "Draft",
     "Figure",
     "FigureViewer",

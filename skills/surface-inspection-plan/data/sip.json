@@ -274,6 +274,13 @@
           "when": {"equipment": ["portable_dock", "fixed_dock"]},
           "questions": [
             {"name": "id", "label": "Equipment ID or location", "message": "Dockboard — equipment ID or location"},
+            {
+              "name": "board_type",
+              "label": "Dockboard type",
+              "message": "Is this dockboard portable or fixed?",
+              "choices": {"portable_dock": "Portable", "fixed_dock": "Fixed"},
+              "optional": true
+            },
             {"name": "installed", "label": "First placed in service", "message": "First placed in service", "kind": "date"},
             {"name": "drop", "label": "Fall exposure (ft)", "message": "Fall exposure (ft)", "kind": "number"},
             {
