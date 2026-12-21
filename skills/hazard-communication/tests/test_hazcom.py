@@ -486,6 +486,50 @@ class HazcomTest(unittest.TestCase):
         self.assertIn("query", result.stdout)
         self.assertIn("OSHA 3636", result.stdout)
 
+    def test_blank_query(self) -> None:
+        """Reject blank input before reading sections or presenting choices.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: A blank query starts a search or omits the usage error.
+        """
+        for interactive in (False, True):
+            for query in ("", "    ", "\t"):
+                with (
+                    self.subTest(interactive=interactive, query=query),
+                    patch("hazcom_cli.sys") as terminal,
+                    patch("hazcom_cli.DocumentSearch.read") as read,
+                    patch("hazcom_cli.questionary.select") as select,
+                ):
+                    terminal.stdin.isatty.return_value = interactive
+                    result = self.runner.invoke(app, [query])
+                    self.assertEqual(result.exit_code, 2)
+                    self.assertIn("Enter a search phrase", result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    read.assert_not_called()
+                    select.assert_not_called()
+
+    def test_surrounding_whitespace(self) -> None:
+        """Keep the same ranked choices for padded phrases and references.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: Padding changes the status or menu.
+        """
+        for query in ("signal words", "Appendix C"):
+            with self.subTest(query=query):
+                expected = self.runner.invoke(app, [query])
+                padded = self.runner.invoke(app, [f" \t{query}\t "])
+                self.assertEqual(expected.exit_code, 0)
+                self.assertEqual(padded.exit_code, 0)
+                self.assertEqual(padded.stdout, expected.stdout)
+
     def test_missing_argument(self) -> None:
         """Require a positional query when invoking the installed command.
 
