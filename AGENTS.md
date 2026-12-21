@@ -9,8 +9,31 @@
 
 Before submitting a pull request through GitHub or its API, compare the final description with the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Keep both headings in order and replace each placeholder.
 
-1. In **Summary**, explain the change, the checks you ran and their results. Identify any behavior you could not verify. Check that every changed file belongs to the same task.
+1. In **Summary**, explain the change and record the commands, results and skipped checks with reasons. Identify unverified behavior. Link unresolved review threads here and update the summary after revisions. Check that every changed file belongs to the same task.
 2. In **Related issues**, link the issues the change addresses. If there is no linked issue, write “No related issue.”
+
+#### 1.1.1 Minimum evidence by change
+
+Report local results for the proposed commit. The maintainer reviews any gaps before merging. This process requires no GitHub Actions run or formal approval count. Propose any required status checks or approval rules to the maintainer before enabling them.
+
+| Change | What to verify |
+|---|---|
+| Documentation only | Check changed links, anchors and examples against the source. Run any changed command examples. Apply the skill checks too if a template or chat instruction changes behavior. |
+| Skill or launcher | Run the [lock check, locked tests and wheel build](README.md#verify-a-change) in each affected project. Include the root suite for discovery, menu, packaging or resource changes. For chat changes, walk through an affected conversation. |
+| Scaffold | Compare files and empty placeholders with the skill plan. For a search skill, run the [scaffold checks](#39-verification). Confirm `safety list` marks the command as scaffolded. State which behavior remains unimplemented. |
+
+For new or changed skills, check that the `SKILL.md` name matches the directory and the description is present. For runnable commands, compare `safety list` with the command and description in `pyproject.toml`. Validate changed data against the applicable JSON Schema. For a schema change, check one input that should pass and one that should fail.
+
+For changes to safety decisions, confirm the relevant cases in the locked suites and report the observed outcome.
+
+| Suite | Regression to check |
+|---|---|
+| [Emergency Action Plan](skills/emergency-action-plan/tests/test_eap.py) | Reject immediate evacuation paired with stay-behind duties and preserve existing drafts (#22). |
+| [Surface Inspection Plan](skills/surface-inspection-plan/tests/test_sip.py) | Check platform size with or without a cage (#23). Apply the pit exception only below 10 feet with all conditions met (#24). Keep unknown or conflicting protection distinct from confirmed absence (#25). |
+| [Standard](skills/standard/tests/test_standard.py) | End the agency review early only for documented full coverage (#26). |
+| [Lab Testing](skills/lab-testing/tests/test_lab_testing.py) | Keep missing evidence open and calculate the ordinary renewal window only from a confirmed expiration (#27). |
+
+Run folder checks on tracked files from the proposed commit. Exclude local `.venv/`, `build/`, `dist/` and `*.egg-info/` outputs. For [viewer changes](#21-desktop-image-viewers), run both the HazCom and Surface Inspection Plan suites. Repeat the checks from [#32](https://github.com/andmigque/serious-safety/issues/32) on both skills with the same Exemplar Python revision. Record the revision and each result.
 
 ### 1.2 Review branches
 
