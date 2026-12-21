@@ -179,7 +179,12 @@ class Search:
         Raises:
             ValueError: The citation does not identify a bundled paragraph.
         """
-        if re.search(r"§|\d+\.\d+|^(?:paragraph\s*)?\(", self._original, re.IGNORECASE):
+        if re.search(r"§|\d+\.\d+", self._original) or re.fullmatch(
+            r"(?:paragraph\s*)?\(\s*(?:[a-z]|\d+|[ivx]+)\s*\)"
+            r"(?:\s*\(\s*[a-z0-9]+\s*\))*",
+            self._original,
+            re.IGNORECASE,
+        ):
             return (self._resolve_citation(glossary),)
         return tuple(
             sorted(glossary.definitions, key=self._rank, reverse=True)[:RESULT_LIMIT]
