@@ -20,6 +20,13 @@ type RawAnswers = dict[str, str | list[str]]
 
 
 @dataclass(frozen=True)
+class ResourceRecord:
+    questionnaire: str
+    schema: str
+    template: str
+
+
+@dataclass(frozen=True)
 class QuestionRecord:
     name: str
     message: str
@@ -96,37 +103,24 @@ class Resources:
         """
         self._root = root
 
-    def read(self) -> InterviewRecord:
-        """Read the three resources and validate the questionnaire.
+    def read(self) -> ResourceRecord:
+        """Read the three interview files as UTF-8 text.
 
         Args:
             No arguments.
         Returns:
-            The question groups, delivery prompts and Markdown source.
+            The original questionnaire, schema and Markdown source.
         Raises:
-            ResourceError: A file is unreadable or its contents are invalid.
+            ResourceError: A file cannot be read as UTF-8.
         """
         try:
-            data = json.loads(self._read_text("data/eap.json"))
-            schema = json.loads(self._read_text("schema/eap.schema.json"))
-            template = self._read_text("templates/EAP.md")
-            Draft202012Validator.check_schema(schema)
-            Draft202012Validator(schema).validate(data)
-        except (OSError, ValueError, SchemaError, ValidationError) as error:
+            return ResourceRecord(
+                self._read_text("data/eap.json"),
+                self._read_text("schema/eap.schema.json"),
+                self._read_text("templates/EAP.md"),
+            )
+        except (OSError, UnicodeError) as error:
             raise ResourceError(f"Cannot load the EAP interview. {error}") from error
-
-        questions = [q for step in data["steps"] for q in step["questions"]]
-        for item in [*questions, data["output"]]:
-            item["choices"] = tuple(item.get("choices", {}).items())
-            item["when"] = next(iter(item.get("when", {}).items()), ())
-
-        steps = []
-        for step in data["steps"]:
-            records = tuple(QuestionRecord(**q) for q in step["questions"])
-            steps.append(StepRecord(step["title"], records))
-        return InterviewRecord(
-            tuple(steps), QuestionRecord(**data["output"]), data["occupied"], template
-        )
 
     # Private because only this reader resolves files relative to the checkout.
     def _read_text(self, name: str) -> str:
@@ -141,6 +135,80 @@ class Resources:
             UnicodeError: The file contains invalid UTF-8.
         """
         return (self._root / name).read_text(encoding="utf-8")
+
+
+class Questionnaire:
+    """Interpret an interview definition independently of its file location."""
+
+    def __init__(self, source: ResourceRecord) -> None:
+        """Decode the questionnaire and its schema.
+
+        Args:
+            source: The text of the three interview resources.
+        Returns:
+            Initializes the questionnaire.
+        Raises:
+            ResourceError: A JSON document is malformed.
+        """
+        try:
+            self._data = json.loads(source.questionnaire)
+            self._schema = json.loads(source.schema)
+        except json.JSONDecodeError as error:
+            raise ResourceError(f"Cannot decode the EAP interview. {error}") from error
+        self._template = source.template
+
+    def validate(self) -> None:
+        """Check the schema and the questionnaire it describes.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes when both documents are valid.
+        Raises:
+            ResourceError: The schema or questionnaire is invalid.
+        """
+        try:
+            Draft202012Validator.check_schema(self._schema)
+            Draft202012Validator(self._schema).validate(self._data)
+        except (SchemaError, ValidationError) as error:
+            raise ResourceError(f"Invalid EAP interview. {error}") from error
+
+    def build(self) -> InterviewRecord:
+        """Build the interview records from a validated questionnaire.
+
+        Args:
+            No arguments.
+        Returns:
+            The ordered steps, delivery prompts and Markdown template.
+        Raises:
+            No expected exceptions after validation.
+        """
+        steps = []
+        for step in self._data["steps"]:
+            questions = tuple(self._question(q) for q in step["questions"])
+            steps.append(StepRecord(step["title"], questions))
+        return InterviewRecord(
+            tuple(steps),
+            self._question(self._data["output"]),
+            self._data["occupied"],
+            self._template,
+        )
+
+    # Private because only the builder converts validated JSON into question records.
+    def _question(self, item: dict) -> QuestionRecord:
+        """Freeze the choices and follow-up condition without changing the input.
+
+        Args:
+            item: A validated question definition.
+        Returns:
+            An immutable question record.
+        Raises:
+            No expected exceptions after validation.
+        """
+        fields = item.copy()
+        fields["choices"] = tuple(item.get("choices", {}).items())
+        fields["when"] = next(iter(item.get("when", {}).items()), ())
+        return QuestionRecord(**fields)
 
 
 class QuestionRules:
@@ -502,7 +570,10 @@ def main(
         typer.Exit: Invalid input, cancellation or a file error prevented completion.
     """
     try:
-        interview = Resources().read()
+        source = Resources().read()
+        questionnaire = Questionnaire(source)
+        questionnaire.validate()
+        interview = questionnaire.build()
         if stdin:
             answers = AnswerReader(sys.stdin).read()
         elif sys.stdin.isatty():

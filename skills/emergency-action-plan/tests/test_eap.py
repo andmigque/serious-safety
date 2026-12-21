@@ -21,6 +21,7 @@ from scripts.eap_cli import (
     PlanRecord,
     PlanRenderer,
     Prompts,
+    Questionnaire,
     RenderError,
     ResourceError,
     Resources,
@@ -125,8 +126,10 @@ class EmergencyActionPlanTest(unittest.TestCase):
         Raises:
             AssertionError: Records cannot be compared by value or the plan changes.
         """
-        interview = Resources().read()
-        self.assertIn(Resources().read(), {interview})
+        questionnaire = Questionnaire(Resources().read())
+        questionnaire.validate()
+        interview = questionnaire.build()
+        self.assertIn(questionnaire.build(), {interview})
         responses = AnswerValidator(interview).validate(self.answers)
         renderer = PlanRenderer(interview.template)
         original = renderer.render(responses)
