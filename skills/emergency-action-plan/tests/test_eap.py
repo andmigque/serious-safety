@@ -27,6 +27,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
         """
         directory = self.enterContext(TemporaryDirectory())
         self.enterContext(chdir(directory))
+        self.runner = CliRunner()
         self.answers = {
             "company": "Maple Works",
             "street": "18 Lake Street",
@@ -48,8 +49,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
             "accounting": "Supervisors check the shift roster.",
         }
 
-    @staticmethod
-    def invoke(payload: str, *flags: str) -> Result:
+    def invoke(self, payload: str, *flags: str) -> Result:
         """Send one interview to the CLI without hiding unexpected exceptions.
 
         Args:
@@ -60,7 +60,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
         Raises:
             Exception: An unexpected failure escapes the CLI.
         """
-        return CliRunner().invoke(
+        return self.runner.invoke(
             app, ["--stdin", *flags], input=payload, catch_exceptions=False
         )
 
@@ -124,7 +124,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
         ):
             terminal.stdin.isatty.return_value = True
             ask.side_effect = lambda question, heading="": responses[question.name]
-            result = CliRunner().invoke(app, [], catch_exceptions=False)
+            result = self.runner.invoke(app, [], catch_exceptions=False)
         self.assertEqual(result.exit_code, 0, result.output)
         order = [call.args[0].name for call in ask.call_args_list]
         self.assertEqual(
@@ -164,7 +164,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
         ):
             terminal.stdin.isatty.return_value = True
             prompt.return_value.unsafe_ask.side_effect = KeyboardInterrupt
-            result = CliRunner().invoke(app, ["--write"])
+            result = self.runner.invoke(app, ["--write"])
         self.assertEqual(result.exit_code, 130)
         self.assertFalse(any(Path.cwd().iterdir()))
 
@@ -304,7 +304,7 @@ class EmergencyActionPlanTest(unittest.TestCase):
         ):
             terminal.stdin.isatty.return_value = True
             confirm.return_value.unsafe_ask.return_value = True
-            result = CliRunner().invoke(app, ["--write"], catch_exceptions=False)
+            result = self.runner.invoke(app, ["--write"], catch_exceptions=False)
         confirm.assert_called_once()
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertIn(self.answers["company"], result.stdout)

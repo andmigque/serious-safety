@@ -29,7 +29,7 @@ Use the arrow keys and Enter for single selections. For alerts, toggle each appl
 
 If `drafts/eap.md` already exists, the interview offers to display the new plan and leaves the previous draft intact. A noninteractive save returns an error in this case.
 
-The launcher runs the locked project with Python 3.13 or later. To install a standalone command from this directory, run `uv tool install --editable .` and then `eap`.
+The launcher runs the locked project with Python 3.13 or later. To run `eap` from any directory, use `uv tool install --editable .` from the skill directory. Keep the checkout in place so the command can read its questionnaire, schema and Markdown template.
 
 ## 3. Render collected answers
 

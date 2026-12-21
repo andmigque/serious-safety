@@ -19,8 +19,3 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 package-dir = {"" = "scripts"}
 py-modules = ["eap_cli"]
-
-[tool.setuptools.data-files]
-"share/emergency-action-plan/data" = ["data/eap.json"]
-"share/emergency-action-plan/schema" = ["schema/eap.schema.json"]
-"share/emergency-action-plan/templates" = ["templates/EAP.md"]

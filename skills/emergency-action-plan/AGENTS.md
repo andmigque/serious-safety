@@ -10,7 +10,7 @@ Guide a user through the supplied ten-step interview for one workplace. Render o
 |---|---|
 | [SKILL.md](SKILL.md) | Chat interview, terminal instructions and sources |
 | [eap.sh](eap.sh) | Execute the locked uv project while preserving the caller's directory |
-| [pyproject.toml](pyproject.toml) | Register `eap = eap_cli:app` and include the questionnaire, schema and template in the wheel |
+| [pyproject.toml](pyproject.toml) | Register `eap = eap_cli:app` for editable installation |
 | [uv.lock](uv.lock) | Pin the dependencies for Python 3.13 and later |
 | [data/eap.json](data/eap.json) | Keep the steps, questions, choices, follow-up conditions and delivery prompt together |
 | [schema/eap.schema.json](schema/eap.schema.json) | Check the ten-step questionnaire against JSON Schema Draft 2020-12 |
@@ -20,7 +20,7 @@ Guide a user through the supplied ten-step interview for one workplace. Render o
 
 ## 3. Execution order
 
-1. Parse `--stdin` and `--write` with Typer. Load the resources from the checkout or the installed wheel and validate the questionnaire.
+1. Parse `--stdin` and `--write` with Typer. Load the resources relative to the CLI module in the skill directory and validate the questionnaire.
 2. Read a JSON answer object from standard input when requested. Otherwise, present the same questions in order with Questionary. Advance the step number once per group. A follow-up belongs to its parent step.
 3. Build the answer schema from the applicable questions. Require nonblank text, enforce single and multiple choices and reject unrecognized or inactive fields. Keep choices and branching in the questionnaire so that both input modes agree.
 4. Render the [Markdown template](templates/EAP.md) using Python's `string.Template`. Preserve the user's text and include only selected options. Treat inserted text as data.
@@ -34,7 +34,7 @@ Run from the skill directory.
 uv lock --check
 uv sync --locked
 uv run --locked python -m unittest -v
-uv build --wheel
+uv tool install --editable .
 ./eap.sh --help
 ```
 
@@ -47,4 +47,4 @@ Test the launcher by path from an empty working directory. Select multiple alert
 - Only selected policies, alert methods and assignments appear.
 - The displayed and saved Markdown match for the same answers.
 - Display, cancellation and invalid answers create no draft. A second save preserves the original.
-- The launcher and installed command find their resources outside the checkout.
+- The launcher and editable command read their resources from the checkout even when invoked from another directory.

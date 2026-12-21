@@ -15,6 +15,7 @@ import typer
 from jsonschema import Draft202012Validator, ValidationError
 
 app = typer.Typer(add_completion=False)
+DRAFT = Path("drafts/eap.md")
 type Answers = dict[str, str | list[str]]
 
 
@@ -30,6 +31,46 @@ class Question:
     pattern: str = r"\S"
     hint: str = "Enter a response."
 
+    def applies(self, answers: Answers) -> bool:
+        """Check the controlling selection for a follow-up.
+
+        Args:
+            answers: Selections made so far.
+        Returns:
+            Whether to ask for and accept this response.
+        Raises:
+            No expected exceptions.
+        """
+        if not self.when:
+            return True
+        parent, choice = next(iter(self.when.items()))
+        selected = answers.get(parent, "")
+        return choice in selected if isinstance(selected, list) else selected == choice
+
+    def schema(self) -> dict:
+        """Build the JSON Schema for this question's answer.
+
+        Args:
+            No arguments.
+        Returns:
+            The constraints shared by Questionary and JSON input.
+        Raises:
+            No expected exceptions.
+        """
+        if self.choices:
+            choice = {"enum": list(self.choices)}
+            if self.multiple:
+                return {
+                    "type": "array",
+                    "items": choice,
+                    "minItems": 1,
+                    "uniqueItems": True,
+                }
+            return choice
+        if self.optional:
+            return {"type": "string"}
+        return {"type": "string", "pattern": self.pattern}
+
 
 @dataclass(frozen=True)
 class Step:
@@ -44,91 +85,10 @@ class Interview:
     occupied: str
     template: Template
 
-
-class Resources:
-    """Read the same interview from an editable checkout or an installed wheel."""
-
-    @staticmethod
-    def read() -> Interview:
-        """Load and validate the questionnaire before asking for workplace details.
-
-        Args:
-            No arguments.
-        Returns:
-            The ten steps, delivery prompts and Markdown template.
-        Raises:
-            OSError: A resource cannot be read.
-            ValueError: A file has invalid encoding or JSON.
-            ValidationError: The questionnaire does not match its schema.
-        """
-        root = Path(__file__).resolve().parents[1]
-        if not (root / "data/eap.json").is_file():
-            root = Path(sys.prefix) / "share/emergency-action-plan"
-        data = json.loads((root / "data/eap.json").read_text(encoding="utf-8"))
-        schema = json.loads(
-            (root / "schema/eap.schema.json").read_text(encoding="utf-8")
-        )
-        Draft202012Validator(schema).validate(data)
-        steps = tuple(
-            Step(step["title"], tuple(Question(**item) for item in step["questions"]))
-            for step in data["steps"]
-        )
-        template = Template((root / "templates/EAP.md").read_text(encoding="utf-8"))
-        return Interview(steps, Question(**data["output"]), data["occupied"], template)
-
-
-class Responses:
-    """Use the interview's choice keys and branching rules for both input modes."""
-
-    @staticmethod
-    def applies(question: Question, answers: Answers) -> bool:
-        """Check the controlling selection for a follow-up.
-
-        Args:
-            question: Question being considered.
-            answers: Selections made so far.
-        Returns:
-            Whether to ask for and accept this response.
-        Raises:
-            No expected exceptions.
-        """
-        if not question.when:
-            return True
-        parent, choice = next(iter(question.when.items()))
-        selected = answers.get(parent, "")
-        return choice in selected if isinstance(selected, list) else selected == choice
-
-    @staticmethod
-    def schema(question: Question) -> dict:
-        """Build the JSON Schema for a response from its question.
-
-        Args:
-            question: A text, selection or multiple-selection question.
-        Returns:
-            The constraints shared by Questionary and JSON input.
-        Raises:
-            No expected exceptions.
-        """
-        if question.choices:
-            choice = {"enum": list(question.choices)}
-            if question.multiple:
-                return {
-                    "type": "array",
-                    "items": choice,
-                    "minItems": 1,
-                    "uniqueItems": True,
-                }
-            return choice
-        if question.optional:
-            return {"type": "string"}
-        return {"type": "string", "pattern": question.pattern}
-
-    @staticmethod
-    def validate(steps: tuple[Step, ...], answers: Answers) -> None:
+    def validate(self, answers: Answers) -> None:
         """Require exactly the active responses before rendering a plan.
 
         Args:
-            steps: The ordered interview.
             answers: The complete set of responses.
         Returns:
             Completes when all responses are valid.
@@ -139,13 +99,13 @@ class Responses:
             raise ValueError("Supply one JSON object of answers.")
         active = {
             question.name: question
-            for step in steps
+            for step in self.steps
             for question in step.questions
-            if Responses.applies(question, answers)
+            if question.applies(answers)
         }
         schema = {
             "type": "object",
-            "properties": {key: Responses.schema(q) for key, q in active.items()},
+            "properties": {key: q.schema() for key, q in active.items()},
             "required": [key for key, q in active.items() if not q.optional],
             "additionalProperties": False,
         }
@@ -157,11 +117,46 @@ class Responses:
             raise ValueError(error.message) from error
 
 
+@dataclass(frozen=True)
+class Resources:
+    """Read the interview files from the skill directory."""
+
+    root: Path = Path(__file__).resolve().parents[1]
+
+    def read(self) -> Interview:
+        """Load and validate the questionnaire before asking for workplace details.
+
+        Args:
+            No arguments.
+        Returns:
+            The ten steps, delivery prompts and Markdown template.
+        Raises:
+            OSError: A resource cannot be read.
+            ValueError: A file has invalid encoding or JSON.
+            ValidationError: The questionnaire does not match its schema.
+        """
+        data = json.loads((self.root / "data/eap.json").read_text(encoding="utf-8"))
+        schema = json.loads(
+            (self.root / "schema/eap.schema.json").read_text(encoding="utf-8")
+        )
+        Draft202012Validator(schema).validate(data)
+        steps = tuple(
+            Step(step["title"], tuple(Question(**item) for item in step["questions"]))
+            for step in data["steps"]
+        )
+        path = self.root / "templates/EAP.md"
+        template = Template(path.read_text(encoding="utf-8"))
+        return Interview(steps, Question(**data["output"]), data["occupied"], template)
+
+
+@dataclass(frozen=True)
 class Prompts:
     """Collect responses in a terminal without saving a partial interview."""
 
-    @staticmethod
-    def ask(question: Question, heading: str = "") -> str | list[str]:
+    steps: tuple[Step, ...]
+    columns: int
+
+    def ask(self, question: Question, heading: str = "") -> str | list[str]:
         """Prompt for one response and keep invalid entries in the current step.
 
         Args:
@@ -174,12 +169,12 @@ class Prompts:
             EOFError: Input ended during the interview.
         """
         message = heading + question.message
-        width = max(10, get_terminal_size().columns - 6)
+        width = max(10, self.columns - 6)
         choices = [
             questionary.Choice(fill(label, width, subsequent_indent="   "), value=key)
             for key, label in question.choices.items()
         ]
-        validator = Draft202012Validator(Responses.schema(question))
+        validator = Draft202012Validator(question.schema())
         if question.multiple:
             return questionary.checkbox(
                 message,
@@ -193,12 +188,11 @@ class Prompts:
             validate=lambda value: validator.is_valid(value.strip()) or question.hint,
         ).unsafe_ask().strip()
 
-    @staticmethod
-    def collect(steps: tuple[Step, ...]) -> Answers:
+    def collect(self) -> Answers:
         """Walk through each applicable question in step order.
 
         Args:
-            steps: The ordered interview.
+            No arguments.
         Returns:
             The user's answers keyed by question name.
         Raises:
@@ -206,26 +200,26 @@ class Prompts:
             EOFError: Input ended during the interview.
         """
         answers: Answers = {}
-        for number, step in enumerate(steps, start=1):
-            heading = f"Step {number} of {len(steps)} — {step.title}\n"
+        for number, step in enumerate(self.steps, start=1):
+            heading = f"Step {number} of {len(self.steps)} — {step.title}\n"
             for question in step.questions:
-                if Responses.applies(question, answers):
-                    answers[question.name] = Prompts.ask(question, heading)
+                if question.applies(answers):
+                    answers[question.name] = self.ask(question, heading)
                     heading = ""
         return answers
 
 
+@dataclass(frozen=True)
 class Plan:
     """Render the chosen statements and save only on explicit request."""
 
-    destination = Path("drafts/eap.md")
+    interview: Interview
+    destination: Path = DRAFT
 
-    @staticmethod
-    def render(interview: Interview, answers: Answers) -> str:
+    def render(self, answers: Answers) -> str:
         """Insert each selected statement and its applicable details into Markdown.
 
         Args:
-            interview: Validated questions and the plan template.
             answers: Validated responses for the active questions.
         Returns:
             A complete Markdown document ending with a newline.
@@ -234,7 +228,7 @@ class Plan:
             ValueError: The template contains an invalid placeholder.
         """
         values: dict[str, str] = {}
-        for step in interview.steps:
+        for step in self.interview.steps:
             details = {}
             for follow_up in step.questions:
                 if follow_up.when and follow_up.name in answers:
@@ -257,10 +251,9 @@ class Plan:
                     values[name] = f"{statement}\n\n{detail}" if detail else statement
                 else:
                     values[name] = answer.strip() or question.empty
-        return interview.template.substitute(values)
+        return self.interview.template.substitute(values)
 
-    @classmethod
-    def write(cls, markdown: str) -> Path:
+    def write(self, markdown: str) -> Path:
         """Create a new draft relative to the caller's working directory.
 
         Args:
@@ -271,12 +264,12 @@ class Plan:
             FileExistsError: The draft already exists.
             OSError: The destination cannot be created or written.
         """
-        cls.destination.parent.mkdir(exist_ok=True)
+        self.destination.parent.mkdir(exist_ok=True)
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-        descriptor = os.open(cls.destination, flags, 0o600)
+        descriptor = os.open(self.destination, flags, 0o600)
         with os.fdopen(descriptor, "w", encoding="utf-8") as draft:
             draft.write(markdown)
-        return cls.destination
+        return self.destination
 
 
 @app.command(help="Build a ten-step emergency action plan.")
@@ -285,7 +278,7 @@ def main(
         bool, typer.Option("--stdin", help="Read JSON answers from standard input.")
     ] = False,
     write: Annotated[
-        bool, typer.Option("--write", help=f"Save a new draft at {Plan.destination}.")
+        bool, typer.Option("--write", help=f"Save a new draft at {DRAFT}.")
     ] = False,
 ) -> None:
     """Build a ten-step emergency action plan.
@@ -299,22 +292,24 @@ def main(
         typer.Exit: Invalid input, cancellation or a file error prevented completion.
     """
     try:
-        interview = Resources.read()
+        interview = Resources().read()
         if stdin:
             answers = json.load(sys.stdin)
         elif sys.stdin.isatty():
-            answers = Prompts.collect(interview.steps)
+            prompts = Prompts(interview.steps, get_terminal_size().columns)
+            answers = prompts.collect()
         else:
             raise ValueError(
                 "Run eap in a terminal or use --stdin with a JSON answer object."
             )
-        Responses.validate(interview.steps, answers)
-        markdown = Plan.render(interview, answers)
+        interview.validate(answers)
+        plan = Plan(interview)
+        markdown = plan.render(answers)
         if not stdin and not write:
-            write = Prompts.ask(interview.output) == "write"
+            write = prompts.ask(interview.output) == "write"
         if write:
             try:
-                path = Plan.write(markdown)
+                path = plan.write(markdown)
             except FileExistsError:
                 if stdin:
                     raise
