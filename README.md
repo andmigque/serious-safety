@@ -104,6 +104,24 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, ru
 
 Select a heading to read the complete section with its citation and PDF pages. The [Rules of Procedure skill](skills/rules-of-procedure/SKILL.md) also explains how to install `oshrc` as a standalone command.
 
+### Look up a Part 1910 definition
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run the launcher from the repository root.
+
+```bash
+./skills/define/define.sh "national consensus standard"
+```
+
+Choose a term to see the full definition, scope and citation. With redirected input or output, `define` displays the closest definition immediately.
+
+### Review which standards apply
+
+Run `./skills/standard/standard.sh` with uv. Supply the working condition, agency authority and candidate standards. The review shows the relevant paragraphs and leaves unresolved scope questions open. For JSON input, see the [paper mill example](skills/standard/SKILL.md#3-noninteractive-input).
+
+### Review a testing laboratory
+
+Run `./skills/lab-testing/lab_testing.sh` with uv. Review one site and item, then check the evidence gaps and deadlines for the selected procedure. See the [renewal example](skills/lab-testing/SKILL.md#31-json-input) for JSON input.
+
 ### Draft an emergency action plan
 
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, start the interview from the repository root.
@@ -123,24 +141,6 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, st
 ```
 
 Enter each area and its equipment configurations. The plan includes applicable inspection procedures, required intervals and blank checklists based on 29 CFR Part 1910, Subpart D. After display, select a figure with Enter or choose **Done**. Use `--write` to create `drafts/sip.md` in the current working directory. An existing draft is preserved.
-
-### Look up a Part 1910 definition
-
-With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, run the launcher from the repository root.
-
-```bash
-./skills/define/define.sh "national consensus standard"
-```
-
-Choose a term to see the full definition, scope and citation. With redirected input or output, `define` displays the closest definition immediately.
-
-### Review which standards apply
-
-Run `./skills/standard/standard.sh` with uv. Supply the working condition, agency authority and candidate standards. The review shows the relevant paragraphs and leaves unresolved scope questions open. For JSON input, see the [paper mill example](skills/standard/SKILL.md#3-noninteractive-input).
-
-### Review a testing laboratory
-
-Run `./skills/lab-testing/lab_testing.sh` with uv. Review one site and item, then check the evidence gaps and deadlines for the selected procedure. See the [renewal example](skills/lab-testing/SKILL.md#31-json-input) for JSON input.
 
 ## How the search skills work
 
