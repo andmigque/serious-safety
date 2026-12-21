@@ -68,7 +68,7 @@ The individual launchers below also work independently.
 
 ### Search OSHA publications
 
-From the repository root, run these launchers as your regular user. If uv is missing, they can install it through `pipx` and may prompt for `sudo` to install `pipx`.
+From the repository root, run these launchers as your regular user. Each uses its own checkout’s lockfile and local `.venv`, leaving any installed `hazcom` or `rights` command unchanged. If uv is missing, the launchers can install it through `pipx` and may prompt for `sudo` to install `pipx`.
 
 ```bash
 ./skills/hazard-communication/hazcom.sh "flame over circle"
@@ -80,7 +80,14 @@ Use the arrow keys and Enter to open one of the three matches, or choose **Exit*
 - For `flame over circle`, select **Pictograms**. Press Enter on **Figure 1** to open the chart or choose **Done** to skip images.
 - For `violations`, select **Types of Violations**.
 
-After setup, run the installed command from any directory. If your shell can’t find the command, reopen the terminal.
+To use the short commands from any directory, install the tools separately from the repository root.
+
+```bash
+uv tool install --editable ./skills/hazard-communication
+uv tool install --editable ./skills/post-inspection
+```
+
+If your shell can’t find the commands, run `uv tool update-shell` and reopen the terminal.
 
 ```bash
 hazcom "signal words"
@@ -92,7 +99,7 @@ rights "1903.19"
 rights --help
 ```
 
-Both commands read files from the checkout used for installation. If you move the checkout or switch copies, run `uv tool install --editable .` from the selected skill directory to point the command at the right files. See [Hazard Communication](skills/hazard-communication/SKILL.md#manual-installation) or [Post-Inspection](skills/post-inspection/SKILL.md#manual-installation).
+Both installed commands read files from the checkout used for installation. If you move the checkout or switch copies, run `uv tool install --reinstall --editable .` from the selected skill directory. See [Hazard Communication](skills/hazard-communication/SKILL.md#manual-installation) or [Post-Inspection](skills/post-inspection/SKILL.md#manual-installation).
 
 ### Look up an OSHRC rule
 
@@ -329,7 +336,7 @@ The plans below describe the three Part 1910 skills in [Available skills](#avail
 
 ### Verify a change
 
-Run these checks from the repository root for the launcher, or from the directory of the skill you changed. The [root tests](tests/test_safety.py) run OSHRC and Surface Inspection Plan in temporary checkouts whose paths contain spaces.
+Run these checks from the repository root for the launcher, or from the directory of the skill you changed. The [root tests](tests/test_safety.py) run OSHRC, Surface Inspection Plan and the two Linux booklet launchers in temporary checkouts whose paths contain spaces.
 
 ```bash
 uv lock --check
