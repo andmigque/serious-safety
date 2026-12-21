@@ -27,7 +27,7 @@ HazCom searches a historical brief. For current compliance questions, check the 
 
 ### In ChatGPT
 
-Enable the Serious Safety plugin and ask a question in plain language. Available skills depend on the installed version.
+Enable the Serious Safety plugin and ask a question in plain language. Available skills depend on the [installed release](#check-the-installed-plugin).
 
 > Where can I find the posting requirements for an OSHA citation?
 
@@ -44,6 +44,15 @@ Enable the Serious Safety plugin and ask a question in plain language. Available
 > How do I check whether the general noise standard applies in a paper mill?
 
 > Walk me through an NRTL renewal review for our testing laboratory.
+
+#### Check the installed plugin
+
+The ChatGPT release number and the GitHub tag identify different packages. The [GitHub v1.0.0 tag](https://github.com/andmigque/serious-safety/tree/v1.0.0/skills) contains only Post-Inspection.
+
+| ChatGPT release | Included skills | HazCom image menu |
+|---|---|---|
+| 0.4.0 | Emergency Action Plan, Hazard Communication and Post-Inspection | Space selects images. Enter opens the selection or skips an empty selection. |
+| 0.5.0 | All [eight skills at c5255f3](https://github.com/andmigque/serious-safety/tree/c5255f331dd41d44993b22732b050b2564b5114dbb6f8be056838f1636add1a0/skills), adding Define, Lab Testing, Rules of Procedure, Standard and Surface Inspection Plan | Enter opens the highlighted image. Choose **Done** to leave without opening one. |
 
 ### On Linux
 
@@ -345,6 +354,19 @@ uv build --wheel
 ```
 
 Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Describe the change and checks under **1. Summary**. Link related issues under **2. Related issues** or state that none apply.
+
+### Verify a plugin release
+
+1. Record the ChatGPT version and the source commit used for the package. From a clean checkout of that commit, run `git rev-parse HEAD` and `git ls-files 'skills/*/SKILL.md'`.
+2. Compare the paths and contents of those guides with the release archive and the skills available in a fresh chat. Check the corresponding commands and menu data. Record any missing or changed files against the selected commit. A later change on `main` can explain a difference.
+3. For releases with the [Enter and Done controls](skills/hazard-communication/SKILL.md#linux-quick-start), run the [HazCom tests](skills/hazard-communication/tests/test_hazcom.py) and try the menu in a terminal from the repository root.
+
+```bash
+uv run --locked --project skills/hazard-communication python -m unittest discover -s skills/hazard-communication/tests
+uv run --locked --project skills/hazard-communication hazcom "oxidizers"
+```
+
+Choose **Pictograms**, then press Enter on **Figure 1**. Confirm that the viewer receives `pictograms.png`. Repeat the search and choose **Done** at the image menu. No image should open on the second run.
 
 [GPL-3.0 license](LICENSE) · [HazCom artwork license](skills/hazard-communication/templates/NOTICE.txt)
 
