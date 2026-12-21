@@ -1,68 +1,76 @@
 {
+  "introduction": "Which safety rules fit this job?\n\nWe’ll compare any workplace rules you have and list what to check next. You can start without a rule number. This interview does not search for new rules.\n\nUse the arrow keys and Enter to choose. At a text question, type ? for an example.",
   "steps": [
     {
-      "title": "Working condition",
+      "title": "Describe the job",
+      "explanation": "Where people work and who employs them help determine which safety rules to check.",
       "questions": [
         {
           "name": "location",
-          "message": "Where is the work performed? Include the state or territory, or identify the offshore location.",
-          "label": "Work location"
+          "message": "Where is the job? Include the state or territory and the work setting.",
+          "label": "Work location",
+          "help": "For example, “an outdoor loading dock in Ohio.” For offshore work, identify the location."
         },
         {
           "name": "condition",
-          "message": "Which working condition, practice, method, operation or process are you reviewing?",
-          "label": "Working condition"
+          "message": "What are people doing, and what could hurt them? For example, loading trucks in direct sun.",
+          "label": "Task and hazard",
+          "help": "For example, “Loading trucks in direct sun for four hours.” A task, a hazard and the time exposed are more useful than a hazard name alone."
         },
         {
           "name": "workers",
-          "message": "Who performs the work, and who employs them?",
-          "label": "Workers and employer"
+          "message": "Who does this work, and who employs them? For example, warehouse staff hired by a retailer.",
+          "label": "Workers and employer",
+          "help": "For example, “Warehouse staff employed by the store” or “Drivers employed by a contractor.” Include the employer type if you know it. You can leave out personal names."
         }
       ]
     },
     {
-      "title": "Other agency authority",
+      "title": "Check for another safety agency",
+      "explanation": "Another agency can cover one hazard and leave others to OSHA. A radiation rule at a plant, for example, doesn’t cover heat on the loading dock. Consider federal agencies outside the Labor Department and state nuclear regulators working under a federal agreement.",
       "questions": [
         {
           "name": "authority",
-          "message": "Does another federal agency outside the Department of Labor, or a state agency acting under section 274 of the Atomic Energy Act, exercise statutory authority to prescribe or enforce occupational safety or health rules for this condition? Choose Unknown if you cannot identify the rule or action.",
+          "message": "Does one of these agencies set or enforce a safety rule for this exact risk?",
           "choices": {
-            "yes": "Yes",
-            "no": "No",
-            "unknown": "Unknown"
+            "unknown": "I’m not sure",
+            "yes": "Yes, I can point to the rule or action",
+            "no": "No, I checked and found none"
           },
-          "label": "Exercise of statutory authority"
+          "label": "Another agency’s safety rule"
         },
         {
           "name": "authority_basis",
-          "message": "Identify the agency, the rule or action, and the conditions it covers.",
+          "message": "Which agency, and what does it require for this work?",
           "when": {
             "authority": "yes"
           },
-          "label": "Agency and basis",
-          "evidence": true
+          "label": "Agency and rule",
+          "evidence": true,
+          "help": "Look for a rule or notice naming the activity and the hazard. A permit or a visit about a different issue is not enough."
         },
         {
           "name": "authority_scope",
-          "message": "How much of this working condition does the documented exercise of authority cover?",
+          "message": "How much of the risk you described does its rule cover?",
           "choices": {
-            "full": "The entire condition",
-            "partial": "Only part of the condition",
-            "unknown": "Coverage is unresolved"
+            "unknown": "I’m not sure how far it goes",
+            "full": "All of it",
+            "partial": "Only part of it"
           },
           "when": {
             "authority": "yes"
           },
-          "label": "Extent of agency coverage"
+          "label": "What that agency covers"
         },
         {
           "name": "authority_remainder",
-          "message": "Which aspects remain outside that agency's authority? Review only those aspects in the next steps.",
+          "message": "Which tasks or risks does the agency’s rule leave out?",
           "when": {
             "authority_scope": "partial"
           },
-          "label": "Aspects left for review",
-          "evidence": true
+          "label": "What still needs review",
+          "evidence": true,
+          "help": "If a rule covers radiation handling but leaves out work in the heat, describe the hot work here. The remaining steps focus on that work."
         }
       ],
       "stop_when": {
@@ -70,86 +78,95 @@
       }
     },
     {
-      "title": "Particular standard",
+      "title": "Look for a rule written for this job",
+      "explanation": "OSHA calls a safety rule a standard. A rule written for a specific job can take priority over a broader one. For example, a ship repair rule can specify which protective gear workers must wear.",
       "questions": [
         {
           "name": "specific",
-          "message": "Does a particular standard specifically cover this condition? Choose Unknown if the citation or scope is unclear.",
+          "message": "Have you found an OSHA rule that directly addresses this task or hazard?",
           "choices": {
-            "yes": "Yes",
-            "no": "No",
-            "unknown": "Unknown"
+            "unknown": "I’m not sure or haven’t looked yet",
+            "yes": "Yes, I have a rule to check",
+            "no": "I checked and found no rule for this task or hazard"
           },
-          "label": "Particular standard applies"
+          "label": "Rule for this task or hazard"
         },
         {
           "name": "specific_scope",
-          "message": "Give the citation and wording that establish what the particular standard covers.",
+          "message": "What is the rule called, and which work does it cover?",
           "when": {
             "specific": "yes"
           },
-          "label": "Particular standard and scope",
-          "evidence": true
+          "label": "What the narrower rule says",
+          "evidence": true,
+          "help": "Give the title or number if you have it. Look for wording such as “This section applies to…” and describe the task, people and places it names."
         }
       ]
     },
     {
-      "title": "General standard",
+      "title": "Check for a broader rule",
+      "explanation": "A rule that applies across industries can fill gaps. For example, a rule about protective gear might say nothing about loud machinery. You’d still check whether a separate noise rule applies.",
       "questions": [
         {
           "name": "general",
-          "message": "Is there a general standard that would apply by its own terms? Choose Unknown if the citation or scope is unclear.",
+          "message": "Have you found a broader OSHA rule that could cover any part of this work?",
           "choices": {
-            "yes": "Yes",
-            "no": "No",
-            "unknown": "Unknown"
+            "unknown": "I’m not sure or haven’t looked yet",
+            "yes": "Yes, I have a broader rule to check",
+            "no": "I checked and found no broader rule"
           },
-          "label": "General standard otherwise applies"
+          "label": "Broader rule"
         },
         {
           "name": "general_scope",
-          "message": "Give the citation and relevant wording. If a particular standard applies, explain any differences.",
+          "message": "What is that rule called, and what does it ask employers to do?",
           "when": {
             "general": "yes"
           },
-          "label": "General standard and scope",
-          "evidence": true
+          "label": "What the broader rule says",
+          "evidence": true,
+          "help": "Look for who the rule protects and when it applies. For example, the general noise rule covers certain noise exposures across industries."
         },
         {
           "name": "relationship",
-          "message": "How do the general requirements compare with the particular standard?",
+          "message": "Compare what each rule asks you to do. How do they fit together?",
           "choices": {
-            "same": "Different requirements for the same condition",
-            "other": "Only aspects outside the particular standard",
-            "both": "Different requirements for the same condition and coverage of other aspects",
-            "identical": "The same requirements for the same condition",
-            "unknown": "The extent of overlap or the differences are unclear"
+            "unknown": "I can’t tell yet",
+            "same": "They give different instructions for the same risk",
+            "other": "The broader rule covers a separate risk",
+            "both": "They differ on the same risk and the broader rule also covers other risks",
+            "identical": "They give the same instructions for the same risk"
           },
           "when": {
             "specific": "yes",
             "general": "yes"
           },
-          "label": "Comparison"
+          "label": "How the two rules fit"
         },
         {
           "name": "remaining",
-          "message": "Which aspects, if any, fall outside the particular standard? Identify any uncertainties.",
+          "message": "What other parts of the job still need a safety check?",
           "when": {
             "specific": "yes"
           },
-          "label": "Outside the particular standard"
+          "label": "What the narrower rule leaves out",
+          "help": "For example, protective gear for one task might leave noise exposure unaddressed. Enter “none” if you found no gaps or “unknown” if you still need to check."
         }
       ]
     },
     {
-      "title": "Evidence of compliance",
+      "title": "Describe what happens today",
+      "explanation": "Describe what you’ve seen. For example, if people work in the heat, is there drinking water? Can they take breaks somewhere cool? Does anyone record temperatures?",
       "questions": [
         {
           "name": "compliance",
-          "message": "What evidence, if any, shows compliance with an applicable Part 1910 standard for this condition? Identify any gaps.",
-          "label": "Evidence and gaps"
+          "message": "What do people do to stay safe? Mention any records or gaps. Press Enter if you’re unsure.",
+          "label": "Current protections and records",
+          "help": "For example, “The crew takes breaks in a shaded area. We have shift schedules but no temperature readings.” A short description is enough. You do not have to decide whether it meets the law.",
+          "empty": "Unknown"
         }
       ]
     }
-  ]
+  ],
+  "evidence_hint": "If you don’t have the details, type unknown to mark the previous answer as uncertain."
 }

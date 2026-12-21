@@ -1,58 +1,66 @@
-# Applicability of standards
+# Safety review — $condition
 
-## 1. Assessment under 29 CFR § 1910.5
+**Work location** — $location
 
-This review uses the facts and scope descriptions supplied below. Confirm that the workplace falls within paragraph (a) and limit the review to employees, their employment and places of employment under paragraph (d).
+## 1. What to check next
 
 $findings
 
-## 2. Information supplied
+## 2. Your notes
 
 $facts
 
-## 3. Regulatory text for this review
-
 $references
 
-## 4. Source
+<!-- brief -->
+29 CFR § 1910.5 explains how rules fit together. Check the current rules for your location, employer and work. Use `--sources` to include the OSHA text.
 
-[29 CFR § 1910.5, Applicability of standards (eCFR, December 17, 2026, pp. 1–2)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.5).
+<!-- references -->
+## 3. OSHA text for this review
+
+[29 CFR § 1910.5, Applicability of standards (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.5). Check the current rules for your location, employer and work.
 
 <!-- full -->
-**§ 1910.5(b) — Entire condition.** If the identified agency exercises the specified authority over the entire condition as reported, Part 1910 standards do not apply to that condition. Verify the agency action and its scope before relying on this exception.
+**Confirm what the other agency covers.** If the agency you named actually sets or enforces safety rules for this entire situation, OSHA’s Part 1910 rules do not apply to that situation. Check the agency’s rule or notice before relying on that exception. It does not exempt the whole workplace. (§ 1910.5(b))
 
 <!-- partial -->
-**§ 1910.5(b) — Partial coverage.** Limit the exception to conditions covered by the documented agency action. The remaining analysis concerns only the aspects identified outside that scope.
+**Separate the risks.** The other agency’s rule covers only the work you identified. Use the rest of this review for what it leaves out. (§ 1910.5(b))
 
 <!-- no -->
-**§ 1910.5(b) — Other agency authority.** No qualifying exercise of authority was reported. Continue the Part 1910 review.
+**Check the OSHA rules.** You found no other agency setting or enforcing a rule for this risk. (§ 1910.5(b))
 
 <!-- unknown -->
-**§ 1910.5(b) — Authority unresolved.** Verify which agency actually prescribes or enforces safety or health rules for this condition and the extent of its authority. Treat the comparison below as provisional.
+**Check who handles this risk.** Ask your safety lead whether another agency has a rule for this exact hazard. Ask to see the rule or notice before ruling out OSHA coverage. (§ 1910.5(b))
 
 <!-- same -->
-**§ 1910.5(c)(1) — Particular standard prevails.** On the reported overlap, the particular standard takes precedence over the different general standard for the same condition. Confirm the quoted scope and requirements match the work.
+**Use the more specific rule where the two rules disagree.** You reported different instructions for the same risk. Check that the narrower rule names this work and covers the people doing it. It takes priority only where the rules overlap. (§ 1910.5(c)(1))
 
 <!-- other -->
-**§ 1910.5(c)(2) — Other aspects.** Apply the general standard according to its own terms to the aspects outside the particular standard. Keep the particular standard for its own scope.
+**Check the remaining risks separately.** A broader rule can still apply to work the narrower rule leaves out. Look at the section that says who and what the broader rule covers. (§ 1910.5(c)(2))
 
 <!-- identical -->
-**§ 1910.5(c)(1) — No difference identified.** The submitted comparison describes identical requirements. Verify their wording before treating either as displaced.
+**You found the same instructions in both rules.** Verify the wording and who each rule covers before setting either one aside. (§ 1910.5(c)(1))
 
 <!-- specific -->
-**§ 1910.5(c)(1) — Particular standard.** Review the condition against the supplied particular standard within its stated scope. Check any uncovered aspects separately.
+**Start with the rule for this job.** Check the tasks and workers it names, then look separately at any risks it leaves out. (§ 1910.5(c)(1))
 
 <!-- general -->
-**§ 1910.5(c)(2) — General standard.** With no particular standard identified for this condition, apply the supplied general standard according to its own terms. An industry standard covering other conditions does not displace it.
+**Check the broader rule.** You found no narrower rule for this risk. If the broader rule covers this work, follow it even if the industry has its own rules for other risks. (§ 1910.5(c)(2))
 
 <!-- neither -->
-**§ 1910.5(c) — No candidate identified.** Check other standards for this condition. The absence of a supplied citation does not establish an exemption.
+**Keep looking for a rule.** You found no match yet. That alone does not mean the work is exempt. Ask your safety lead to check current rules for this job and hazard. (§ 1910.5(c))
 
 <!-- unresolved -->
-**§ 1910.5(c) — Precedence unresolved.** Obtain both scope provisions and compare the work, conditions and requirements they address. The information supplied does not establish which standard prevails.
+**Check which rules apply.** Write down the task, where the hazard comes from, who is exposed and for how long. Check current OSHA rules for that job and for the hazard across industries. Read the “Scope” section to see which work each rule covers. (§ 1910.5(c))
 
 <!-- compliance -->
-**§ 1910.5(f) — Effect of compliance.** Verify actual compliance with an applicable Part 1910 standard. Only to the extent it covers the condition does compliance satisfy section 5(a)(1) of the Act. Examine any remaining hazards separately.
+**Check what workers actually do.** Compare the rule with work practices and records. Following a Part 1910 rule satisfies the employer’s general duty to keep workers safe only for the part of the hazard that rule covers. Check the remaining risks separately. (§ 1910.5(f))
+
+<!-- protections -->
+**Keep track of current protections.** Check your notes with the people doing the work. Seeing a precaution in place does not by itself show that all required protections are in place. (§ 1910.5(f))
+
+<!-- missing_records -->
+**Ask workers what protects them today.** Walk through a shift and compare what you see with training records, logs or inspection notes. You still need those facts to check whether the rules are being followed. (§ 1910.5(f))
 
 <!-- index -->
 ## Section index

@@ -4,9 +4,14 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "steps"
+    "introduction",
+    "steps",
+    "evidence_hint"
   ],
   "properties": {
+    "introduction": {
+      "$ref": "#/$defs/text"
+    },
     "steps": {
       "type": "array",
       "minItems": 5,
@@ -16,7 +21,8 @@
         "additionalProperties": false,
         "required": [
           "title",
-          "questions"
+          "questions",
+          "explanation"
         ],
         "properties": {
           "title": {
@@ -31,9 +37,15 @@
           },
           "stop_when": {
             "$ref": "#/$defs/condition"
+          },
+          "explanation": {
+            "$ref": "#/$defs/text"
           }
         }
       }
+    },
+    "evidence_hint": {
+      "$ref": "#/$defs/text"
     }
   },
   "$defs": {
@@ -72,13 +84,34 @@
         },
         "evidence": {
           "type": "boolean"
+        },
+        "help": {
+          "$ref": "#/$defs/text"
+        },
+        "empty": {
+          "$ref": "#/$defs/text"
         }
       },
       "dependentRequired": {
         "evidence": [
           "when"
+        ],
+        "empty": [
+          "help"
         ]
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "choices"
+          ]
+        },
+        {
+          "required": [
+            "help"
+          ]
+        }
+      ]
     },
     "condition": {
       "type": "object",

@@ -77,7 +77,7 @@ class StandardTest(unittest.TestCase):
             AssertionError: The particular standard or its example was omitted.
         """
         review = self._review(SHIPYARD)
-        self.assertIn("Particular standard prevails", review)
+        self.assertIn("Use the more specific rule where the two rules disagree", review)
         self.assertIn("certain ship repairmen", review)
         self.assertIn(SHIPYARD["specific_scope"], review)
         self.assertIn(SHIPYARD["general_scope"], review)
@@ -96,12 +96,12 @@ class StandardTest(unittest.TestCase):
             AssertionError: The result misstates the general standard's scope.
         """
         review = self._review(MILL)
-        self.assertIn("§ 1910.5(c)(2) — General standard", review)
+        self.assertIn("Check the broader rule.", review)
         self.assertIn("paperboard mills covered by § 1910.261", review)
         self.assertIn("§ 1910.95", review)
-        self.assertNotIn("Particular standard prevails", review)
+        self.assertNotIn("Use the more specific rule where the two rules disagree", review)
         self.assertNotIn("ship repairmen", review)
-        self.assertNotIn("Outside the particular standard", review)
+        self.assertNotIn("What the narrower rule leaves out", review)
 
     def test_scope_relationships(self) -> None:
         """Distinguish overlapping, separate, identical and unresolved rules.
@@ -114,10 +114,10 @@ class StandardTest(unittest.TestCase):
             AssertionError: A finding contradicts the reported relationship.
         """
         paths = {
-            "other": ("Other aspects", "Particular standard prevails"),
-            "both": ("Other aspects", "Particular standard prevails"),
-            "identical": ("No difference identified", "Particular standard prevails"),
-            "unknown": ("Precedence unresolved", "Particular standard prevails"),
+            "other": ("Check the remaining risks separately", "Use the more specific rule where the two rules disagree"),
+            "both": ("Check the remaining risks separately", "Use the more specific rule where the two rules disagree"),
+            "identical": ("You found the same instructions in both rules", "Use the more specific rule where the two rules disagree"),
+            "unknown": ("Check which rules apply", "Use the more specific rule where the two rules disagree"),
         }
         for relationship, (expected, other) in paths.items():
             with self.subTest(relationship=relationship):
@@ -136,12 +136,12 @@ class StandardTest(unittest.TestCase):
             AssertionError: Later steps leak into the review.
         """
         review = self._review(EXCEPTION)
-        self.assertIn("Entire condition", review)
+        self.assertIn("Confirm what the other agency covers", review)
         self.assertIn("Atomic Energy Act", review)
         self.assertIn(EXCEPTION["authority_basis"], review)
         self.assertNotIn("§ 1910.5(c)", review)
         self.assertNotIn("§ 1910.5(f)", review)
-        self.assertNotIn("Evidence and gaps", review)
+        self.assertNotIn("Current protections and records", review)
 
     def test_partial_and_unknown_exception(self) -> None:
         """Keep unresolved and partial authority distinct from a full exception.
@@ -156,7 +156,7 @@ class StandardTest(unittest.TestCase):
         review = self._review({
             **MILL, **EXCEPTION, "authority_scope": "partial", "authority_remainder": "Mill floor",
         })
-        self.assertIn("Partial coverage", review)
+        self.assertIn("Separate the risks", review)
         self.assertIn("Mill floor", review)
         self.assertIn("§ 1910.5(c)(2)", review)
         for answers in (
@@ -164,8 +164,8 @@ class StandardTest(unittest.TestCase):
             {**MILL, **EXCEPTION, "authority_scope": "unknown"},
         ):
             review = self._review(answers)
-            self.assertIn("Authority unresolved", review)
-            self.assertIn("provisional", review)
+            self.assertIn("Check who handles this risk", review)
+            self.assertIn("before ruling out OSHA coverage", review)
             self.assertIn("§ 1910.5(f)", review)
 
     def test_candidates(self) -> None:
@@ -180,11 +180,11 @@ class StandardTest(unittest.TestCase):
         """
         facts = {**WORKPLACE, "authority": "no", "general": "no", "compliance": "Unknown"}
         review = self._review({**facts, "specific": "no"})
-        self.assertIn("No candidate identified", review)
-        self.assertIn("Precedence unresolved", self._review({**facts, "specific": "unknown"}))
+        self.assertIn("Keep looking for a rule", review)
+        self.assertIn("Check which rules apply", self._review({**facts, "specific": "unknown"}))
         specific = {**facts, "specific": "yes", "specific_scope": "Rule X", "remaining": "Noise"}
-        self.assertIn("Review the condition against", self._review(specific))
-        self.assertIn("Precedence unresolved", self._review({**specific, "general": "unknown"}))
+        self.assertIn("Start with the rule for this job", self._review(specific))
+        self.assertIn("Check which rules apply", self._review({**specific, "general": "unknown"}))
 
     def test_missing_evidence(self) -> None:
         """Reject an affirmative finding supported only by an unknown value.
@@ -265,6 +265,104 @@ class StandardTest(unittest.TestCase):
             self.assertEqual(answers, submission)
             self.assertEqual(provider.call_count, len(submission))
             self.assertEqual(self._review(answers), self._review(submission))
+
+    def test_heat_exposure_walkthrough(self) -> None:
+        """Help an unsure user finish the review without inventing safety records.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after testing help, skipping and the optional source text.
+        Raises:
+            AssertionError: The review records help, leaks full text or loses context.
+        """
+        for args in ([], ["--sources"]):
+            with (
+                self.subTest(args=args),
+                patch.object(cli, "sys") as terminal,
+                patch.object(cli.questionary, "text") as text,
+                patch.object(cli.questionary, "select") as select,
+            ):
+                terminal.stdin.isatty.return_value = True
+                terminal.stdout.isatty.return_value = False
+                text.return_value.unsafe_ask.side_effect = ["Ohio", "Heat Exposure", "Employees", "?", ""]
+                select.return_value.unsafe_ask.return_value = "unknown"
+                result = CliRunner().invoke(cli.app, args, catch_exceptions=False)
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertIn("without a rule number", result.stdout)
+                self.assertEqual(select.call_count, 3)
+                for selection in select.call_args_list:
+                    self.assertEqual(selection.kwargs["choices"][0].value, "unknown")
+                self.assertEqual(text.call_count, 5)
+                self.assertIn("The crew takes breaks", text.call_args.kwargs["qmark"])
+                self.assertEqual(text.call_args.args, text.call_args_list[-2].args)
+                self.assertIn("Safety review — Heat Exposure", result.stdout)
+                self.assertIn("Ohio", result.stdout)
+                self.assertIn("Check which rules apply", result.stdout)
+                self.assertIn("Ask workers what protects them today", result.stdout)
+                self.assertIn("Current protections and records** — Unknown", result.stdout)
+                self.assertNotIn("shaded area", result.stdout)
+                self.assertNotIn("— ?", result.stdout)
+                self.assertEqual("Atomic Energy Act" in result.stdout, bool(args))
+
+    def test_update_uncertain_choice(self) -> None:
+        """Continue after someone lacks the rule details they expected to have.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after confirming inactive follow-ups disappear.
+        Raises:
+            AssertionError: A missing rule creates an exception or a false finding.
+        """
+        form = cli.Questionnaire(cli.Resources(Path(cli.__file__)).read())
+        stream = Mock(spec=StringIO)
+        stream.isatty.return_value = True
+        with (
+            patch.object(cli.questionary, "text") as text,
+            patch.object(cli.questionary, "select") as select,
+        ):
+            text.return_value.unsafe_ask.side_effect = [
+                "Ohio", "Heat", "Crew", "unknown", "I don’t know", "No evidence", "Breaks",
+            ]
+            select.return_value.unsafe_ask.side_effect = ["yes", "yes", "yes"]
+            answers = cli.AnswerReader(stream).interview(form)
+        self.assertEqual(answers, {
+            "location": "Ohio", "condition": "Heat", "workers": "Crew",
+            "authority": "unknown", "specific": "unknown", "general": "unknown",
+            "compliance": "Breaks",
+        })
+        self.assertIn("Check which rules apply", self._review(answers))
+
+    def test_narrow_terminal(self) -> None:
+        """Keep the questions, explanations and choices within the prompt area.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after exercising all active prompts at a narrow width.
+        Raises:
+            AssertionError: A prompt overflows or breaks a word across lines.
+        """
+        form = cli.Questionnaire(cli.Resources(Path(cli.__file__)).read())
+        stream = Mock(spec=StringIO)
+        stream.isatty.return_value = True
+        width = 38
+        active = tuple(form.active(SHIPYARD))
+        prompts = [Mock() for _ in active]
+        for prompt, (_, field) in zip(prompts, active, strict=True):
+            prompt.unsafe_ask.return_value = SHIPYARD[field.name]
+        ask = Mock(side_effect=prompts)
+        with patch.object(cli.questionary, "text", ask), patch.object(cli.questionary, "select", ask):
+            cli.AnswerReader(stream, width).interview(form)
+        for call, (heading, field) in zip(ask.call_args_list, active, strict=True):
+            self.assertEqual(" ".join(call.args[0].removesuffix("\n>").split()), field.message)
+            content = [call.args[0], call.kwargs["qmark"]]
+            if heading:
+                self.assertIn("Step ", call.kwargs["qmark"])
+            content.extend(option.title for option in call.kwargs.get("choices", []))
+            for value in content:
+                self.assertTrue(all(len(line) <= width for line in value.splitlines()), value)
 
     def test_cancel(self) -> None:
         """Cancel the interview before any report is produced.
