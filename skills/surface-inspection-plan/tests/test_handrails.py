@@ -145,3 +145,71 @@ class HandrailTest(SurfaceInspectionPlanCase):
         )
         self.assertIn("figure_d_13.svg", figures)
         self.assertNotIn("#### Table D-2", plan)
+
+    def test_stair_type(self) -> None:
+        """Keep the two-sided handrail decision independent of Table D-2.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking known and unknown flights in both input modes.
+        Raises:
+            AssertionError: An open decision is lost or a known type is misclassified.
+        """
+        base = self.stair | {"width": 22, "sides": "enclosed", "rails": "None"}
+        notice = "**Needs verification** 1. North office / West stair — Confirm the stair type."
+        for treads, risers in ((2, 3), (3, 4)):
+            for style in ("unknown", "standard", "ship", "alternating"):
+                with self.subTest(treads=treads, risers=risers, style=style):
+                    flight = base | {"style": style, "treads": treads, "risers": risers}
+                    area = self.area | {"has_stairs": "yes", "stairs": [flight]}
+                    plan = self.displayed_and_saved(area)
+                    display, figures = self.interview(area)
+                    saved, _ = self.interview(area, "--write")
+                    self.assertEqual(display, plan)
+                    self.assertEqual(saved, plan)
+                    self.assertEqual("figure_d_9.svg" in figures, style == "ship")
+                    self.assertEqual("#### Table D-2" in plan, treads == 3)
+                    checks = plan.split("## 13.")[1]
+                    for section in (4, 8, 9, 13):
+                        content = plan.split(f"## {section}.")[1].split("\n## ")[0]
+                        self.assertEqual(content.count(notice), int(style == "unknown"))
+                    self.assertEqual(
+                        "Handrails are present on both sides" in checks,
+                        style in {"ship", "alternating"},
+                    )
+                    self.assertEqual(
+                        "§ 1910.28(b)(11)(iii)" in checks, style != "standard"
+                    )
+                    if style == "unknown":
+                        self.assertIn(
+                            "check for handrails on both sides regardless", checks
+                        )
+                        self.assertNotIn("### Ship stairs", plan)
+                        self.assertNotIn("### Alternating tread-type stairs", plan)
+
+    def test_distinct_flights(self) -> None:
+        """Keep the review attached to the unverified flight at a shared location.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the notice and the confirmed requirement.
+        Raises:
+            AssertionError: A shared ID hides the flight that needs verification.
+        """
+        stairs = [self.stair | {"style": style} for style in ("ship", "unknown")]
+        plan = self.displayed_and_saved(
+            self.area | {"has_stairs": "yes", "stairs": stairs}
+        )
+        checks = plan.split("## 13.")[1]
+        first = "1. North office / West stair (configuration 1)"
+        second = "1. North office / West stair (configuration 2)"
+        self.assertIn(
+            f"**Needs verification** {second} — Confirm the stair type.", checks
+        )
+        self.assertNotIn(f"**Needs verification** {first}", checks)
+        self.assertIn(
+            f"### Ship stairs and alternating tread-type stairs\n\n**Applies to** {first}\n",
+            checks,
+        )

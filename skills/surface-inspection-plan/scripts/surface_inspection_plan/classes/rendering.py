@@ -206,6 +206,10 @@ class Renderer:
                     [f"#### {q.label} — {asset}", self.summary(q.questions, item)]
                 )
                 keys, notes = self.criteria.equipment(q.name, item, systems)
+                if q.name == "stairs" and item["style"] == "unknown":
+                    notice = parts.fill("stair_type_review", location=target)
+                    notes.append(notice)
+                    reviews.extend((("falls", notice), ("protection", notice)))
                 protection = cast(list[str], item.get("protection", []))
                 missing = set(protection) - systems - {"none", "unknown"}
                 if missing or protection == ["unknown"]:
@@ -259,7 +263,8 @@ class Renderer:
         }
         for category, notice in reviews:
             groups[category].append(notice)
-            groups["checklists"].append(notice)
+        # One decision may affect both the duty and the protection criteria.
+        groups["checklists"] = list(dict.fromkeys(notice for _, notice in reviews))
         citations = {"1910.21"}
         for key, p in self.criteria.procedures.items():
             if key not in locations:
