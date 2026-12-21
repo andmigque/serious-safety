@@ -418,7 +418,7 @@ class SkillExecutionTest(unittest.TestCase):
             AssertionError: A command lacks its capability or description.
         """
         searches = [(name, command, "Fuzzy search") for name, command, _ in SEARCHES]
-        projects = [*searches, *INTERVIEWS]
+        projects = [*searches, *INTERVIEWS, ("safety-and-health", "shp", "Plan output")]
         for name, _, _ in projects:
             self.copy_project(name)
         result = self.invoke("list")
