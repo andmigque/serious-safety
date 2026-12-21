@@ -1,4 +1,5 @@
 import json
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -100,7 +101,7 @@ class DocumentSearch:
 
     @staticmethod
     def read(templates: Path, excluded: list[str]) -> list[Document]:
-        """Read each searchable Markdown section with its heading.
+        """Read every linked section before offering a search of the booklet.
 
         Args:
             templates: Directory containing the booklet sections.
@@ -108,16 +109,18 @@ class DocumentSearch:
         Returns:
             Documents in filename order.
         Raises:
-            OSError: A template cannot be read.
-            UnicodeError: A template cannot be decoded.
+            OSError: The contents or a linked section cannot be read.
+            ValueError: A template is invalid UTF-8 or the contents have no sections.
         """
+        index = (templates / "RIGHTS.md").read_text(encoding="utf-8")
+        indexed = set(re.findall(r"\]\((?:\./)?([\w.-]+\.md)\)", index))
         documents = []
-        for file in sorted(templates.glob("*.md")):
-            if file.name in excluded:
-                continue
-            text = file.read_text(encoding="utf-8")
+        for name in sorted(indexed.difference(excluded)):
+            text = (templates / name).read_text(encoding="utf-8")
             title = text.partition("\n")[0].removeprefix("# ")
             documents.append(Document(title, text))
+        if not documents:
+            raise ValueError("No searchable sections in RIGHTS.md.")
         return documents
 
     @staticmethod
@@ -149,9 +152,7 @@ def main(query: str) -> None:
         Displays the selected Markdown document or exits without opening one.
     Raises:
         typer.BadParameter: The search phrase is blank.
-        typer.Exit: The search configuration is missing or invalid.
-        OSError: A template cannot be read.
-        UnicodeError: A template cannot be decoded.
+        typer.Exit: The configuration or an indexed section cannot be loaded.
     """
     query = query.strip()
     if not query:
@@ -166,7 +167,11 @@ def main(query: str) -> None:
         )
         raise typer.Exit(code=1) from error
 
-    documents = DocumentSearch.read(DocumentSearch.templates, excluded)
+    try:
+        documents = DocumentSearch.read(DocumentSearch.templates, excluded)
+    except (OSError, ValueError) as error:
+        typer.echo(f"Could not load the post-inspection booklet. {error}", err=True)
+        raise typer.Exit(code=1) from error
     documents.sort(key=lambda doc: DocumentSearch.rank(query, doc), reverse=True)
     matches = {doc.title: doc for doc in documents[:3]}
 

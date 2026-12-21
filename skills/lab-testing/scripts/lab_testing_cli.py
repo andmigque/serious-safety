@@ -359,7 +359,11 @@ class Prompts:
                     if not self._rules.applies(q, answers):
                         continue
                     title = f"Step {number} of {len(self._steps)} · {step.title}"
-                    message = title + "\n" + fill(q.message, width)
+                    lines = (
+                        fill(line, width, break_on_hyphens=False)
+                        for line in q.message.splitlines()
+                    )
+                    message = "\n".join((title, *lines))
                     if q.choices:
                         options = [
                             questionary.Choice(fill(v, width), value=k)

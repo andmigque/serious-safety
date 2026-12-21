@@ -4,6 +4,7 @@ import struct
 import unittest
 from contextlib import chdir
 from pathlib import Path
+from shutil import copytree
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, call, patch
 
@@ -108,6 +109,33 @@ class HazcomTest(unittest.TestCase):
                 self.assertEqual(section.splitlines()[0], f"# {title}")
                 self.assertRegex(section, r"OSHA 3636 · February 2013 · pp?\. [1-9]")
                 self.assertEqual(self.choices(title)[0], title)
+
+    def test_missing_indexed_section(self) -> None:
+        """Reject an incomplete brief and resume searches after restoration.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after restoring the missing section in a temporary copy.
+        Raises:
+            OSError: The temporary brief cannot be prepared.
+            AssertionError: An incomplete brief produces a menu or recovery fails.
+        """
+        with TemporaryDirectory() as directory:
+            templates = copytree(self.templates, Path(directory) / "templates")
+            section = templates / "PICTOGRAMS.md"
+            saved = section.rename(Path(directory) / section.name)
+            with patch.object(DocumentSearch, "templates", templates):
+                for query in ("flame over circle", "signal words"):
+                    with self.subTest(missing=section.name, query=query):
+                        result = self.runner.invoke(app, [query])
+                        self.assertEqual(result.exit_code, 1, result.output)
+                        self.assertEqual(result.stdout, "")
+                        self.assertIn(section.name, result.stderr)
+                saved.rename(section)
+                for query in ("flame over circle", "pictogrms"):
+                    with self.subTest(restored=section.name, query=query):
+                        self.assertEqual(self.choices(query)[0], "Pictograms")
 
     def test_exact_match_and_order(self) -> None:
         """Rank an exact phrase with competing matches in the brief.

@@ -6,6 +6,7 @@ import sys
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from shutil import copytree
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -279,6 +280,38 @@ class DefineTest(unittest.TestCase):
                 result = self.runner.invoke(cli.app, args)
                 self.assertEqual(result.exit_code, 2)
                 self.assertNotIn(self.catalog.scope, result.output)
+
+    def test_missing_indexed_definition(self) -> None:
+        """Refuse to substitute a similar term when one definition is missing.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after restoring the missing definition in a temporary copy.
+        Raises:
+            OSError: The temporary glossary cannot be prepared.
+            AssertionError: The incomplete edition produces text or recovery fails.
+        """
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            copytree(ROOT / "data", root / "data")
+            templates = copytree(ROOT / "templates", root / "templates")
+            definition = templates / "EMPLOYER.md"
+            saved = definition.rename(root / definition.name)
+            reader = cli.Resources(root / "scripts")
+            with patch.object(cli, "Resources", return_value=reader):
+                for query in ("employer", "1910.2(c)", "employee"):
+                    with self.subTest(missing=definition.name, query=query):
+                        result = self.runner.invoke(cli.app, [query])
+                        self.assertEqual(result.exit_code, 1, result.output)
+                        self.assertEqual(result.stdout, "")
+                        self.assertIn(definition.name, result.stderr)
+                saved.rename(definition)
+                for query in ("employer", "employr"):
+                    with self.subTest(restored=definition.name, query=query):
+                        result = self.runner.invoke(cli.app, [query])
+                        self.assertEqual(result.exit_code, 0, result.output)
+                        self.assertEqual(result.stdout.splitlines()[0], "# Employer")
 
     def test_missing_or_malformed_source(self) -> None:
         """Report unavailable resources without a traceback or a partial result.
