@@ -24,10 +24,19 @@ Use the February 2013 edition of *Hazard Communication Standard: Labels and Pict
 - Start each section with a unique level-one heading. Match that heading in the contents. Include the edition and printed pages below the heading.
 - Preserve wording, dates, qualifications and examples. Join line wraps and repair word breaks from the columns. Keep the 2013 guidance distinct from current requirements.
 - Compare the page 4 figure with its Markdown transcription cell by cell, including the non-mandatory designations. The PDF text layer omits the table.
-- Extract graphics from the publication. Store them beside the Markdown and use relative links with descriptive alt text. Keep names, hazards and sample text searchable without the images.
+- Store the PNG illustrations beside the Markdown and use relative links with descriptive alt text. Keep names, hazards and sample text searchable without the images.
 - Check the HS85 label on page 6 and the OXI252 pictograms on page 7. On page 8, compare the OSHA inner package (2A) and DOT shipping package (2B) separately, including differences in first aid.
 - Exclude the contents page and this map from searches. The remaining 11 Markdown files are the searchable sections.
 
-## 3. Sources
+## 3. Illustrations
+
+The [original extracts](https://github.com/andmigque/serious-safety/tree/c80d6a5194f211874fec819638f329259057e7f1363ee7eeb01b1262269b2463/skills/hazard-communication/templates) include a 281 × 345 pixel bitmap of Figure 1. The six PNGs here are high-resolution adaptations for on-screen review.
+
+- Set Figure 1 in landscape using the [hazard table](PICTOGRAMS.md) in reading order. Check all nine symbols and both non-mandatory qualifications against page 4.
+- Render the sample labels from pages 6 and 8 at 432 dpi. Preserve the text and borders. Use vector artwork for the embedded symbols and the two standalone pictogram images. Keep the DOT markings **OXIDIZER 5.1** and **CORROSIVE 8** in 2B.
+- Review at a browser height of about 900 pixels. Check that the labels remain legible and that no symbol covers text.
+
+## 4. Sources
 
 - [OSHA 3636, Hazard Communication Standard: Labels and Pictograms, February 2013](https://www.osha.gov/sites/default/files/publications/OSHA3636.pdf)
+- [Frédéric Meurou’s hazard pictograms](https://github.com/fmeurou/ghs_hazard_pictogram/tree/00cebce32bf00f0b1fb20162e3bdc7193fb5f4fc/ghs_hazard_pictogram/pictograms) and [license](NOTICE.txt).
