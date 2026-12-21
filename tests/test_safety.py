@@ -1,0 +1,373 @@
+"""Exercise registration, terminal choices and execution from another directory."""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+import jsonschema
+import safety_cli
+from safety_cli import MENU, ROOT, SkillMenu, SkillRegistry, app
+from typer.testing import CliRunner
+
+
+class SafetyTest(unittest.TestCase):
+    """Use a temporary checkout so registration tests never alter live skills."""
+
+    def setUp(self) -> None:
+        """Create an isolated checkout and prevent actual process replacement.
+
+        Args:
+            No arguments.
+        Returns:
+            Initializes the test fixture.
+        Raises:
+            OSError: Temporary resources cannot be created.
+        """
+        self.root = Path(self.enterContext(TemporaryDirectory(prefix="safety root ")))
+        (self.root / MENU).parent.mkdir()
+        shutil.copyfile(ROOT / MENU, self.root / MENU)
+        self.enterContext(patch.object(safety_cli, "ROOT", self.root))
+        self.execute = self.enterContext(
+            patch.object(os, "execvpe", side_effect=SystemExit(0))
+        )
+        self.runner = CliRunner()
+
+    def project(self, name: str, command: str, source: str = "app = object()") -> Path:
+        """Write a minimal project with a lockfile and a local module.
+
+        Args:
+            name: Project directory and package name.
+            command: Registered console script.
+            source: Python module body.
+        Returns:
+            Project directory.
+        Raises:
+            OSError: Project files cannot be written.
+        """
+        directory = self.root / "skills" / name
+        (directory / "scripts").mkdir(parents=True)
+        (directory / "scripts/example_cli.py").write_text(source, encoding="utf-8")
+        (directory / "uv.lock").touch()
+        (directory / "pyproject.toml").write_text(
+            f'[project]\nname = "{name}"\ndescription = "Run {name}."\n'
+            f'[project.scripts]\n"{command}" = "example_cli:app"\n',
+            encoding="utf-8",
+        )
+        return directory
+
+    def test_registration_and_forwarding(self) -> None:
+        """Discover new scripts without importing code or parsing their arguments.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after locating the exact child executable and arguments.
+        Raises:
+            AssertionError: A command is stale or a child argument is consumed.
+        """
+        self.project("first", "one")
+        self.assertNotIn("new-skill", self.runner.invoke(app, ["list"]).output)
+        directory = self.project("next", "new-skill", "raise RuntimeError('imported')")
+        with (directory / "pyproject.toml").open("a", encoding="utf-8") as metadata:
+            metadata.write('second = "example_cli:app"\n')
+        listing = self.runner.invoke(app, ["list"])
+        self.assertEqual(listing.exit_code, 0, listing.output)
+        self.assertEqual(
+            [line.split()[0] for line in listing.stdout.splitlines()],
+            ["new-skill", "one", "second"],
+        )
+        self.assertEqual(self.runner.invoke(app, []).stdout, listing.stdout)
+        self.execute.assert_not_called()
+        arguments = [
+            "posting requirements",
+            "--help",
+            "--stdin",
+            "--write",
+            "--",
+            "-x",
+            "",
+        ]
+        result = self.runner.invoke(app, ["new-skill", *arguments])
+        self.assertEqual(result.exit_code, 0, result.output)
+        program, argv, environment = self.execute.call_args.args
+        self.assertEqual(program, "uv")
+        self.assertEqual(
+            argv[:8],
+            [
+                "uv",
+                "run",
+                "--quiet",
+                "--project",
+                str(directory),
+                "--locked",
+                "--no-dev",
+                "--",
+            ],
+        )
+        self.assertEqual(Path(argv[8]).stem, "new-skill")
+        self.assertTrue(Path(argv[8]).is_relative_to(directory / ".venv"))
+        self.assertEqual(argv[9:], arguments)
+        self.assertEqual(
+            environment["UV_PROJECT_ENVIRONMENT"], str(directory / ".venv")
+        )
+
+    def test_unavailable_commands(self) -> None:
+        """List registration problems and exclude every affected menu entry.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking list, direct invocation and menu behavior.
+        Raises:
+            AssertionError: Invalid metadata hides a valid command or can be run.
+        """
+        self.project("expected", "working")
+        self.project("conflict-a", "duplicate")
+        self.project("conflict-b", "duplicate")
+        self.project("reserved", "list")
+        self.project("recursive", "safety")
+        self.project("empty", "todo", "")
+        self.project("stub", "blank", "# TODO\n")
+        self.project("invalid", "syntax", "def app(")
+        (self.project("missing", "gone") / "scripts/example_cli.py").unlink()
+        (self.project("unlocked", "unlocked") / "uv.lock").unlink()
+        (self.project("malformed", "broken") / "pyproject.toml").write_text("[")
+        with (self.project("entry", "alias") / "pyproject.toml").open("a") as metadata:
+            metadata.write('bad = "../outside:app"\n')
+        listing = self.runner.invoke(app, ["list"])
+        self.assertEqual(listing.exit_code, 0, listing.output)
+        self.assertIn("Run expected.", listing.stdout)
+        self.assertIn("invalid pyproject.toml — skills/malformed", listing.stdout)
+        self.assertEqual(listing.stdout.count("duplicate command"), 2)
+        self.assertEqual(listing.stdout.count("reserved command"), 2)
+        self.assertEqual(listing.stdout.count("scaffolded"), 3)
+        for command in (
+            "unknown",
+            "duplicate",
+            "safety",
+            "todo",
+            "blank",
+            "gone",
+            "syntax",
+            "unlocked",
+            "broken",
+            "bad",
+        ):
+            with self.subTest(command=command):
+                result = self.runner.invoke(app, [command])
+                self.assertEqual(result.exit_code, 2, result.output)
+                self.assertIn("safety list", result.stderr)
+        skills = SkillRegistry().discover(self.root / "skills")
+        with patch("questionary.select") as select:
+            select.return_value.unsafe_ask.return_value = ""
+            self.assertEqual(SkillMenu().select(skills), "")
+            choices = select.call_args.kwargs["choices"]
+            self.assertEqual(
+                [choice.value for choice in choices], ["alias", "working", ""]
+            )
+        self.execute.assert_not_called()
+
+    def test_interactive_menu(self) -> None:
+        """Launch interviews immediately and ask for a literal search phrase.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after confirming the two child argument lists.
+        Raises:
+            AssertionError: A search phrase is split or an interview prompts twice.
+        """
+        self.project("interview", "plan")
+        search = self.project("lookup", "find")
+        (search / MENU).parent.mkdir()
+        (search / MENU).write_text('{"query": "Which term?"}')
+        self.enterContext(patch.object(safety_cli, "sys"))
+        with patch("questionary.select") as select, patch("questionary.text") as text:
+            select.return_value.unsafe_ask.side_effect = ["plan", "find"]
+            text.return_value.unsafe_ask.return_value = "employer's rights"
+            self.assertEqual(self.runner.invoke(app, []).exit_code, 0)
+            text.assert_not_called()
+            self.assertEqual(self.execute.call_args.args[1][9:], [])
+            self.assertEqual(self.runner.invoke(app, []).exit_code, 0)
+            self.assertEqual(text.call_args.args[0], "Which term?")
+            self.assertEqual(
+                self.execute.call_args.args[1][9:], ["--", "employer's rights"]
+            )
+
+    def test_menu_exit_and_cancel(self) -> None:
+        """Distinguish Exit from Ctrl+C or a closed input stream.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes without launching a child.
+        Raises:
+            AssertionError: Cancellation starts a command or reports success.
+        """
+        self.project("example", "example")
+        self.enterContext(patch.object(safety_cli, "sys"))
+        with patch("questionary.select") as select:
+            select.return_value.unsafe_ask.side_effect = [
+                "",
+                KeyboardInterrupt,
+                EOFError,
+            ]
+            for status in (0, 130, 130):
+                self.assertEqual(self.runner.invoke(app, []).exit_code, status)
+        self.execute.assert_not_called()
+
+    def test_root_help_and_launch_errors(self) -> None:
+        """Keep help local and make missing uv actionable.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking diagnostics and exit codes.
+        Raises:
+            AssertionError: Help starts a skill or an error lacks guidance.
+        """
+        self.assertIn("safety list", self.runner.invoke(app, ["--help"]).stdout)
+        self.assertIn("--editable", self.runner.invoke(app, ["list"]).stderr)
+        self.project("example", "example")
+        self.assertEqual(self.runner.invoke(app, ["list", "--help"]).exit_code, 0)
+        self.assertEqual(self.runner.invoke(app, ["list", "extra"]).exit_code, 2)
+        self.execute.assert_not_called()
+        self.execute.side_effect = FileNotFoundError("uv")
+        result = self.runner.invoke(app, ["example"])
+        self.assertEqual(result.exit_code, 127)
+        self.assertIn("uv", result.stderr)
+
+    def test_menu_schema(self) -> None:
+        """Validate the checkout's menu and optional per-skill query prompts.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking all prompt files.
+        Raises:
+            jsonschema.ValidationError: A file violates the shared schema.
+            ValueError: The labels belong to the wrong type of prompt.
+        """
+        schema = json.loads(
+            (ROOT / "schema/safety.schema.json").read_text(encoding="utf-8")
+        )
+        for directory in [ROOT, *(ROOT / "skills").iterdir()]:
+            if directory == ROOT or (directory / MENU).is_file():
+                keys = ("message", "exit") if directory == ROOT else ("query",)
+                jsonschema.validate(SkillMenu().labels(directory, *keys), schema)
+
+
+class SkillExecutionTest(unittest.TestCase):
+    """Exercise actual locked skills below paths with spaces."""
+
+    def setUp(self) -> None:
+        """Give each test a separate caller directory and copy of the launcher.
+
+        Args:
+            No arguments.
+        Returns:
+            Initializes the checkout and caller paths.
+        Raises:
+            OSError: The temporary checkout cannot be created.
+        """
+        base = Path(self.enterContext(TemporaryDirectory(prefix="serious safety ")))
+        self.caller = base / "user work"
+        self.caller.mkdir()
+        self.root = base / "local checkout"
+        self.launcher = self.root / "scripts/safety_cli.py"
+        self.launcher.parent.mkdir(parents=True)
+        shutil.copyfile(safety_cli.__file__, self.launcher)
+
+    def copy_project(self, name: str) -> Path:
+        """Copy the skill source without its developer environment or build outputs.
+
+        Args:
+            name: Name of the project directory.
+        Returns:
+            The copied project directory.
+        Raises:
+            OSError: Project files cannot be copied.
+        """
+        return shutil.copytree(
+            ROOT / "skills" / name,
+            self.root / "skills" / name,
+            ignore=shutil.ignore_patterns(
+                ".venv", "*.egg-info", "__pycache__", "build", "dist"
+            ),
+        )
+
+    def invoke(
+        self, *arguments: str, answers: str = ""
+    ) -> subprocess.CompletedProcess[str]:
+        """Run the launcher as a child process from outside the checkout.
+
+        Args:
+            arguments: Command and arguments.
+            answers: Standard input for a noninteractive skill.
+        Returns:
+            The real exit status and separate output streams.
+        Raises:
+            OSError: The Python executable cannot be started.
+            subprocess.TimeoutExpired: A command hangs or prompts unexpectedly.
+        """
+        return subprocess.run(
+            [sys.executable, str(self.launcher), *arguments],
+            check=False,
+            cwd=self.caller,
+            input=answers,
+            text=True,
+            capture_output=True,
+            timeout=90,
+        )
+
+    def test_rule_search(self) -> None:
+        """Check that phrases, help and invalid citations reach the real OSHRC CLI.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after verifying the match and child exit status.
+        Raises:
+            AssertionError: Output or the status differs from the skill's contract.
+        """
+        self.copy_project("rules-of-procedure")
+        help_result = self.invoke("oshrc", "--help")
+        self.assertEqual(help_result.returncode, 0, help_result.stderr)
+        self.assertIn("2200.7(g)(4)", help_result.stdout)
+        search = self.invoke("oshrc", "computing time")
+        self.assertEqual(search.returncode, 0, search.stderr)
+        self.assertEqual(search.stdout.splitlines()[1], "§ 2200.4 Computing time.")
+        error = self.invoke("oshrc", "2200.999")
+        self.assertEqual(error.returncode, 2)
+        self.assertIn("2200.999", error.stderr)
+        self.assertEqual(error.stdout, "")
+
+    def test_write_draft(self) -> None:
+        """Write the documented SIP example under the caller and preserve an existing draft.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after confirming the draft and the failed second write.
+        Raises:
+            AssertionError: The child lost input, wrote to the wrong path or overwrote a draft.
+        """
+        skill = self.copy_project("surface-inspection-plan")
+        source = (skill / "SKILL.md").read_text(encoding="utf-8")
+        answers = source.split("```json\n", 1)[1].split("```", 1)[0]
+        result = self.invoke("sip", "--stdin", "--write", answers=answers)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        draft = self.caller / "drafts/sip.md"
+        self.assertIn(json.loads(answers)["company"], draft.read_text(encoding="utf-8"))
+        self.assertFalse((skill / "drafts/sip.md").exists())
+        draft.write_text("Reviewed draft", encoding="utf-8")
+        repeated = self.invoke("sip", "--stdin", "--write", answers=answers)
+        self.assertEqual(repeated.returncode, 1)
+        self.assertIn("already exists", repeated.stderr)
+        self.assertEqual(draft.read_text(encoding="utf-8"), "Reviewed draft")
