@@ -1,0 +1,93 @@
+# Draft Plan — Hazard Communication
+
+**Proposed skill** `hazard-communication`
+
+**Command** `hazcom`
+
+**Source** OSHA 3636, *Hazard Communication Standard: Labels and Pictograms* (February 2013)
+
+## 1. Objective
+
+Implement a fuzzy search skill following the existing [Serious Safety v1.0.0](https://github.com/andmigque/serious-safety/releases/tag/v1.0.0) architecture.
+
+```bash
+hazcom "signal words"
+hazcom "corrosion"
+hazcom "workplace labels"
+hazcom "flame over circle"
+```
+
+## 2. Page-to-template extraction
+
+| Template | PDF pages | Content |
+|---|---:|---|
+| `HAZCOM.md` | 1, 9 | Introduction, contents, sources and disclaimer |
+| `REQUIREMENTS.md` | 1–2 | Label requirements |
+| `ELEMENTS.md` | 2 | Product identifiers, signal words and hazard statements |
+| `PRECAUTIONARY.md` | 2–3 | Precautionary statements |
+| `SUPPLEMENTARY.md` | 3 | Supplementary information |
+| `PICTOGRAMS.md` | 3–4 | Pictograms and associated hazards |
+| `TRANSPORTATION.md` | 4 | OSHA and DOT labeling distinctions |
+| `RESPONSIBILITIES.md` | 4 | Employer responsibilities |
+| `WORKPLACE.md` | 4–5 | Workplace labeling |
+| `SAMPLES.md` | 5 | Sample label preparation |
+| `HS85.md` | 6 | Simple label example |
+| `OXI252.md` | 7–8 | Complex label and both packaging examples |
+
+## 3. New capability — Visual references
+
+Some of the publication’s primary information exists exclusively in images. Text extraction misses the contents of Figure 1 on page 4.
+
+Preserve the original pictograms and provide searchable Markdown equivalents for all nine symbols.
+
+- Health Hazard
+- Flame
+- Exclamation Mark
+- Gas Cylinder
+- Corrosion
+- Exploding Bomb
+- Flame Over Circle
+- Environment
+- Skull and Crossbones
+
+Preserve the associated hazard lists, qualifications, and original sample label graphics.
+
+## 4. Implementation
+
+Follow the released Post-Inspection implementation.
+
+| Component | Implementation |
+|---|---|
+| Runtime | Python 3.13 |
+| Package management | uv |
+| CLI | Typer |
+| Search | RapidFuzz |
+| Selection | Questionary |
+| Configuration | JSON |
+| Content | Markdown |
+| Testing | unittest |
+
+Retain per-document ranking, three results, Exit, and interactive and noninteractive execution.
+
+## 5. Documentation
+
+- `skills/hazard-communication/AGENTS.md` — Implementation plan.
+- `skills/hazard-communication/templates/AGENTS.md` — Extraction instructions and page mapping.
+- `SKILL.md` — Installation, search procedure and sources.
+- Root `AGENTS.md` — Links to the new instruction files.
+- `README.md` — New skill and usage examples.
+
+## 6. Acceptance criteria
+
+- [ ] All nine PDF pages accounted for.
+- [ ] All nine pictograms searchable by name and associated hazards.
+- [ ] Original graphics preserved.
+- [ ] OSHA and DOT sample labels distinguishable.
+- [ ] Exact, misspelled and case-insensitive searches tested.
+- [ ] Existing Post-Inspection behavior preserved.
+- [ ] Answers cite the publication, section and page.
+- [ ] Historical guidance is clearly distinguished from current regulatory requirements.
+
+## 7. Architectural consideration
+
+With a second fuzzy search skill, consider whether the search implementation belongs at the plugin level. Defer that decision until the requirements beyond the existing Post-Inspection implementation are clear.
