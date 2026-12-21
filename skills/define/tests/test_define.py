@@ -177,6 +177,10 @@ class DefineTest(unittest.TestCase):
             "(g)(4)",
             "( G ) ( 4 )",
             "(g)(3)(i)",
+            "(g)(3)(ii)",
+            "(g)(iv)",
+            "(iv)",
+            "paragraph (g)(iii)",
             "1910.3",
         ):
             for terminal in (False, True):
