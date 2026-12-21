@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from jsonschema import Draft202012Validator
 from rights_cli import app
 from typer.testing import CliRunner
 
@@ -13,6 +14,51 @@ from typer.testing import CliRunner
 class RightsTest(unittest.TestCase):
     runner = CliRunner()
     templates = Path(__file__).resolve().parents[1] / "templates"
+
+    def test_menu_schema(self) -> None:
+        """Validate the bundled question and reject incomplete or unknown fields.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            OSError: A bundled file cannot be read.
+            ValueError: A bundled file contains invalid JSON.
+            SchemaError: The schema is invalid.
+            ValidationError: The bundled menu violates the schema.
+            AssertionError: The schema accepts a malformed menu.
+        """
+        root = self.templates.parent
+        schema = root / "schema/rights.schema.json"
+        menu = root / "data/rights.json"
+        contract = json.loads(schema.read_text(encoding="utf-8"))
+        Draft202012Validator.check_schema(contract)
+        validator = Draft202012Validator(contract)
+        bundled = json.loads(menu.read_text(encoding="utf-8"))
+        validator.validate(bundled)
+
+        question = bundled["question"]
+        for invalid in (
+            [],
+            {},
+            {"question": []},
+            {"question": {}},
+            {**bundled, "extra": True},
+            {"question": {**question, "extra": True}},
+        ):
+            with self.subTest(menu=invalid):
+                self.assertFalse(validator.is_valid(invalid))
+
+        for field in ("message", "exit"):
+            incomplete = question.copy()
+            del incomplete[field]
+            with self.subTest(missing=field):
+                self.assertFalse(validator.is_valid({"question": incomplete}))
+            for value in ("", " \t\n", 1, False, [], {}):
+                with self.subTest(field=field, value=value):
+                    invalid_question = {**question, field: value}
+                    self.assertFalse(validator.is_valid({"question": invalid_question}))
 
     def test_exact_match(self) -> None:
         """Rank the document containing an exact reference first.
