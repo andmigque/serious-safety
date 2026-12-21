@@ -341,12 +341,20 @@ dependencies = [
     { name = "typer" },
 ]
 
+[package.dev-dependencies]
+dev = [
+    { name = "markdown-it-py" },
+]
+
 [package.metadata]
 requires-dist = [
     { name = "jsonschema" },
     { name = "questionary" },
     { name = "typer" },
 ]
+
+[package.metadata.requires-dev]
+dev = [{ name = "markdown-it-py" }]
 
 [[package]]
 name = "shellingham"

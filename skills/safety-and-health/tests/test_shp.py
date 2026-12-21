@@ -10,8 +10,10 @@ from pathlib import Path
 from string import Template
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 import shp_cli
+from markdown_it import MarkdownIt
 from shp_cli import ROOT, Configuration, Plan, PlanError, Section, app
 from typer.testing import CliRunner
 
@@ -138,6 +140,82 @@ class PlanTest(unittest.TestCase):
         self.assertNotIn("$program_review_lead", result.stdout)
         self.select.assert_not_called()
         self.assertEqual(list(self.caller.iterdir()), [])
+
+    def test_literal_site_details(self) -> None:
+        """Compare the visible reporting rows and paragraph with the full inputs.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the CLI and the documented fallback.
+        Raises:
+            AssertionError: Markup hides a supplied value or surrounding guidance.
+            OSError: A bundled section cannot be read.
+        """
+        source = Template(
+            "\n\n".join(
+                (ROOT / "templates" / name).read_text(encoding="utf-8").strip("\r\n")
+                for name in self.data["templates"]
+            )
+            + "\n"
+        )
+        parser = MarkdownIt("commonmark").enable(["table", "strikethrough"])
+        for value in (
+            "Alarm protocol",
+            "Alarm protocol | east assembly point",
+            r"Gate A\|B or C:\\West\Door",
+            "<east-assembly-point> <!-- Gate 4 --> &copy;",
+            "Call *91* or **92**, _desk_, `radio`, ~~floor~~, [dispatch](east)",
+            "Budget $500 for $worksite",
+            "# Dispatch",
+            "1. Shift supervisor",
+            "- East entrance",
+            "    Indoor station",
+        ):
+            with self.subTest(value=value), patch.object(shp_cli, "sys", sys):
+                values = {
+                    "emergency_procedure": value,
+                    "reporting_contact": value,
+                    "inspector": value,
+                }
+                result = self.runner.invoke(app, ["--stdin"], input=json.dumps(values))
+                self.assertEqual(result.exit_code, 0, result.output)
+                fallback = source.safe_substitute(
+                    {name: Plan.literal(text) for name, text in values.items()}
+                )
+                self.assertEqual(result.stdout, fallback)
+                html = parser.render(result.stdout)
+                document = ElementTree.fromstring(f"<div>{html}</div>")
+                self.assertEqual(len(document.findall("h2")), 7)
+                self.assertEqual(len(document.findall("h3")), 30)
+                rows = {
+                    row[0].text: [cell.text for cell in row]
+                    for row in document.findall(".//tbody/tr")
+                }
+                for label in (
+                    "Immediate danger",
+                    "Injury, illness, near miss, hazard or concern",
+                ):
+                    original = next(
+                        line
+                        for line in source.template.splitlines()
+                        if line.startswith(f"| {label} |")
+                    )
+                    instruction = Template(original.split("|")[2].strip())
+                    self.assertEqual(
+                        rows[label], [label, instruction.safe_substitute(values)]
+                    )
+                paragraph = next(
+                    line
+                    for line in source.template.splitlines()
+                    if line.startswith("$inspector ")
+                )
+                self.assertIn(
+                    Template(paragraph).substitute(values),
+                    [node.text for node in document.findall("p")],
+                )
+        self.select.assert_not_called()
+        self.assertFalse(list(self.caller.iterdir()))
 
     def test_complete_values(self) -> None:
         """Resolve all site fields from one mapping across the seven templates.

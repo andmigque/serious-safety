@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -16,6 +17,11 @@ from jsonschema import Draft202012Validator, SchemaError, ValidationError
 app = typer.Typer(add_completion=False)
 MODULE = Path(__file__).resolve().parent
 ROOT = MODULE.parent if MODULE.name == "scripts" else MODULE / "shp_resources"
+
+# A literal backslash must survive the table parser's separate handling of \|.
+SITE_ESCAPES = str.maketrans(
+    {char: "\\" + char for char in "`*_[]<>~|&#"} | {"\\": "&#92;"}
+)
 
 
 @dataclass(frozen=True)
@@ -95,6 +101,22 @@ class Plan:
             parts.append(section.text.strip("\r\n"))
         return cls("\n\n".join(parts) + "\n")
 
+    @staticmethod
+    def literal(value: str) -> str:
+        """Keep site text visible in both Markdown table cells and paragraphs.
+
+        Args:
+            value: A validated, single-line site value.
+        Returns:
+            Literal Markdown text that cannot start a list or indented code block.
+        Raises:
+            No expected exceptions.
+        """
+        text = value.translate(SITE_ESCAPES)
+        if re.match(r"(?:[-+]|[0-9]{1,9}[.)])(?:\s|$)", text):
+            text = f"&#{ord(text[0])};" + text[1:]
+        return re.sub(r"^ +| +$| {2,}", lambda gap: "&#32;" * len(gap[0]), text)
+
     def render(self, values: dict) -> "Plan":
         """Fill supplied site variables and retain any unfilled names in the draft.
 
@@ -118,7 +140,7 @@ class Plan:
             raise PlanError(
                 f"Invalid plan values at {error.json_path}. {error.message}"
             ) from error
-        fields = {key: value.replace("|", r"\|") for key, value in values.items()}
+        fields = {key: self.literal(value) for key, value in values.items()}
         return Plan(template.safe_substitute(fields))
 
 
