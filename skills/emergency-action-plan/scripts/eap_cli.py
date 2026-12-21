@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from shutil import get_terminal_size
 from string import Template
+from tempfile import NamedTemporaryFile
 from textwrap import fill
 from typing import Annotated, TextIO
 
@@ -596,7 +597,7 @@ class DraftWriter:
         self._destination = destination
 
     def write(self, plan: PlanRecord) -> Path:
-        """Write the completed Markdown with exclusive file creation.
+        """Publish a closed, private copy without replacing a competing draft.
 
         Args:
             plan: The rendered emergency action plan.
@@ -610,14 +611,15 @@ class DraftWriter:
         try:
             data = plan.markdown.encode("utf-8")
             path.parent.mkdir(exist_ok=True)
-            try:
-                descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-            except FileExistsError as error:
-                raise DraftExistsError(
-                    f"{path} already exists and was preserved."
-                ) from error
-            with os.fdopen(descriptor, "wb") as draft:
+            with NamedTemporaryFile(dir=path.parent, delete_on_close=False) as draft:
                 draft.write(data)
+                draft.close()
+                try:
+                    os.link(draft.name, path)
+                except FileExistsError as error:
+                    raise DraftExistsError(
+                        f"{path} already exists and was preserved."
+                    ) from error
         except (OSError, UnicodeError) as error:
             raise DraftWriteError(f"Cannot write {path}. {error}") from error
         return path
