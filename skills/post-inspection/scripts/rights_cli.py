@@ -17,6 +17,11 @@ class Document:
 
 
 class DocumentSearch:
+    root = Path(__file__).resolve().parents[1]
+    exclusions = root / "data/template_exclude.json"
+    templates = root / "templates"
+    rights = root / "data/rights.json"
+
     @staticmethod
     def read(templates: Path, excluded: list[str]) -> list[Document]:
         """Read each searchable Markdown section with its heading.
@@ -70,16 +75,14 @@ def main(query: str) -> None:
         OSError: A template or configuration file cannot be read.
         ValueError: A file cannot be decoded or contains invalid JSON.
     """
-    root = Path(__file__).resolve().parents[1]
-    exclusions = root / "data/template_exclude.json"
-    excluded: list[str] = json.loads(exclusions.read_text(encoding="utf-8"))
-    documents = DocumentSearch.read(root / "templates", excluded)
+    excluded: list[str] = json.loads(
+        DocumentSearch.exclusions.read_text(encoding="utf-8")
+    )
+    documents = DocumentSearch.read(DocumentSearch.templates, excluded)
     documents.sort(key=lambda doc: DocumentSearch.rank(query, doc), reverse=True)
     matches = {doc.title: doc for doc in documents[:3]}
 
-    question = json.loads((root / "data/rights.json").read_text(encoding="utf-8"))[
-        "question"
-    ]
+    question = json.loads(DocumentSearch.rights.read_text(encoding="utf-8"))["question"]
     choices = [*matches, question["exit"]]
     if not sys.stdin.isatty():
         typer.echo("\n".join([question["message"], *choices]))
