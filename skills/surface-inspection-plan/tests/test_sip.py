@@ -281,6 +281,51 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
                         f"§ 1910.28(b)(9)(i)({letter})" in plan, letter in expected
                     )
 
+    def test_fixed_ladder_platforms(self) -> None:
+        """Check platform dimensions independently of the enclosure and spacing.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the display and saved draft in each case.
+        Raises:
+            AssertionError: The dimension check is missing, repeated or misapplied.
+            OSError: A draft cannot be read.
+        """
+        for enclosed in (False, True):
+            for status in ("yes", "no", "unknown", "omitted"):
+                with (
+                    self.subTest(enclosed=enclosed, platform=status),
+                    TemporaryDirectory() as directory,
+                    chdir(directory),
+                ):
+                    systems = (
+                        ["ladder_safety", "cages"] if enclosed else ["ladder_safety"]
+                    )
+                    ladder = self.fixed | {"height": 175, "protection": systems}
+                    if status != "omitted":
+                        ladder["platform"] = status
+                    area = self.area | {
+                        "access": ["fixed"],
+                        "fixed_ladders": [ladder],
+                        "systems": systems,
+                    }
+                    plan = self.render(area)
+                    saved = self.invoke(self.answers | {"areas": [area]}, "--write")
+                    self.assertEqual(saved.exit_code, 0, saved.output)
+                    self.assertEqual(self.draft.read_bytes(), plan.encode())
+                    checks = plan.partition("## 13. Inspection checklists")[2]
+                    self.assertEqual(
+                        checks.count("§ 1910.29(g)(4)"), int(status != "no")
+                    )
+                    self.assertEqual("24 by 30 inches" in checks, status != "no")
+                    self.assertEqual("§ 1910.29(g)(1)" in checks, enclosed)
+                    self.assertIn("150 feet", checks)
+                    self.assertEqual(
+                        "Check this ladder for rest" in plan,
+                        status in ("unknown", "omitted"),
+                    )
+
     def test_stairways(self) -> None:
         """Select legacy dimensions and handrail criteria independently.
 

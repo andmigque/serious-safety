@@ -157,6 +157,9 @@ Area protection review
 <!-- fixed_uncertain -->
 **Needs verification** Confirm the ladder height and installation date before applying date-specific checks. The plan includes the possible conditions for review.
 
+<!-- platform_review -->
+**Needs verification** Check this ladder for rest or landing platforms. Apply the platform dimensions check to each one found.
+
 <!-- fixed_gap -->
 **Needs verification** No personal fall arrest or ladder safety system was confirmed. Verify the required protection for the new ladder or affected replacement section under § 1910.28(b)(9)(i).
 

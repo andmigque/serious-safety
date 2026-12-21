@@ -94,14 +94,20 @@ Confirm the rail installation date. Measure from the leading edge of the stair t
 - [ ] Top rails withstand at least 200 pounds (890 N) downward or outward without failure within 2 inches (5 cm) of any point along the top edge (§ 1910.29(f)(7)).
 
 <!-- cages -->
-### Fixed ladder cages, wells and platforms
+### Fixed ladder cages and wells
 
 Trace the enclosure through all landings and transfers. For ladders extending more than 24 feet (7.3 m) above a lower level, check § 1910.28(b)(9) before relying on a cage or well. Ladders installed on or after November 19, 2018 require personal fall arrest or ladder safety systems. Replacements of any ladder, cage or well portion require one of these systems at least on the affected section. From November 18, 2036 this requirement applies to every such ladder, including older installations.
 
 - [ ] Cage and well design, construction and condition allow easy access to and exit from the ladder (§ 1910.29(g)(1)).
 - [ ] The cage or well is continuous along the entire ladder except at access, exit and transfer points (§ 1910.29(g)(2)).
 - [ ] The enclosure is designed, constructed and maintained to contain a falling employee and direct the employee to a lower landing (§ 1910.29(g)(3)).
-- [ ] Fixed ladder platforms have a horizontal surface at least 24 by 30 inches (61 by 76 cm) (§ 1910.29(g)(4)).
+
+<!-- fixed_platform -->
+### Fixed ladder platforms
+
+Locate each rest and landing platform. Measure its horizontal surface whether or not the ladder has a cage or well. Check spacing separately under § 1910.28(b)(9) where applicable.
+
+- [ ] Where present, fixed ladder platforms have a horizontal surface at least 24 by 30 inches (61 by 76 cm) (§ 1910.29(g)(4)).
 
 <!-- advertising_criteria -->
 ### Outdoor advertising climbs

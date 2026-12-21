@@ -588,6 +588,11 @@ class Criteria:
         notes = []
         if group == "fixed_ladders":
             topics.update(set(item["protection"]) - {"none", "unknown"})
+            platform = item.get("platform", "unknown")
+            if platform != "no":
+                topics.add("fixed_platform")
+            if platform == "unknown":
+                notes.append(self.passages["platform_review"])
             if item["advertising"] == "yes":
                 topics.add("advertising")
             if item["height"] == "unknown" or item["height"] > limits["fixed_ft"]:

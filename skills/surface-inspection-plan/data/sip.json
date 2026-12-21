@@ -145,6 +145,13 @@
               }
             },
             {
+              "name": "platform",
+              "label": "Rest or landing platform",
+              "message": "Does this fixed ladder have a rest or landing platform, with or without a cage or well?",
+              "choices": {"unknown": "Needs verification", "yes": "Yes", "no": "No"},
+              "optional": true
+            },
+            {
               "name": "advertising",
               "label": "Outdoor advertising",
               "message": "Is the ladder used for outdoor advertising?",

@@ -51,7 +51,8 @@ Use the field names and choice keys from [sip.json](data/sip.json). Supply UTF-8
 - Text and single choices are strings. For multiple choices use a nonempty array of distinct keys. Use `["none"]` or `["unknown"]` only where offered and only alone.
 - A question with nested `questions` takes a nonempty array of answer objects. For example, `access: ["fixed"]` activates `fixed_ladders`. Include an ID or location for each record.
 - Use JSON numbers in the units requested, whole counts and ISO dates (`YYYY-MM-DD`). Measurements and dates also accept the string `"unknown"`. Retain leading zeroes in text fields such as ZIP codes.
-- Omit inactive answers. Only `additional` is optional. Use the command options for delivery.
+- For each fixed ladder, record `platform` as `"yes"`, `"no"` or `"unknown"` independently of a cage or well. An older answer without this field needs verification. Check the size of each platform found and evaluate spacing separately.
+- Omit inactive answers. You can skip `additional`. Use the command options for delivery.
 
 A minimal office interview illustrates the structure. Replace all sample details with user responses.
 
