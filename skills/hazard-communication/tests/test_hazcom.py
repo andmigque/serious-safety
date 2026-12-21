@@ -295,6 +295,30 @@ class HazcomTest(unittest.TestCase):
         with TemporaryDirectory() as directory, chdir(directory):
             self.assertEqual(self.choices("85L6543")[0], "Example 1 — HS85")
 
+    def test_redirected_menu(self) -> None:
+        """Skip prompts and image viewing when either stream is redirected.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking all redirected stream combinations.
+        Raises:
+            AssertionError: The command prompts, opens an image or changes the menu.
+        """
+        expected = ["Pictograms", "Example 2 — OXI252", "Label Elements"]
+        for stdin, stdout in ((False, False), (False, True), (True, False)):
+            with (
+                self.subTest(stdin=stdin, stdout=stdout),
+                patch("hazcom_cli.sys") as terminal,
+                patch("hazcom_cli.questionary.select") as select,
+                patch.object(Image, "open") as view,
+            ):
+                terminal.stdin.isatty.return_value = stdin
+                terminal.stdout.isatty.return_value = stdout
+                self.assertEqual(self.choices("oxidizers"), expected)
+                select.assert_not_called()
+                view.assert_not_called()
+
     def test_interactive_selection(self) -> None:
         """Use the same menu in a terminal and display the entire chosen section.
 
@@ -312,6 +336,7 @@ class HazcomTest(unittest.TestCase):
             patch("hazcom_cli.questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.return_value = "Label Requirements"
             result = self.runner.invoke(app, ["signal words"])
         select.assert_called_once_with(menu[0], choices=menu[1:])
@@ -338,6 +363,7 @@ class HazcomTest(unittest.TestCase):
             patch("hazcom_cli.sys") as terminal,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             keyboard.send_text(keys)
             keyboard.close()
             return self.runner.invoke(app, [query])
@@ -485,6 +511,7 @@ class HazcomTest(unittest.TestCase):
             patch("hazcom_cli.questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.return_value = "Exit"
             result = self.runner.invoke(app, ["oxidizers"])
         select.return_value.ask.assert_called_once_with()

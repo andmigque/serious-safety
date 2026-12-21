@@ -7,7 +7,7 @@ description: Interview a user about workplace emergency reporting, alerts, evacu
 
 ## 1. In chat
 
-1. Read the [questionnaire](data/eap.json). Work through its ten steps in order, one step per turn. Show “Step N of 10” and the step title. Start with the company address and contact details. Use answers already provided and ask only for missing information.
+1. Read the [questionnaire](data/eap.json). Introduce the draft and what to have ready using `welcome`. Offer to start, preview the ten step titles or exit before asking for contact details. After a preview, offer the same choices again. On start, work through one step per turn. Show “Step N of 10” and the step title. Use answers already provided and ask only for missing information.
 2. Present the choice labels in plain language. In step 2, ask how someone reports a fire or other emergency. Leave the procedure blank if it is unknown or unverified. Never infer it from the company contact or alarm signals. Accept one or more alert methods, then ask for the signal for each emergency situation. For each remaining selection, ask the user to choose one policy. Never assume a site policy or assign duties on the user's behalf.
 3. Ask each follow-up only when its `when` selection applies. If the user changes a selection, discard details that no longer apply. Resolve conflicting instructions with the user, especially immediate evacuation versus remaining behind. Allow the user to skip additional procedures at step 10.
 4. Ask whether to display the Markdown or save it to `drafts/eap.md` unless the user already chose. Keep the answers in memory. Do not ask the user to prepare JSON or save an answer file.
@@ -26,6 +26,8 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, ru
 ```bash
 ./eap.sh
 ```
+
+Choose **Start interview** to enter your company name, **Preview steps** to see the ten topics and return to the menu, or **Exit** to leave without entering details or writing a file.
 
 Use the arrow keys and Enter for single selections. For alerts, toggle each applicable method with Space and press Enter. Press Ctrl+C to cancel. At the end, choose display or save. Use `./eap.sh --write` to choose saving in advance.
 

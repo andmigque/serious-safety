@@ -545,6 +545,116 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         for name in ("hole", "edge"):
             self.assertEqual(combined.count(citations[name]), 1)
 
+    def compare_inventory(self, area: dict) -> str:
+        """Compare a one-area interview with the same answers supplied as JSON.
+
+        Args:
+            area: One area with at most one fixed ladder.
+        Returns:
+            The complete plan rendered by both paths.
+        Raises:
+            AssertionError: The interview fails or changes the plan.
+        """
+        expected = self.render(area)
+        fields = (
+            self.answers
+            | area
+            | {"welcome": "start", "output": "display", "additional": ""}
+        )
+        for ladder in area.get("fixed_ladders", []):
+            fields.update(ladder)
+        with (
+            patch("sip_cli.sys") as terminal,
+            patch("sip_cli.Prompts.ask", side_effect=lambda q: fields[q.name]),
+            patch("sip_cli.questionary.confirm") as confirm,
+            patch("sip_cli.Prompts.figure", return_value="Done"),
+        ):
+            terminal.stdin.isatty.return_value = True
+            confirm.return_value.unsafe_ask.return_value = False
+            result = self.runner.invoke(app, [], catch_exceptions=False)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertTrue(result.stdout.endswith(expected))
+        return expected
+
+    def test_unverified_inventory(self) -> None:
+        """Keep open questions visible where inspection scope is decided.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing unverified and absent selections.
+        Raises:
+            AssertionError: A notice is misplaced or an unknown is treated as absent.
+        """
+        absent = self.compare_inventory(self.area)
+        area = self.area | {
+            "surfaces": ["unknown"],
+            "access": ["unknown"],
+            "has_stairs": "unknown",
+            "equipment": ["unknown"],
+            "hazards": ["unknown"],
+            "systems": ["unknown"],
+        }
+        plan = self.compare_inventory(area)
+        checks = plan.partition("## 13. Inspection checklists")[2]
+        for section, label in (
+            (6, "Surfaces"),
+            (7, "Access equipment"),
+            (7, "Stairways"),
+            (7, "Specialized equipment"),
+            (8, "Fall hazards"),
+            (9, "Protection systems"),
+        ):
+            with self.subTest(label=label):
+                block = plan.split(f"## {section}. ")[1].split("\n## ")[0]
+                notice = f"**Needs verification** 1. North office — {label}"
+                self.assertIn(notice, block)
+                self.assertIn(notice, checks)
+                self.assertNotIn(notice, absent)
+                self.assertNotIn("No applicable items", block)
+        self.assertEqual(absent.count("No applicable items"), 3)
+        shop = self.area | {"location": "Shop", "systems": ["guardrails"]}
+        mixed = (
+            self.render(shop, area).partition("## 9. Protection")[2].split("\n## ")[0]
+        )
+        self.assertIn("2. North office — Protection systems", mixed)
+        self.assertIn("### Guardrails and access openings", mixed)
+        self.assertNotIn("1. Shop — Protection systems", mixed)
+
+    def test_ladder_inventory(self) -> None:
+        """Retain conflicting and unknown protection beside each affected ladder.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the inventory, procedures and checklists.
+        Raises:
+            AssertionError: A conflict disappears or unrelated systems cause a warning.
+        """
+        for protection, systems, expected in (
+            (["ladder_safety"], ["none"], "Ladder safety systems"),
+            (["personal", "cages"], ["personal"], "Cages and wells"),
+            (["unknown"], ["none"], "Confirm which protection systems"),
+            (["ladder_safety"], ["ladder_safety", "guardrails"], ""),
+            (["none"], ["guardrails"], ""),
+        ):
+            with self.subTest(protection=protection, systems=systems):
+                ladder = self.fixed | {"protection": protection, "platform": "no"}
+                area = self.area | {
+                    "access": ["fixed"],
+                    "fixed_ladders": [ladder],
+                    "systems": systems,
+                }
+                plan = self.compare_inventory(area)
+                for section in (4, 9, 13):
+                    block = plan.split(f"## {section}. ")[1].split("\n## ")[0]
+                    target = "**Needs verification** 1. North office / FL-1 — "
+                    self.assertEqual(target in block, bool(expected))
+                    if expected:
+                        self.assertIn(expected, block.split(target)[1].splitlines()[0])
+                if "ladder_safety" in protection:
+                    self.assertIn("§ 1910.29(i)(1)", plan)
+
     def test_unknown_dimensions(self) -> None:
         """Accept explicit uncertainty and call for verification.
 
