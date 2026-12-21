@@ -12,7 +12,9 @@ from sip_cli import ROOT, Answers, Interview, Prompts, Resources, Templates, app
 from typer.testing import CliRunner, Result
 
 
-class SurfaceInspectionPlanTest(unittest.TestCase):
+class SurfaceInspectionPlanCase(unittest.TestCase):
+    """Provide a temporary checkout caller and validated office fixtures."""
+
     draft = Path("drafts/sip.md")
 
     def setUp(self) -> None:
@@ -120,6 +122,8 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         self.assertEqual(result.exit_code, 0, result.output)
         return result.stdout
 
+
+class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
     def test_minimal_plan(self) -> None:
         """Include general checks and omit inapplicable equipment.
 
@@ -260,44 +264,6 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         self.assertEqual(plan, self.render(self.area, expected))
         self.assertIn("**Ladder height (ft)** 7.5", plan)
         self.assertIn("**Ladder height (ft)** Needs verification", plan)
-
-    def test_mixed_areas(self) -> None:
-        """Keep multiple areas, repeated items, mandatory intervals and external rules.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after checking the combined plan.
-        Raises:
-            AssertionError: A location, check, interval or reference is missing.
-        """
-        shop = self.area | {
-            "area_type": "maintenance",
-            "location": "Repair bay",
-            "access": ["portable", "step_bolts"],
-            "access_details": "Pole 4",
-            "portable_ladders": [
-                {"id": "PL-1", "height": 8, "construction": "Fiberglass"},
-                {"id": "PL-2", "height": 10, "construction": "Wood"},
-            ],
-            "equipment": ["scaffolds"],
-            "scaffold_details": "Mobile tower",
-        }
-        plan = self.render(self.area, shop)
-        for text in (
-            "North office",
-            "Repair bay",
-            "PL-1",
-            "PL-2",
-            "Every Monday",
-            "before initial use in each work shift",
-            "start of the work shift",
-            "Dangerous: Do Not Use",
-            "§ 1910.27(a)",
-            "Part 1926, Subpart L",
-        ):
-            self.assertIn(text, plan)
-        self.assertNotIn("§ 1910.23(d)(13)", plan)
 
     def test_fixed_ladders(self) -> None:
         """Apply the strict height threshold, installation cutoff and replacement duty.

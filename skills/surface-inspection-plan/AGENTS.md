@@ -57,6 +57,7 @@ skills/surface-inspection-plan/
 │   ├── PROTECTION_SYSTEMS.md
 │   └── TRAINING.md
 └── tests/
+    ├── test_inventory.py
     └── test_sip.py
 ```
 

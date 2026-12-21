@@ -49,7 +49,7 @@ Use the field names and choice keys from [sip.json](data/sip.json). Supply UTF-8
 
 - The root object holds steps 1, 9 and 10 plus a nonempty `areas` array. Each area object holds the applicable fields from steps 2–8.
 - Text and single choices are strings. For multiple choices use a nonempty array of distinct keys. Use `["none"]` or `["unknown"]` only where offered and only alone.
-- A question with nested `questions` takes a nonempty array of answer objects. For example, `access: ["fixed"]` activates `fixed_ladders`. Include an ID or location for each record.
+- A question with nested `questions` takes a nonempty array of answer objects. For example, `access: ["fixed"]` activates `fixed_ladders`. Include an ID or location for each record. If two entries in an area share a name, the plan numbers all configurations in that area in interview order. Use those numbers to match each procedure and checklist to the inventory.
 - Use JSON numbers in the units requested, whole counts and ISO dates (`YYYY-MM-DD`). Measurements and dates also accept the string `"unknown"`. Retain leading zeroes in text fields such as ZIP codes.
 - For each fixed ladder, record `platform` as `"yes"`, `"no"` or `"unknown"` independently of a cage or well. An older answer without this field needs verification. Check the size of each platform found and evaluate spacing separately.
 - When `hazards` includes `"pits"`, supply one record per pit in `pits`. Include `id`, `depth` in feet and `geometry` (`"hole"`, `"edge"`, `"both"` or `"unknown"`). Record `restricted`, `boundary` and `signs` as `"yes"`, `"no"` or `"unknown"`. Missing answers stay open. The exception requires a verified depth under 10 feet and all three conditions. Never infer depth or protection from `activities`.
