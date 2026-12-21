@@ -53,6 +53,7 @@
       "questions": [
         {
           "name": "surfaces",
+          "review": "general",
           "label": "Surfaces",
           "message": "Which walking-working surfaces are present?",
           "multiple": true,
@@ -78,6 +79,7 @@
       "questions": [
         {
           "name": "access",
+          "review": "equipment",
           "label": "Access equipment",
           "message": "Which access equipment is present? Exclude emergency operations, related training and integral machine ladders under § 1910.23(a).",
           "multiple": true,
@@ -180,6 +182,7 @@
       "questions": [
         {
           "name": "has_stairs",
+          "review": "equipment",
           "label": "Stairways",
           "message": "Are there covered stairways? Exclude scaffold, articulated, machine-integral and self-propelled equipment stairs under § 1910.25(a).",
           "choices": {"yes": "Yes", "no": "No", "unknown": "Needs verification"}
@@ -251,6 +254,7 @@
       "questions": [
         {
           "name": "equipment",
+          "review": "equipment",
           "label": "Specialized equipment",
           "message": "Which specialized equipment is present?",
           "multiple": true,
@@ -324,6 +328,7 @@
       "questions": [
         {
           "name": "hazards",
+          "review": "falls",
           "label": "Fall hazards",
           "message": "Which additional fall hazards are present? Stair, ladder and dockboard exposures are assessed separately.",
           "multiple": true,
@@ -461,6 +466,7 @@
       "questions": [
         {
           "name": "systems",
+          "review": "protection",
           "label": "Protection systems",
           "message": "Which protection systems are in place?",
           "multiple": true,

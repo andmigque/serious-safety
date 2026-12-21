@@ -22,8 +22,8 @@ Follow the [page map](templates/AGENTS.md) for both PDF pages. The contents page
 ## 3. Execution order
 
 1. Parse the term with Typer. Read configuration and templates relative to the skill directory.
-2. Apply the filename exclusions. Rank each remaining document once with RapidFuzz. Give an exact term match priority over a longer term containing it.
-3. In a terminal, present the three closest terms and Exit using Questionary. For noninteractive use, display the best match without a prompt.
+2. Apply the filename exclusions. Resolve explicit citations against the full reference and numbered text before ranking. Display the complete parent definition directly or report an unavailable citation on standard error with exit status 2.
+3. For terms and phrases, rank each definition once with RapidFuzz. Give exact terms priority. In a terminal, present the three closest terms and Exit using Questionary. For noninteractive use, display the best match without a prompt.
 4. Show the selected definition with the Part 1910 scope qualifier and its paragraph citation. Keep the original wording and nested numbering.
 
 ## 4. Verification
@@ -44,4 +44,5 @@ Confirm that the three choices for `standard` are the three definitions containi
 - Exact queries for `standard`, `employer` and `employee` return their respective definitions first.
 - A misspelled term can still reach the correct definition through the three choices.
 - The result for paragraph (g) includes (g)(3) from page 2.
+- In both terminal modes, `1910.2(i)`, `1910.3(c)` and `1910.2(g)(4)` fail without a menu or substitute definition.
 - Exit and cancellation display no definition. Neither excluded file appears in results.

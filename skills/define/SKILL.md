@@ -7,7 +7,7 @@ description: Look up the wording or citation of a term in OSHA's 29 CFR § 1910.
 
 ## 1. In chat
 
-1. Find the requested term or paragraph in the [index](templates/DEFINE.md). If several terms fit, offer the likely headings and let the user choose. For example, a request to compare standards can involve paragraphs (f), (g) and (h).
+1. Find the requested term or paragraph in the [index](templates/DEFINE.md). For a citation, verify the section and every paragraph label in the linked text. If the reference is unavailable, report the missing citation and stop. If several terms fit, offer the likely headings and let the user choose. For example, a request to compare standards can involve paragraphs (f), (g) and (h).
 2. Open the linked definition. Include the introductory qualification from the index, the complete paragraph and its citation. Keep (g)(1)–(3) together. When a user asks for an explanation, distinguish your explanation from the regulatory text.
 3. Identify the edition and link to the source. If the term is absent, say that § 1910.2 does not define it. A fuzzy result is only a suggestion. Do not use a definition alone to decide which workplace standard applies.
 
@@ -21,7 +21,9 @@ Run the launcher from this skill directory with [uv](https://docs.astral.sh/uv/g
 ./define.sh "1910.2(g)(3)"
 ```
 
-Use the arrow keys to choose one of the three closest terms. Press Enter to display the definition or select **Exit** to leave. Redirecting input or output displays the best match immediately. Check its heading before relying on a fuzzy match.
+For a term or phrase, use the arrow keys to choose one of the three closest terms. Press Enter to display the definition or select **Exit** to leave. Redirecting input or output displays the best match immediately. Check its heading before relying on a fuzzy match.
+
+For a paragraph citation, the command skips the menu and displays the full definition. For example, `(g)(3)` returns all of paragraph (g). If a citation is unavailable, as with `1910.2(g)(4)`, the command identifies it on standard error and exits with status 2.
 
 To install the command in an isolated environment, run these commands from the skill directory.
 

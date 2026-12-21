@@ -8,9 +8,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from typer.testing import CliRunner
-
 from scripts.lab_testing_cli import app
+from typer.testing import CliRunner
 
 
 class LabTestingTest(unittest.TestCase):
@@ -57,7 +56,9 @@ class LabTestingTest(unittest.TestCase):
             AssertionError: The command rejects a valid set of answers.
         """
         payload = json.dumps(self.answers | changes)
-        result = self.runner.invoke(app, ["--stdin"], input=payload, catch_exceptions=False)
+        result = self.runner.invoke(
+            app, ["--stdin"], input=payload, catch_exceptions=False
+        )
         self.assertEqual(result.exit_code, 0, result.output)
         return result.stdout
 
@@ -187,15 +188,145 @@ class LabTestingTest(unittest.TestCase):
             AssertionError: An explicit gap disappears from the review.
         """
         report = self.review(
-            stage="renewal", provision="Not established", expiration="See letter",
-            capability="No records", reports="Not assessed", records="No recognition letter",
-            controls="Inspection records not yet available", milestones="Not received",
+            stage="renewal",
+            provision="Not established",
+            expiration="See letter",
+            capability="No records",
+            reports="Not assessed",
+            records="No recognition letter",
+            controls="Inspection records not yet available",
+            milestones="Not received",
         )
         gaps = report.split("## 5. Open items")[1]
-        for phrase in ("provision", "expiration", "capability", "reporting", "scope", "inspection", "notices"):
+        for phrase in (
+            "provision",
+            "expiration",
+            "capability",
+            "reporting",
+            "scope",
+            "inspection",
+            "notices",
+        ):
             self.assertIn(phrase, gaps)
         self.assertNotIn("No response was marked missing", gaps)
         self.assertNotIn("**Ordinary filing window**", report)
+
+    def test_unresolved_renewal(self) -> None:
+        """Keep unconfirmed dates and unexplained placeholders in Open items.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking each missing fact and the withheld dates.
+        Raises:
+            AssertionError: The report hides a gap or calculates from a tentative date.
+        """
+        for qualification in (
+            "unconfirmed",
+            "not yet verified",
+            "tentative",
+            "TBD",
+            "?",
+        ):
+            with self.subTest(qualification=qualification):
+                expiration = f"2028-12-31 {qualification}"
+                report = self.review(
+                    stage="renewal",
+                    provision="N/A",
+                    controls="TBD",
+                    expiration=expiration,
+                )
+                self.assertIn("Applicability remains unresolved", report)
+                self.assertIn(f"Needs verification — {expiration}", report)
+                self.assertIn("Filing dates unresolved", report)
+                self.assertNotIn("2027-12-31", report)
+                self.assertNotIn("2028-03-31", report)
+                self.assertNotIn("**Ordinary filing window**", report)
+                gaps = report.partition("## 5. Open items")[2]
+                for item in (
+                    "Part 1910 provision",
+                    "marking controls",
+                    "expiration date",
+                ):
+                    self.assertIn(item, gaps)
+
+    def test_inapplicable_evidence(self) -> None:
+        """Preserve the stated reason without treating a placeholder as a reason.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the applicable evidence and follow-up rows.
+        Raises:
+            AssertionError: An unsupported answer clears a gap or a reason disappears.
+        """
+        reason = "The stated scope excludes production marking."
+        report = self.review(controls=f"N/A — {reason}")
+        self.assertIn(f"Reported as inapplicable — N/A — {reason}", report)
+        self.assertNotIn("marking controls", report.partition("## 5. Open items")[2])
+        for answer in ("N/A", "Not applicable.", "n/a — TBD", "N/A — unknown", "TBC"):
+            with self.subTest(answer=answer):
+                report = self.review(controls=answer)
+                self.assertIn(
+                    "marking controls", report.partition("## 5. Open items")[2]
+                )
+
+    def test_renewal_interview(self) -> None:
+        """Compare terminal and JSON evidence, including the reason follow-up.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the entire report for each renewal.
+        Raises:
+            AssertionError: The interview loses a reason or shows different deadlines.
+        """
+        for controls, reason, expiration in (
+            ("Log 12", "", "2028-12-31 per letter L14"),
+            ("TBD", "", "2028-12-31 unconfirmed"),
+            ("N/A", "Marking is outside the recorded scope.", "2028-12-31"),
+            ("N/A", "unknown", "unknown"),
+        ):
+            with self.subTest(controls=controls, expiration=expiration):
+                expected = self.review(
+                    stage="renewal",
+                    controls=f"{controls} — {reason}" if reason else controls,
+                    expiration=expiration,
+                )
+                values = [
+                    self.answers[key]
+                    for key in ("laboratory", "item", "provision", "capability")
+                ]
+                values.append(controls)
+                if reason:
+                    values.append(reason)
+                values.extend(
+                    self.answers[key]
+                    for key in (
+                        "independence",
+                        "reports",
+                        "disputes",
+                        "test_standard",
+                        "records",
+                    )
+                )
+                values.extend([expiration, self.answers["milestones"]])
+                with (
+                    patch("scripts.lab_testing_cli.sys") as terminal,
+                    patch("questionary.text") as text,
+                    patch("questionary.select") as select,
+                ):
+                    terminal.stdin.isatty.return_value = True
+                    text.return_value.unsafe_ask.side_effect = values
+                    select.return_value.unsafe_ask.side_effect = ["renewal", "unknown"]
+                    result = self.runner.invoke(app, [], catch_exceptions=False)
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(result.stdout, expected)
+                self.assertEqual(text.call_count, len(values))
+                if reason:
+                    self.assertIn(
+                        "Why does this item not apply", text.call_args_list[5].args[0]
+                    )
 
     def test_month_boundaries(self) -> None:
         """Clamp month-end boundaries without interpreting other dates in a letter.
@@ -209,7 +340,9 @@ class LabTestingTest(unittest.TestCase):
         """
         report = self.review(stage="renewal", expiration="2028-02-29 per letter")
         self.assertIn("2027-02-28 through 2027-05-29", report)
-        free_text = self.review(stage="renewal", expiration="See letter issued 2027-02-28")
+        free_text = self.review(
+            stage="renewal", expiration="See letter issued 2027-02-28"
+        )
         self.assertIn("Filing dates unresolved", free_text)
 
     def test_invalid_submissions(self) -> None:
@@ -263,8 +396,18 @@ class LabTestingTest(unittest.TestCase):
         expected = self.review(**updates)
         answers = self.answers | updates
         fields = (
-            "laboratory", "item", "provision", "capability", "controls", "independence",
-            "reports", "disputes", "test_standard", "evaluation", "records", "milestones",
+            "laboratory",
+            "item",
+            "provision",
+            "capability",
+            "controls",
+            "independence",
+            "reports",
+            "disputes",
+            "test_standard",
+            "evaluation",
+            "records",
+            "milestones",
         )
         with (
             patch("scripts.lab_testing_cli.sys") as terminal,
