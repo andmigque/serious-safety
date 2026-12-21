@@ -21,6 +21,8 @@ Ask “What would you like to do?” Offer **Start interview**, **Preview steps*
 
 Send the active answers as data to [the command](#3-noninteractive-input) and display the plain-language findings, notes and citation first. Include the full regulatory text on request. Keep the user's answers separate from the regulatory text. If command execution is unavailable, use the [report layout](templates/STANDARD.md) and [rendering rules](templates/AGENTS.md#5-rendering) to produce the same review in chat. Never require the user to format JSON.
 
+Use the original answers to assess the work. When preparing Markdown by hand, keep the template and citations intact. Show a submitted value such as `Inspect station <EAST-7> using log *R32*.` as inline code so every character stays visible. Use a longer run of backticks than any in the value, with a space just inside each end. Keep ordinary text and addresses unchanged. Do not format the command’s output a second time.
+
 The assessment relies on supplied facts and candidate standards. Verify the workplace, the employment relationship, the text in force and the applicable jurisdiction before relying on a conclusion. Section 1910.5 alone cannot identify all applicable standards.
 
 ### 1.1 Chat examples

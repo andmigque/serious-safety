@@ -429,6 +429,77 @@ class SkillExecutionTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertRegex(rows[command], rf"^\[{capability}\] \S")
 
+    @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is needed to render GFM")
+    def test_visible_review_evidence(self) -> None:
+        """Read the documented reviews as rendered Markdown, including station IDs.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing visible evidence and authored sections.
+        Raises:
+            AssertionError: A report hides evidence or changes the assessment.
+            OSError: A skill or Pandoc cannot be started.
+            subprocess.CalledProcessError: Pandoc fails to render the report.
+        """
+        station = "Inspect station <EAST-7> using log *R32*."
+        label = r"`Line` <WEST-2> C:\logs\*raw* $42"
+        contact = "reporting_desk@example.org"
+        url = "https://example.org/east_gate?site=1&line=2#plan"
+        for command, fields, heading in (
+            (
+                "standard",
+                ("compliance", "condition", "workers"),
+                "## 1. What to check next",
+            ),
+            (
+                "lab-testing",
+                ("reports", "laboratory", "item"),
+                "## 1. Applicability and scope",
+            ),
+        ):
+            with self.subTest(command=command):
+                project = self.copy_project(command)
+                guide = (project / "SKILL.md").read_text(encoding="utf-8")
+                sample = guide.split("<<'JSON'\n", 1)[1].split("\nJSON", 1)[0]
+                answers = json.loads(sample)
+                control = self.invoke(command, "--stdin", answers=sample)
+                self.assertEqual(control.returncode, 0, control.stderr)
+                updates = dict(
+                    zip(fields, (station, label, f"{contact} {url}"), strict=True)
+                )
+                result = self.invoke(
+                    command, "--stdin", answers=json.dumps(answers | updates)
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(heading, result.stdout)
+                expected, visible = (
+                    subprocess.run(
+                        ["pandoc", "-f", "gfm", "-t", "plain", "--wrap=none"],
+                        input=document,
+                        text=True,
+                        capture_output=True,
+                        check=True,
+                    ).stdout
+                    for document in (control.stdout, result.stdout)
+                )
+                for field, value in updates.items():
+                    self.assertIn(value, visible)
+                    expected = expected.replace(answers[field], value)
+                self.assertEqual(visible, expected)
+                html = subprocess.run(
+                    ["pandoc", "-f", "gfm", "-t", "html", "--wrap=none"],
+                    input=result.stdout,
+                    text=True,
+                    capture_output=True,
+                    check=True,
+                ).stdout
+                self.assertIn(f'href="mailto:{contact}"', html)
+                self.assertIn(f'href="{url.replace("&", "&amp;")}"', html)
+                self.assertNotIn("<EAST-7>", html)
+                self.assertNotIn("<em>R32</em>", html)
+                self.assertFalse(any(self.caller.iterdir()))
+
     def test_violence_prevention_plan(self) -> None:
         """List the direct plan and view it from an empty caller directory.
 

@@ -598,8 +598,17 @@ class LabTestingTest(unittest.TestCase):
         Raises:
             AssertionError: The reports differ or the terminal skips a question.
         """
-        updates = {"basis": "alternative", "evaluation": "Prior evaluation letter"}
+        station = "Inspect station <EAST-7> using log *R32*."
+        site = r"Annex `H` at C:\labs for $5"
+        updates = {
+            "basis": "alternative",
+            "evaluation": "Prior evaluation letter",
+            "laboratory": site,
+            "reports": station,
+        }
         expected = self.review(**updates)
+        self.assertIn(f"` {station} `", expected)
+        self.assertIn(f"`` {site} ``", expected)
         answers = self.answers | updates
         fields = (
             "laboratory",

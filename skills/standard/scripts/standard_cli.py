@@ -527,14 +527,17 @@ class Report:
         Raises:
             ResourceError: A required finding, paragraph or placeholder is missing.
         """
-        facts = []
-        values = {a.question.name: a.value for a in answers}
-        for answer in answers:
-            question = answer.question
-            if question.name in {"location", "condition"}:
-                continue
-            value = dict(question.choices).get(answer.value, answer.value)
-            facts.append(f"- **{question.label}** — {value.replace('\n', '\n  ')}")
+        values = {
+            a.question.name: dict(a.question.choices)[a.value]
+            if a.question.choices
+            else self._literal(a.value)
+            for a in answers
+        }
+        facts = [
+            f"- **{a.question.label}** — {values[a.question.name]}"
+            for a in answers
+            if a.question.name not in {"location", "condition"}
+        ]
         try:
             references = self._findings["brief"].strip()
             if include_sources:
@@ -554,16 +557,40 @@ class Report:
         except (KeyError, ValueError) as error:
             raise ResourceError(f"Cannot render the assessment. {error}") from error
         if width > 0 and not include_sources:
+            # Let the terminal wrap code spans without splitting their Markdown.
+            spans = [value for value in values.values() if value.startswith("`")]
             return "\n".join(
-                fill(
+                line
+                if any(span in line for span in spans)
+                else fill(
                     line,
                     width,
                     break_long_words=False,
+                    break_on_hyphens=False,
                     subsequent_indent="  " if line.startswith("- ") else "",
                 )
                 for line in markdown.splitlines()
             )
         return markdown
+
+    # Private because only the report renderer should format the original answers.
+    @staticmethod
+    def _literal(value: str) -> str:
+        """Keep Markdown punctuation in submitted evidence visible as text.
+
+        Args:
+            value: A free-text field after the assessment is complete.
+        Returns:
+            Plain text or a code span longer than any embedded backtick run.
+        Raises:
+            No expected exceptions.
+        """
+        if not re.search(r"[\\`*<>~\[\]|\r\n]|(?<!\w)_|_(?!\w)|&(?=#?\w+;)", value):
+            return value
+        longest = max((len(run) for run in re.findall(r"`+", value)), default=0)
+        fence = "`" * (longest + 1)
+        text = " ".join(value.splitlines())
+        return f"{fence} {text} {fence}"
 
 
 @app.command(

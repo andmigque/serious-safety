@@ -373,6 +373,41 @@ class StandardTest(unittest.TestCase):
             self.assertEqual(provider.call_count, len(submission))
             self.assertEqual(self._review(answers), self._review(submission))
 
+    def test_literal_evidence(self) -> None:
+        """Protect the task and notes in compact, expanded and JSON reviews.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the full reports and compact notes.
+        Raises:
+            AssertionError: The report interprets evidence as authored Markdown.
+        """
+        task = r"`Line` <WEST-2> at C:\mill for $5"
+        note = "Inspect station <EAST-7> using log *R32*."
+        answers = {**MILL, "condition": task, "compliance": note}
+        expected = self._review(answers)
+        self.assertIn(f"`` {task} ``", expected)
+        self.assertIn(f"` {note} `", expected)
+        self.assertIn("Check the broader rule.", expected)
+        for args in ([], ["--sources"]):
+            with (
+                self.subTest(args=args),
+                patch.object(cli, "sys") as terminal,
+                patch.object(cli, "get_terminal_size") as size,
+                patch.object(cli.AnswerReader, "choose", return_value="start"),
+                patch.object(cli.AnswerReader, "interview", return_value=answers),
+            ):
+                terminal.stdin.isatty.return_value = True
+                terminal.stdout.isatty.return_value = True
+                size.return_value.columns = 44
+                result = CliRunner().invoke(cli.app, args)
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertIn(f"`` {task} ``", result.stdout)
+                self.assertIn(f"` {note} `", result.stdout)
+                if args:
+                    self.assertTrue(result.stdout.endswith(expected))
+
     def test_welcome_preview_and_exit(self) -> None:
         """Repeat the preview without asking for work details or producing a report.
 

@@ -635,6 +635,10 @@ class Report:
             answers["gaps"] = "open"
         elif "terms" not in answers:
             answers["gaps"] = "clear"
+        for response in responses:
+            if not response.question.choices:
+                name = response.question.name
+                values[name] = self._literal(values[name])
         values["follow_up"] = "\n".join(
             f"- {r.question.follow_up}"
             for r in responses
@@ -671,6 +675,25 @@ class Report:
             elif active:
                 lines.append(line)
         return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+    # Private because only the report renderer should format the original answers.
+    @staticmethod
+    def _literal(value: str) -> str:
+        """Keep Markdown punctuation in submitted evidence visible as text.
+
+        Args:
+            value: A free-text field after the assessment is complete.
+        Returns:
+            Plain text or a code span longer than any embedded backtick run.
+        Raises:
+            No expected exceptions.
+        """
+        if not re.search(r"[\\`*<>~\[\]|\r\n]|(?<!\w)_|_(?!\w)|&(?=#?\w+;)", value):
+            return value
+        longest = max((len(run) for run in re.findall(r"`+", value)), default=0)
+        fence = "`" * (longest + 1)
+        text = " ".join(value.splitlines())
+        return f"{fence} {text} {fence}"
 
 
 @app.command(help="Review NRTL readiness for one site and item under 29 CFR 1910.7.")

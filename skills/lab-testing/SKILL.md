@@ -23,6 +23,8 @@ After **Start interview**, show the lookup instructions and example from the [pr
 4. Collect records and milestones. Ask for the revision only for changes and the expiration only for renewal. Confirm the date separately from renewal terms. If an estimated charge is mentioned, ask whether it has been paid and what remains due. Keep unresolved dates, notices and payments open. Check the applicable sources below and preserve the user's wording.
 5. Use `--stdin` when available. Otherwise follow the [report layout](templates/LAB_TESTING.md). Include common sections and the selected basis, procedure, fees and open items. Omit the HTML comments. Return the Markdown in chat. Distinguish the user's evidence from regulatory requirements. Do not infer that OSHA recognizes a lab or approves a product.
 
+Use the original answers to classify the evidence and calculate deadlines. When preparing Markdown by hand, keep the template and citations intact. Show a submitted value such as `Inspect station <EAST-7> using log *R32*.` as inline code so every character stays visible. Use a longer run of backticks than any in the value, with a space just inside each end. Keep ordinary text and addresses unchanged. Do not format the command’s output a second time.
+
 ### 1.1 Chat examples
 
 - “Review our lab’s readiness for testing work lights.” Keep the item. Offer the choices before asking for a site or recognition letter.
