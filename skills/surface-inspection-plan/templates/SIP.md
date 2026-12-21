@@ -119,7 +119,13 @@ Notes and follow-up __________________________________________________
 **Applies to** $locations
 
 <!-- verify -->
-**Needs verification** $details
+**Needs verification** $location — $details. Confirm what is present and update the checklist before use.
+
+<!-- ladder_unknown -->
+**Needs verification** $location — Confirm which protection systems are installed on this fixed ladder and update the checklist.
+
+<!-- ladder_conflict -->
+**Needs verification** $location — The fixed ladder lists protection missing from the area inventory ($details). Reconcile the two records before using these checks.
 
 <!-- rail_result -->
 Table D-2 (§ 1910.28(b)(11)(ii)) — $requirement

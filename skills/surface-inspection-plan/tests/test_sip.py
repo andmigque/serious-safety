@@ -1,10 +1,11 @@
 """Check the Surface Inspection Plan command from an empty working directory."""
 
 import json
+import os
 import unittest
 from contextlib import chdir
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from unittest.mock import patch
 from xml.etree import ElementTree
 
@@ -166,6 +167,93 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         self.assertNotEqual(duplicate.exit_code, 0)
         self.assertTrue(duplicate.stderr.strip())
         self.assertEqual(self.draft.read_text(encoding="utf-8"), plan)
+
+    def test_retry_after_failed_save(self) -> None:
+        """Discard incomplete writes and allow a complete retry.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after exercising both write and close failures.
+        Raises:
+            AssertionError: An incomplete file survives or a retry changes the plan.
+            OSError: A test file cannot be created or inspected.
+        """
+        payload = self.answers
+        expected = self.invoke(payload).stdout.encode()
+        for operation in ("write", "close"):
+            with (
+                self.subTest(operation=operation),
+                TemporaryDirectory() as directory,
+                chdir(directory),
+            ):
+                self.draft.parent.mkdir()
+                pending = self.enterContext(
+                    NamedTemporaryFile(dir=self.draft.parent, delete_on_close=False)
+                )
+                pending.write(b"partial")
+                with (
+                    patch("sip_cli.NamedTemporaryFile", return_value=pending),
+                    patch.object(pending, operation, side_effect=OSError("disk full")),
+                ):
+                    failed = self.invoke(payload, "--write")
+                self.assertEqual(failed.exit_code, 1)
+                self.assertIn("disk full", failed.stderr)
+                self.assertFalse(list(self.draft.parent.iterdir()))
+                saved = self.invoke(payload, "--write")
+                self.assertEqual(saved.exit_code, 0, saved.output)
+                self.assertEqual(list(self.draft.parent.iterdir()), [self.draft])
+                self.assertEqual(self.draft.read_bytes(), expected)
+                if os.name == "posix":
+                    self.assertEqual(self.draft.stat().st_mode & 0o777, 0o600)
+
+    def test_competing_save(self) -> None:
+        """Preserve a draft published while the other writer finishes.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the first draft and temporary file cleanup.
+        Raises:
+            AssertionError: The losing save publishes early or replaces the winner.
+            OSError: A test file cannot be created or inspected.
+        """
+        payload = self.answers
+        expected = self.invoke(payload).stdout.encode()
+        self.draft.parent.mkdir()
+        pending = self.enterContext(
+            NamedTemporaryFile(dir=self.draft.parent, delete_on_close=False)
+        )
+        publish = os.link
+        winner = b"First complete draft\n"
+
+        def publish_first(source: str, destination: Path) -> None:
+            """Simulate another writer taking the destination at publication.
+
+            Args:
+                source: Temporary copy prepared by the command.
+                destination: Requested draft path.
+            Returns:
+                Attempts the original publication after creating the competing file.
+            Raises:
+                AssertionError: The source is open or incomplete.
+                OSError: Publishing the second file fails.
+            """
+            self.assertTrue(pending.closed)
+            self.assertEqual(Path(source).read_bytes(), expected)
+            with destination.open("xb") as first:
+                first.write(winner)
+            publish(source, destination)
+
+        with (
+            patch("sip_cli.NamedTemporaryFile", return_value=pending),
+            patch("sip_cli.os.link", side_effect=publish_first),
+        ):
+            result = self.invoke(payload, "--write")
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("already exists", result.stderr)
+        self.assertEqual(self.draft.read_bytes(), winner)
+        self.assertEqual(list(self.draft.parent.iterdir()), [self.draft])
 
     def test_invalid_answers(self) -> None:
         """Reject inactive, conflicting and malformed fields before saving.
@@ -456,6 +544,116 @@ class SurfaceInspectionPlanTest(unittest.TestCase):
         )
         for name in ("hole", "edge"):
             self.assertEqual(combined.count(citations[name]), 1)
+
+    def compare_inventory(self, area: dict) -> str:
+        """Compare a one-area interview with the same answers supplied as JSON.
+
+        Args:
+            area: One area with at most one fixed ladder.
+        Returns:
+            The complete plan rendered by both paths.
+        Raises:
+            AssertionError: The interview fails or changes the plan.
+        """
+        expected = self.render(area)
+        fields = (
+            self.answers
+            | area
+            | {"welcome": "start", "output": "display", "additional": ""}
+        )
+        for ladder in area.get("fixed_ladders", []):
+            fields.update(ladder)
+        with (
+            patch("sip_cli.sys") as terminal,
+            patch("sip_cli.Prompts.ask", side_effect=lambda q: fields[q.name]),
+            patch("sip_cli.questionary.confirm") as confirm,
+            patch("sip_cli.Prompts.figure", return_value="Done"),
+        ):
+            terminal.stdin.isatty.return_value = True
+            confirm.return_value.unsafe_ask.return_value = False
+            result = self.runner.invoke(app, [], catch_exceptions=False)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertTrue(result.stdout.endswith(expected))
+        return expected
+
+    def test_unverified_inventory(self) -> None:
+        """Keep open questions visible where inspection scope is decided.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing unverified and absent selections.
+        Raises:
+            AssertionError: A notice is misplaced or an unknown is treated as absent.
+        """
+        absent = self.compare_inventory(self.area)
+        area = self.area | {
+            "surfaces": ["unknown"],
+            "access": ["unknown"],
+            "has_stairs": "unknown",
+            "equipment": ["unknown"],
+            "hazards": ["unknown"],
+            "systems": ["unknown"],
+        }
+        plan = self.compare_inventory(area)
+        checks = plan.partition("## 13. Inspection checklists")[2]
+        for section, label in (
+            (6, "Surfaces"),
+            (7, "Access equipment"),
+            (7, "Stairways"),
+            (7, "Specialized equipment"),
+            (8, "Fall hazards"),
+            (9, "Protection systems"),
+        ):
+            with self.subTest(label=label):
+                block = plan.split(f"## {section}. ")[1].split("\n## ")[0]
+                notice = f"**Needs verification** 1. North office — {label}"
+                self.assertIn(notice, block)
+                self.assertIn(notice, checks)
+                self.assertNotIn(notice, absent)
+                self.assertNotIn("No applicable items", block)
+        self.assertEqual(absent.count("No applicable items"), 3)
+        shop = self.area | {"location": "Shop", "systems": ["guardrails"]}
+        mixed = (
+            self.render(shop, area).partition("## 9. Protection")[2].split("\n## ")[0]
+        )
+        self.assertIn("2. North office — Protection systems", mixed)
+        self.assertIn("### Guardrails and access openings", mixed)
+        self.assertNotIn("1. Shop — Protection systems", mixed)
+
+    def test_ladder_inventory(self) -> None:
+        """Retain conflicting and unknown protection beside each affected ladder.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the inventory, procedures and checklists.
+        Raises:
+            AssertionError: A conflict disappears or unrelated systems cause a warning.
+        """
+        for protection, systems, expected in (
+            (["ladder_safety"], ["none"], "Ladder safety systems"),
+            (["personal", "cages"], ["personal"], "Cages and wells"),
+            (["unknown"], ["none"], "Confirm which protection systems"),
+            (["ladder_safety"], ["ladder_safety", "guardrails"], ""),
+            (["none"], ["guardrails"], ""),
+        ):
+            with self.subTest(protection=protection, systems=systems):
+                ladder = self.fixed | {"protection": protection, "platform": "no"}
+                area = self.area | {
+                    "access": ["fixed"],
+                    "fixed_ladders": [ladder],
+                    "systems": systems,
+                }
+                plan = self.compare_inventory(area)
+                for section in (4, 9, 13):
+                    block = plan.split(f"## {section}. ")[1].split("\n## ")[0]
+                    target = "**Needs verification** 1. North office / FL-1 — "
+                    self.assertEqual(target in block, bool(expected))
+                    if expected:
+                        self.assertIn(expected, block.split(target)[1].splitlines()[0])
+                if "ladder_safety" in protection:
+                    self.assertIn("§ 1910.29(i)(1)", plan)
 
     def test_unknown_dimensions(self) -> None:
         """Accept explicit uncertainty and call for verification.

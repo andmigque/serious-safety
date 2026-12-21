@@ -27,11 +27,11 @@ Select **Pictograms** with the arrow keys and Enter to read the full section. Th
 
 For sections with several images, choose another image from the remaining list or select **Done** to finish. Text-only sections end after the document. If the desktop cannot open an image, the terminal shows its full path.
 
-Choose **Exit** at the document menu to quit. Run `./hazcom.sh` without a phrase to set up the command and display help.
+Choose **Exit** at the document menu to quit. Run `./hazcom.sh` without a phrase for help.
 
-The launcher uses the system package manager to install a missing `pipx` if it needs to install `uv`. This step may prompt for `sudo`. It uses `uv` to install the command in an isolated environment and refreshes the installation when `pyproject.toml` changes.
+The launcher runs this checkout’s locked project in its own `.venv`. It can install a missing `uv` through `pipx` and may prompt for `sudo` to install `pipx`.
 
-Once installed, search from any directory. Keep this checkout in place. The command reads its [11 sections](templates/HAZCOM.md) and configuration on each search.
+To use `hazcom` from any directory, [install it separately](#manual-installation). Running the launcher leaves that installation unchanged. Keep this checkout in place. The command reads its [11 sections](templates/HAZCOM.md) and configuration on each search.
 
 ```bash
 hazcom "signal words"
@@ -54,6 +54,8 @@ hazcom --help
 ```
 
 If the shell cannot find `hazcom`, run `uv tool update-shell` and reopen the terminal.
+
+If the installed command points to a different checkout, run `uv tool install --reinstall --editable .` from this directory.
 
 ## Dependencies
 

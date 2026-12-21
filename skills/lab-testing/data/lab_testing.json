@@ -1,4 +1,5 @@
 {
+  "reason_prompt": "Why does this item not apply? Identify the record or condition. Enter unknown if you still need to check.",
   "steps": [
     {
       "title": "Scope of review",
@@ -132,7 +133,7 @@
         },
         {
           "name": "expiration",
-          "message": "What expiration date and renewal terms appear in the recognition letter? Begin with YYYY-MM-DD for a calculated filing window, or enter unknown.",
+          "message": "What expiration date and renewal terms does the recognition letter confirm? Start with YYYY-MM-DD. If the date is tentative, mark it unconfirmed or enter unknown.",
           "when": {
             "stage": "renewal"
           },

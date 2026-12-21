@@ -1,4 +1,13 @@
 {
+  "welcome": {
+    "title": "Emergency Action Plan",
+    "summary": "Use this interview to draft an emergency action plan for workplace review.",
+    "prepare": "Have the site contact’s details, emergency reporting and alert procedures, evacuation routes and assembly points ready. Check who will take the headcount.",
+    "display": "At the end, you can display the draft or save it to {draft} in the current directory.",
+    "write": "Saving is already selected. At the end, the draft will be saved to {draft} in the current directory. An existing draft will be preserved.",
+    "message": "What would you like to do?",
+    "choices": {"start": "Start interview", "preview": "Preview steps", "exit": "Exit"}
+  },
   "steps": [
     {
       "title": "Company and company contact",

@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from jsonschema import Draft202012Validator
-from typer.testing import CliRunner
+from typer.testing import CliRunner, Result
 
 from scripts import define_cli as cli
 
@@ -85,6 +85,75 @@ class DefineTest(unittest.TestCase):
                 self.assertIn(f"29 CFR § 1910.2({letter})", result.stdout)
                 self.assertIn("December 17, 2026", result.stdout)
                 self.assertEqual(cli.Search(f"({letter})").closest(self.catalog)[0].term, term)
+
+    # Private because these stream settings only apply to citation tests.
+    def _cite(self, query: str, terminal: bool) -> Result:
+        """Run a citation lookup and verify it never starts a selection menu.
+
+        Args:
+            query: The exact reference to pass to the command.
+            terminal: Whether both input and output are terminals.
+        Returns:
+            The captured CLI result.
+        Raises:
+            AssertionError: The command offers ranked suggestions.
+        """
+        with patch.object(cli, "sys") as streams, patch.object(cli.questionary, "select") as select:
+            streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = terminal
+            result = self.runner.invoke(cli.app, query.split())
+            select.assert_not_called()
+            return result
+
+    def test_exact_citations(self) -> None:
+        """Resolve each paragraph and nested criterion without offering other terms.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking terminal and redirected results.
+        Raises:
+            AssertionError: A citation opens a menu or omits part of the definition.
+        """
+        for entry in self.catalog.definitions:
+            parent = entry.text.split()[0]
+            queries = [parent, f"1910.2{parent}", f"29 CFR § 1910.2{parent}"]
+            if parent == "(g)":
+                queries.extend(["(g)(1)", "1910.2(g)(2)", "29 CFR 1910.2 (g) (3)"])
+            for query in queries:
+                for terminal in (False, True):
+                    with self.subTest(query=query, terminal=terminal):
+                        result = self._cite(query, terminal)
+                        self.assertEqual(result.exit_code, 0, result.output)
+                        self.assertIn(entry.text, result.stdout)
+                        self.assertIn(entry.citation, result.stdout)
+
+    def test_unavailable_citations(self) -> None:
+        """Reject an unavailable title, section or paragraph before fuzzy ranking.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after verifying usage errors in both terminal modes.
+        Raises:
+            AssertionError: A missing citation produces a definition or a menu.
+        """
+        for query in (
+            "1910.2(i)",
+            "1910.3(c)",
+            "1910.2(g)(4)",
+            "1910.2(g)(3)(i)",
+            "1910.2(c)(1)",
+            "30 CFR § 1910.2(c)",
+            "(i)",
+            "(g)(0)",
+            "1910.3",
+        ):
+            for terminal in (False, True):
+                with self.subTest(query=query, terminal=terminal):
+                    result = self._cite(query, terminal)
+                    self.assertEqual(result.exit_code, 2, result.output)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(query, result.stderr)
 
     def test_cross_page_definition(self) -> None:
         """Keep all three criteria in paragraph (g) when searching by citation.
