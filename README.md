@@ -16,8 +16,6 @@ With Serious Safety enabled, ask a question in plain language.
 
 > Where can I find the posting requirements for an OSHA citation?
 
-Choose [Posting Requirements](skills/post-inspection/templates/POSTING.md) from the suggested sections. ChatGPT answers from that section and cites the booklet and section heading.
-
 ### On Linux
 
 If you already have a checkout, run just the last command from the repository root. Run it as your regular user. The launcher may prompt for `sudo` to install `pipx` through your system package manager.
