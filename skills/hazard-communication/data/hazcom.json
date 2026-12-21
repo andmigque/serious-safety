@@ -8,12 +8,12 @@
     "instruction": "(Use arrow keys and Enter)",
     "done": "Done",
     "choices": {
-      "pictograms.png": "Figure 1 — Pictograms and hazards",
-      "hs85-pictogram.png": "HS85 — Exclamation Mark pictogram",
-      "hs85-label.png": "HS85 — Sample label",
-      "oxi252-pictograms.png": "OXI252 — Corrosion and Flame Over Circle pictograms",
-      "oxi252-2a.png": "Example 2A — OSHA inner package label",
-      "oxi252-2b.png": "Example 2B — DOT shipping label"
+      "pictograms": "pictograms.png",
+      "hs85_pictogram": "hs85-pictogram.png",
+      "hs85_label": "hs85-label.png",
+      "oxi252_pictograms": "oxi252-pictograms.png",
+      "oxi252_2a": "oxi252-2a.png",
+      "oxi252_2b": "oxi252-2b.png"
     }
   }
 }
