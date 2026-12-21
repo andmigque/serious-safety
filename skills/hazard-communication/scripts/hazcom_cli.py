@@ -79,7 +79,7 @@ class DocumentSearch:
 
     @staticmethod
     def read(templates: Path, excluded: list[str]) -> list[Document]:
-        """Load each searchable section with its original heading and body.
+        """Read every linked section before offering a search of the brief.
 
         Args:
             templates: Directory containing the publication sections.
@@ -87,16 +87,18 @@ class DocumentSearch:
         Returns:
             Documents in filename order to make tied rankings reproducible.
         Raises:
-            OSError: A template cannot be read.
-            UnicodeError: A template is not valid UTF-8.
+            OSError: The contents or a linked section cannot be read.
+            ValueError: A template is invalid UTF-8 or the contents have no sections.
         """
+        index = (templates / "HAZCOM.md").read_text(encoding="utf-8")
+        indexed = set(re.findall(r"\]\((?:\./)?([\w.-]+\.md)\)", index))
         documents = []
-        for file in sorted(templates.glob("*.md")):
-            if file.name in excluded:
-                continue
-            text = file.read_text(encoding="utf-8")
+        for name in sorted(indexed.difference(excluded)):
+            text = (templates / name).read_text(encoding="utf-8")
             title = text.partition("\n")[0].removeprefix("# ")
             documents.append(Document(title, text))
+        if not documents:
+            raise ValueError("No searchable sections in HAZCOM.md.")
         return documents
 
     @staticmethod
@@ -129,7 +131,8 @@ def main(query: str) -> None:
         offers its images for optional viewing.
     Raises:
         typer.BadParameter: The search phrase is blank.
-        OSError: A template or configuration file cannot be read.
+        typer.Exit: The brief or one of its indexed sections is unavailable.
+        OSError: A configuration file cannot be read.
         ValueError: The input contains invalid UTF-8 or JSON.
         KeyError: A required menu field is missing.
         TypeError: The question does not match the menu fields.
@@ -141,7 +144,11 @@ def main(query: str) -> None:
     excluded = json.loads(DocumentSearch.exclusions.read_text(encoding="utf-8"))
     menu = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))
     question = Question(**menu["question"])
-    documents = DocumentSearch.read(DocumentSearch.templates, excluded)
+    try:
+        documents = DocumentSearch.read(DocumentSearch.templates, excluded)
+    except (OSError, ValueError) as error:
+        typer.echo(f"Could not load the Hazard Communication brief. {error}", err=True)
+        raise typer.Exit(code=1) from error
     documents.sort(key=partial(DocumentSearch.rank, query), reverse=True)
     matches = {doc.title: doc for doc in documents[:3]}
     choices = [*matches, question.exit]

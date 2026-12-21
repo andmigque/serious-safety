@@ -125,12 +125,16 @@ class Glossary:
                 isinstance(name, str) for name in excluded
             ):
                 raise ValueError("Expected a list of filenames to exclude.")
-            contents = dict(self._files.documents)["DEFINE.md"].strip().split("\n\n")
+            documents = dict(self._files.documents)
+            index = documents["DEFINE.md"]
+            contents = index.strip().split("\n\n")
             scope, source = contents[1], contents[-1]
+            indexed = set(re.findall(r"\]\((?:\./)?([\w.-]+\.md)\)", index))
             definitions = []
-            for filename, markdown in self._files.documents:
-                if filename in excluded:
-                    continue
+            for filename in sorted(indexed.difference(excluded)):
+                if filename not in documents:
+                    raise ValueError(f"Missing indexed definition {filename}.")
+                markdown = documents[filename]
                 heading, _, body = markdown.strip().partition("\n\n")
                 text, _, citation = body.rpartition("\n\n")
                 term = heading.removeprefix("# ").strip()
