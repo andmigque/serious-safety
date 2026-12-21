@@ -136,6 +136,15 @@ Check for guardrails or handrails under § 1910.28(b)(4)(i). Verify any claimed 
 <!-- dock_new -->
 Check transfer-vehicle run-off prevention and any demonstration that no run-off hazard exists (§ 1910.26(b)).
 
+<!-- pit_review -->
+**Needs verification** Confirm pit depth, opening dimensions, exposed sides and any unresolved exception conditions. Use the possible protection checks below until the facts are verified.
+
+<!-- pit_required -->
+The shallow-pit exception does not apply. Check protection for the measured drop and each exposure under § 1910.28(b)(1) and (3).
+
+<!-- pit_eligible -->
+Verify restricted access, the perimeter and signs before relying on the exception in § 1910.28(b)(8).
+
 <!-- roof_limited -->
 Verify both temporary and infrequent work before applying any limited alternative (§ 1910.28(b)(13)).
 

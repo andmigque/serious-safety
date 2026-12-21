@@ -366,6 +366,50 @@
           }
         },
         {
+          "name": "pits",
+          "label": "Repair, service or assembly pit",
+          "message": "Identify each pit and the conditions at its perimeter.",
+          "when": {"hazards": ["pits"]},
+          "optional": true,
+          "questions": [
+            {"name": "id", "label": "Pit ID or location", "message": "Pit ID or location"},
+            {"name": "depth", "label": "Pit depth (ft)", "message": "How deep is this pit in feet?", "kind": "positive"},
+            {
+              "name": "geometry",
+              "label": "Exposure",
+              "message": "How could a person fall into the pit? Check the opening and each exposed side.",
+              "choices": {
+                "unknown": "Needs verification",
+                "hole": "Through a floor hole at least 2 inches across in its least dimension",
+                "edge": "Over an unprotected side or edge",
+                "both": "Both a floor hole and an unprotected side or edge"
+              }
+            },
+            {
+              "name": "restricted",
+              "label": "Restricted access",
+              "message": "Within 6 feet of the pit edge, is access limited to authorized employees trained under § 1910.30?",
+              "choices": {"unknown": "Needs verification", "yes": "Yes", "no": "No"},
+              "optional": true
+            },
+            {
+              "name": "boundary",
+              "label": "Perimeter controls",
+              "message": "Are contrasting floor markings or warning lines at least 6 feet from the edge? Confirm the stanchion and shared-perimeter requirements in § 1910.28(b)(8)(ii) where applicable.",
+              "choices": {"unknown": "Needs verification", "yes": "Yes", "no": "No"},
+              "optional": true
+            },
+            {
+              "name": "signs",
+              "label": "Open pit signs",
+              "message": "Are signs stating “Caution—Open Pit” readily visible and consistent with § 1910.145?",
+              "choices": {"unknown": "Needs verification", "yes": "Yes", "no": "No"},
+              "optional": true
+            }
+          ],
+          "another": "Add another pit?"
+        },
+        {
           "name": "machines",
           "label": "Dangerous equipment",
           "message": "Describe each dangerous equipment configuration.",
@@ -504,6 +548,7 @@
   },
   "thresholds": {
     "fall_ft": 4,
+    "pit_ft": 10,
     "fixed_ft": 24,
     "fixed_date": "2018-11-19",
     "stairs_date": "2017-01-17",
@@ -544,6 +589,8 @@
     "rope_fall": ["personal"],
     "runways": ["fall_scope"],
     "fixed_fall": ["fall_scope"],
+    "edges": ["edge_fall"],
+    "holes": ["hole_fall", "hole_trip"],
     "advertising": ["advertising_criteria"],
     "skylights": ["holes"],
     "hatchways": ["holes"],

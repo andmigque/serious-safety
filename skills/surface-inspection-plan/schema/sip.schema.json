@@ -66,11 +66,12 @@
     "thresholds": {
       "type": "object",
       "required": [
-        "fall_ft", "fixed_ft", "fixed_date", "stairs_date", "treads",
+        "fall_ft", "pit_ft", "fixed_ft", "fixed_date", "stairs_date", "treads",
         "risers", "widths_in", "roof_ft", "dock_exception_ft", "dock_date"
       ],
       "properties": {
         "fall_ft": {"$ref": "#/$defs/positive"},
+        "pit_ft": {"$ref": "#/$defs/positive"},
         "fixed_ft": {"$ref": "#/$defs/positive"},
         "fixed_date": {"$ref": "#/$defs/date"},
         "stairs_date": {"$ref": "#/$defs/date"},

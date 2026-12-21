@@ -11,14 +11,18 @@ The employer’s inspection, investigation or assessment of workplace conditions
 - [ ] Each exposed employee has the protection required for the specific hazard (§ 1910.28(a)(1)).
 - [ ] Unless otherwise specified, required systems meet § 1910.29 and personal fall protection systems meet § 1910.140 (§ 1910.28(a)(1)).
 
-<!-- edges -->
+<!-- edge_fall -->
 ### Unprotected sides and edges
 
-Measure the drop at each exposed side, excluding entrances and other access points from the definition of an unprotected edge. Apply the specific rules for hoisting, ladderways and other listed exposures where relevant. At a drop of 4 feet or more, check the following conditions.
+Measure the drop at each exposed side, excluding entrances and other access points from the definition of an unprotected edge. Apply the specific rules for hoisting, ladderways and other listed exposures where relevant.
+
+- [ ] At drops of 4 feet or more, unless another provision applies, guardrails, safety nets or personal fall protection such as fall arrest, travel restraint or positioning protect employees (§ 1910.28(b)(1)(i)).
+
+<!-- edges -->
+### Special conditions at exposed edges
 
 For residential roofs, presume at least one conventional system is feasible and safe. The employer bears the burden of demonstrating that the available systems are infeasible or create a greater hazard and that the particular operation requires a fall protection plan. Verify the plan and training before accepting this alternative.
 
-- [ ] Unless another provision applies, guardrails, safety nets or personal fall protection such as fall arrest, travel restraint or positioning protect employees (§ 1910.28(b)(1)(i)).
 - [ ] Where the residential roof alternative is justified, the employer has developed and implemented a plan under 29 CFR 1926.502(k) and provided training under 29 CFR 1926.503(a) and (c) (§ 1910.28(b)(1)(ii)).
 - [ ] At a loading rack, loading dock or teeming platform, protection is omitted only on the working side during the operation for which the employer demonstrates infeasibility, with access limited to authorized employees trained under § 1910.30 (§ 1910.28(b)(1)(iii)).
 
@@ -31,13 +35,25 @@ Check the access opening both at rest and while loads pass through. Determine wh
 - [ ] An employee who must lean through or over the opening to hoist while any part of a guardrail, gate or chain is removed uses personal fall arrest (§ 1910.28(b)(2)(ii)).
 - [ ] Installed grab handles meet § 1910.29(l) (§ 1910.28(b)(2)(iii)).
 
-<!-- holes -->
-### Floor holes, stairways and ladderways
+<!-- hole_fall -->
+### Floor holes with drops of 4 feet or more
 
 Measure the smallest dimension of each gap and the drop below it. A gap of at least 2 inches in its least dimension qualifies as a hole under § 1910.21(b). Identify the use of the hole before choosing the protection.
 
 - [ ] For drops of 4 feet or more, a cover, guardrail, travel restraint or personal fall arrest protects employees from falling through the hole (§ 1910.28(b)(3)(i)).
+
+<!-- hole_trip -->
+### Floor holes with drops under 4 feet
+
+Measure the drop below each floor hole. Check for a trip hazard even when the drop is under 4 feet.
+
 - [ ] For drops of less than 4 feet, a cover or guardrail prevents tripping or stepping into or through the hole (§ 1910.28(b)(3)(ii)).
+
+<!-- holes -->
+### Stairway and ladderway holes
+
+Identify each stairway and ladderway opening and inspect the entrance and exposed sides.
+
 - [ ] Each exposed side of a stairway floor hole except the entrance has a fixed guardrail, unless the permitted hinged-cover alternative applies (§ 1910.28(b)(3)(iii)).
 - [ ] Where traffic prevents fixed rails and the stairway is used less than once per day, the alternative includes both a hinged cover meeting § 1910.29 and removable guardrails on every exposed side except the entrance (§ 1910.28(b)(3)(iii)).
 - [ ] Ladderway floor and platform holes have guardrails and toeboards on every exposed side except the entrance, which has a self-closing gate or an offset (§ 1910.28(b)(3)(iv)).
@@ -99,7 +115,14 @@ Check vertical gaps, including openings with chutes attached. Under § 1910.21(b
 <!-- pits -->
 ### Repair, service and assembly pits
 
-Measure pit depth and spacing. For a pit less than 10 feet deep, omission of a fall protection system requires all three checks below. If any condition fails or depth is 10 feet or more, apply the applicable hole or edge protection rules. Verify stanchion capacity from rated data or other suitable evidence.
+Measure the depth and inspect the opening and exposed sides of each pit. The exception in § 1910.28(b)(8) applies only below 10 feet when all its conditions are met. Otherwise check each applicable hole or edge protection requirement. Resolve missing facts before relying on the exception.
+
+- [ ] Depth, opening dimensions and exposed sides have been verified for each pit and the applicable protection is in place (§§ 1910.21(b), 1910.28(b)(1), (3), (8)).
+
+<!-- pit_exception -->
+### Exception for pits less than 10 feet deep
+
+Verify all three conditions before omitting a fall protection system. Check stanchion capacity from rated data or other suitable evidence.
 
 - [ ] Only authorized employees trained under § 1910.30 may enter the area within 6 feet of the pit edge (§ 1910.28(b)(8)(i)).
 - [ ] At least 6 feet from the edge, contrasting floor markings, warning lines or a combination define the boundary. Warning-line stanchions withstand at least 16 pounds of horizontal force at 30 inches above the floor without tipping (§ 1910.28(b)(8)(ii)).
