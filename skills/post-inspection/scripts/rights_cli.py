@@ -1,110 +1,45 @@
-import json
-import sys
-from dataclasses import dataclass
 from pathlib import Path
 
-import questionary
 import typer
 from rapidfuzz import fuzz
 
 app = typer.Typer()
 
 
-@dataclass(frozen=True)
-class Document:
-    title: str
-    text: str
-
-
-class DocumentSearch:
-    module = Path(__file__).resolve().parent
-    root = module.parent if module.name == "scripts" else module / "rights_resources"
-    templates = root / "templates"
-    rights = root / "data/rights.json"
-
-    @staticmethod
-    def read(templates: Path) -> list[Document]:
-        """Read each searchable Markdown section with its heading.
-
-        Args:
-            templates: Directory containing the booklet sections.
-        Returns:
-            Documents in filename order.
-        Raises:
-            OSError: A template cannot be read.
-            ValueError: A template is invalid UTF-8 or no sections exist.
-        """
-        documents = []
-        for file in sorted(templates.glob("*.md")):
-            if file.name in {"RIGHTS.md", "AGENTS.md"}:
-                continue
-            text = file.read_text(encoding="utf-8")
-            title = text.partition("\n")[0].removeprefix("# ")
-            documents.append(Document(title, text))
-        if not documents:
-            raise ValueError("No searchable sections.")
-        return documents
-
-    @staticmethod
-    def rank(query: str, document: Document) -> tuple[float, bool, int]:
-        """Break fuzzy score ties by heading match, then exact phrase count.
-
-        Args:
-            query: The search phrase.
-            document: A searchable section.
-        Returns:
-            The sort key for descending relevance.
-        Raises:
-            No expected exceptions.
-        """
-        phrase = query.lower()
-        text = document.text.lower()
-        score = fuzz.partial_ratio(phrase, text)
-        heading = fuzz.partial_ratio(phrase, document.title.lower())
-        return score, heading == score, text.count(phrase)
-
-
 @app.command()
 def main(query: str) -> None:
-    """Choose one of the three closest post-inspection documents to review.
+    """Search post-inspection templates.
 
     Args:
         query: The search phrase.
+
     Returns:
-        Displays the selected Markdown document or exits without opening one.
+        Prints the similarity score and matching text.
+
     Raises:
-        typer.BadParameter: The search phrase is blank.
-        typer.Exit: The configuration or a section cannot be loaded.
+        OSError: A template cannot be read.
+        UnicodeError: A template cannot be decoded.
+        typer.Exit: RapidFuzz returned no alignment.
     """
-    query = query.strip()
-    if not query:
-        raise typer.BadParameter("Enter a search phrase.", param_hint="QUERY")
+    templates = Path(__file__).resolve().parents[1] / "templates"
 
-    try:
-        question = json.loads(DocumentSearch.rights.read_text(encoding="utf-8"))["question"]
-        if not all(isinstance(question[key], str) and question[key].strip()
-                   for key in ("message", "exit")):
-            raise ValueError("Menu labels must not be blank.")
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        typer.echo(f"Cannot read {DocumentSearch.rights.name}: {error}", err=True)
-        raise typer.Exit(code=1) from error
+    content = "\n\n".join(
+        file.read_text(encoding="utf-8")
+        for file in sorted(templates.glob("*.md"))
+        if file.name not in {"RIGHTS.md", "AGENTS.md"}
+    )
 
-    try:
-        documents = DocumentSearch.read(DocumentSearch.templates)
-    except (OSError, ValueError) as error:
-        typer.echo(f"Could not load the post-inspection booklet. {error}", err=True)
-        raise typer.Exit(code=1) from error
-    documents.sort(key=lambda doc: DocumentSearch.rank(query, doc), reverse=True)
-    matches = {doc.title: doc for doc in documents[:3]}
+    match = fuzz.partial_ratio_alignment(
+        query,
+        content,
+        processor=str.lower,
+    )
 
-    choices = [*matches, question["exit"]]
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        typer.echo("\n".join([question["message"], *choices]))
-        return
+    if match is None:
+        raise typer.Exit(code=1)
 
-    selected = questionary.select(question["message"], choices=choices).ask()
-    if selected in matches:
-        typer.echo(matches[selected].text, nl=False)
+    typer.echo(match.score)
+    typer.echo(content[match.dest_start : match.dest_end])
 
 
 if __name__ == "__main__":
