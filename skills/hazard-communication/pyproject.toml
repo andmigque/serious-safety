@@ -26,7 +26,6 @@ py-modules = ["hazcom_cli"]
 [tool.setuptools.package-data]
 hazcom_resources = [
     "data/hazcom.json",
-    "schema/hazcom.schema.json",
     "templates/*.md",
     "templates/*.png",
     "templates/NOTICE.txt",
@@ -40,4 +39,4 @@ hazcom_resources = ["templates/AGENTS.md"]
 extraPaths = ["scripts"]
 
 [dependency-groups]
-dev = ["jsonschema", "prompt-toolkit"]
+dev = ["prompt-toolkit"]

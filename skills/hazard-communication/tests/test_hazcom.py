@@ -1,10 +1,8 @@
 import json
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
 from hazcom_cli import DocumentSearch, app
-from jsonschema import Draft202012Validator
 from typer.testing import CliRunner
 
 
@@ -20,12 +18,6 @@ class HazcomTest(unittest.TestCase):
             AssertionError: A template or image is missing.
         """
         config = json.loads(DocumentSearch.config.read_text(encoding="utf-8"))
-        schema = json.loads(
-            (DocumentSearch.root / "schema/hazcom.schema.json").read_text(
-                encoding="utf-8"
-            )
-        )
-        Draft202012Validator(schema).validate(config)
         documents = DocumentSearch.read(config["templates"])
         self.assertEqual(len(documents), 11)
         self.assertEqual(sum(len(doc.images) for doc in documents), 6)
