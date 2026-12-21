@@ -23,9 +23,9 @@ Run the launcher as your regular user from the directory containing this file.
 ./hazcom.sh "flame over circle"
 ```
 
-Select **Pictograms** with the arrow keys and Enter to read the full section. The image list appears after the text. Press Space to select **Figure 1 — Pictograms and hazards**, then Enter to open it in your desktop viewer. Press Enter with nothing selected to skip.
+Select **Pictograms** with the arrow keys and Enter to read the full section. The image list appears after the text. Press Enter on **Figure 1 — Pictograms and hazards** to open it in your desktop viewer, or choose **Done** to skip it.
 
-For sections with several images, use the arrow keys and Space to select any combination before pressing Enter. Text-only sections end after the document. If the desktop cannot open an image, the terminal shows its full path.
+For sections with several images, choose another image from the remaining list or select **Done** to finish. Text-only sections end after the document. If the desktop cannot open an image, the terminal shows its full path.
 
 Choose **Exit** at the document menu to quit. Run `./hazcom.sh` without a phrase to set up the command and display help.
 
@@ -65,6 +65,7 @@ In accordance with [SPEC §3.4.1](../../SPEC.md#34-development), the CLI uses ex
 | RapidFuzz | Score each section and heading with case-insensitive partial matching | 1 |
 | Questionary | Select a section and optionally choose images to view | 1 |
 | jsonschema (tests only) | Validate the bundled menu against its JSON Schema | 1 during test discovery |
+| prompt-toolkit (tests only) | Send Enter and arrow keys through Questionary’s menus | 1 during test discovery |
 
 ## Sources
 

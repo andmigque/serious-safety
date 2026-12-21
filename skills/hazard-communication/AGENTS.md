@@ -54,7 +54,7 @@ Preserve the original pictograms and provide searchable Markdown equivalents for
 
 Preserve the associated hazard lists, qualifications, and original sample label graphics.
 
-After displaying an illustrated section in a terminal, offer its images in reading order with a Questionary checkbox list. Use the labels in [hazcom.json](data/hazcom.json). Open only the selected images. Skip the prompt for text-only sections and noninteractive searches.
+After displaying an illustrated section in a terminal, offer its images in reading order with Questionary. Use the labels in [hazcom.json](data/hazcom.json). Enter opens the highlighted image. Offer any remaining images until the user selects Done or the list is empty. Skip the prompt for text-only sections and noninteractive searches.
 
 ## 4. Implementation
 

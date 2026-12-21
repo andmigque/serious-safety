@@ -15,11 +15,12 @@
     },
     "images": {
       "type": "object",
-      "required": ["message", "instruction", "choices"],
+      "required": ["message", "instruction", "done", "choices"],
       "additionalProperties": false,
       "properties": {
         "message": { "$ref": "#/$defs/label" },
         "instruction": { "$ref": "#/$defs/label" },
+        "done": { "$ref": "#/$defs/label" },
         "choices": {
           "type": "object",
           "minProperties": 1,

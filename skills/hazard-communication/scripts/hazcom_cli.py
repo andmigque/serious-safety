@@ -153,15 +153,16 @@ def main(query: str) -> None:
     typer.echo(document.text, nl=False)
     prompt = menu["images"]
     images = document.images(DocumentSearch.templates, prompt["choices"])
-    if not images:
-        return
-
-    selected_images = questionary.checkbox(
-        prompt["message"],
-        choices=[questionary.Choice(image.title, value=image) for image in images],
-        instruction=prompt["instruction"],
-    ).ask()
-    for image in selected_images or []:
+    while images:
+        options = [questionary.Choice(item.title, value=item) for item in images]
+        image = questionary.select(
+            prompt["message"],
+            choices=[*options, prompt["done"]],
+            instruction=prompt["instruction"],
+        ).ask()
+        if not isinstance(image, Image):
+            break
+        images.remove(image)
         try:
             image.open()
         except (OSError, subprocess.CalledProcessError):
