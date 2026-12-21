@@ -1,0 +1,7 @@
+# OSHA and DOT Labeling
+
+*OSHA 3636 · February 2013 · p. 4*
+
+It is important to note that the OSHA pictograms do not replace the diamond-shaped labels that the U.S. Department of Transportation (DOT) requires for the transport of chemicals, including chemical drums, chemical totes, tanks or other containers. Those labels must be on the external part of a shipped container and must meet the DOT requirements set forth in 49 CFR 172, Subpart E. If a label has a DOT transport pictogram, Appendix C.2.3.3 states that the corresponding HCS pictogram shall not appear. However, DOT does not view the HCS pictogram as a conflict and for some international trade both pictograms may need to be present on the label. Therefore, OSHA intends to revise C.2.3.3. In the meantime, the agency will allow both DOT and HCS pictograms for the same hazard on a label. While the DOT diamond label is required for all hazardous chemicals on the outside shipping containers, chemicals in smaller containers inside the larger shipped container do not require the DOT diamond but do require the OSHA pictograms. (See Example 2.)
+
+Labels must be legible, in English, and prominently displayed. Other languages may be displayed in addition to English. Chemical manufacturers, importers, and distributors who become newly aware of any significant information regarding the hazards of a chemical must revise the label within six months.

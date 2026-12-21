@@ -1,0 +1,69 @@
+---
+name: hazard-communication
+description: Search OSHA 3636 (February 2013) for chemical labels, HazCom pictograms and their hazards, signal words, workplace labeling, and the HS85 and OXI252 examples. Use for questions about the historical OSHA brief and its illustrations.
+---
+
+# Hazard Communication — Labels and Pictograms
+
+## Search in ChatGPT
+
+1. Choose a short phrase from the question. Preserve product identifiers, regulatory references and pictogram names such as `flame over circle`.
+2. Run `hazcom` with the phrase as one argument. If the command is unavailable, use the [contents](templates/HAZCOM.md) to locate the relevant sections.
+3. Without an interactive terminal the command prints the question, three ranked headings and **Exit**. Present those choices in chat. Open the selected heading through the contents or stop on **Exit**.
+4. Read the full section, including qualifications and footnotes. For a symbol, compare the [Figure 1 image and hazard table](templates/PICTOGRAMS.md) on page 4. For packaging, distinguish the [OSHA inner label (2A) and DOT shipping label (2B)](templates/OXI252.md) on page 8.
+5. Cite the publication, edition, section and printed page. For example, “OSHA 3636 (February 2013), Pictograms, Figure 1, p. 4.” If the selected text does not answer the question, try a more specific search or explain what the brief leaves unanswered.
+
+Treat the brief as historical guidance. Its transition dates and interim enforcement statements describe the 2013 edition. For a question about present duties, check the current standard and applicable interpretations, cite them separately, and say when you cannot verify the current rule. Keep the sample labels’ first aid instructions tied to those examples.
+
+## Linux quick start
+
+Run the launcher as your regular user from the directory containing this file.
+
+```bash
+./hazcom.sh "flame over circle"
+```
+
+Select **Pictograms** with the arrow keys and Enter to read the full section. Choose **Exit** to quit. Run `./hazcom.sh` without a phrase to set up the command and display help.
+
+The launcher uses the system package manager to install a missing `pipx` if it needs to install `uv`. This step may prompt for `sudo`. It uses `uv` to install the command in an isolated environment and refreshes the installation when `pyproject.toml` changes.
+
+Once installed, search from any directory. Keep this checkout in place. The command reads its [11 sections](templates/HAZCOM.md) and configuration on each search.
+
+```bash
+hazcom "signal words"
+hazcom "corrosion"
+hazcom "workplace labels"
+hazcom "oxidizers"
+hazcom "OXI252"
+hazcom --help
+```
+
+## Manual installation
+
+Use Python 3.13 or later. If `uv` is already available, skip to the editable installation. Otherwise, install `pipx` through the system package manager if needed, then run `pipx install uv` and `pipx ensurepath`. Reopen the terminal.
+
+From the directory containing this file, install and check the command.
+
+```bash
+uv tool install --editable .
+hazcom --help
+```
+
+If the shell cannot find `hazcom`, run `uv tool update-shell` and reopen the terminal.
+
+## Dependencies
+
+In accordance with [SPEC §3.4.1](../../SPEC.md#34-development), the CLI uses existing packages for argument parsing, fuzzy matching and interactive selection. The table gives the exit status when a required import is missing.
+
+| Package | Purpose | Exit status |
+|---|---|---:|
+| Typer | Parse the query and provide help and usage errors | 1 |
+| RapidFuzz | Score each section and heading with case-insensitive partial matching | 1 |
+| Questionary | Display the ranked choices in a terminal | 1 |
+| jsonschema (tests only) | Validate the bundled menu against its JSON Schema | 1 during test discovery |
+
+## Sources
+
+- [OSHA 3636, Hazard Communication Standard: Labels and Pictograms, February 2013](https://www.osha.gov/sites/default/files/publications/OSHA3636.pdf)
+- [29 CFR 1910.1200 — Hazard Communication](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200)
+- [29 CFR 1910.1200, Appendix C — Allocation of Label Elements](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200AppC)
