@@ -16,6 +16,12 @@ Run the bash script from the root of the skill.
 bash hazcom.sh
 ```
 
+After the first execution, you can run:
+
+```
+hazcom "flame"
+```
+
 ## Sources
 
 - [OSHA 3636](https://www.osha.gov/sites/default/files/publications/OSHA3636.pdf)
