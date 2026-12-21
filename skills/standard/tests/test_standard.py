@@ -1,0 +1,328 @@
+"""Behavioral tests for the applicability review."""
+
+import json
+import subprocess
+import sys
+import unittest
+from dataclasses import replace
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import Mock, patch
+
+from typer.testing import CliRunner
+
+from scripts import standard_cli as cli
+
+PROJECT = Path(__file__).resolve().parents[1]
+WORKPLACE = {
+    "location": "Ohio",
+    "condition": "Paper mill noise",
+    "workers": "The mill's employees",
+}
+MILL = {
+    **WORKPLACE,
+    "authority": "no",
+    "specific": "no",
+    "general": "yes",
+    "general_scope": "§ 1910.95, occupational noise",
+    "compliance": "Monitoring records requested.",
+}
+SHIPYARD = {
+    **MILL,
+    "location": "Virginia",
+    "condition": "Ship repair PPE",
+    "workers": "Shipyard employees",
+    "specific": "yes",
+    "specific_scope": "Ship repair in the areas specified by § 1915.23(c)(3)",
+    "general_scope": "Different general PPE requirements covering this same work",
+    "relationship": "same",
+    "remaining": "No other aspect identified",
+}
+EXCEPTION = {
+    **WORKPLACE,
+    "authority": "yes",
+    "authority_basis": "Agency action addressing this working condition",
+    "authority_scope": "full",
+}
+
+
+class StandardTest(unittest.TestCase):
+    """Exercise both input modes and the limits of the regulatory comparison."""
+
+    # Private because this command assertion is specific to successful submissions.
+    def _review(self, answers: cli.Answers) -> str:
+        """Run the noninteractive command and require a successful report.
+
+        Args:
+            answers: Answers using the configured field names.
+        Returns:
+            The displayed Markdown.
+        Raises:
+            AssertionError: The command failed or emitted a diagnostic.
+        """
+        result = CliRunner().invoke(cli.app, ["--stdin"], input=json.dumps(answers))
+        self.assertEqual(result.exit_code, 0, result.exception or result.output)
+        self.assertEqual(result.stderr, "")
+        return result.stdout
+
+    def test_ship_repair(self) -> None:
+        """Keep the particular standard's precedence limited to the same condition.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The particular standard or its example was omitted.
+        """
+        review = self._review(SHIPYARD)
+        self.assertIn("Particular standard prevails", review)
+        self.assertIn("certain ship repairmen", review)
+        self.assertIn(SHIPYARD["specific_scope"], review)
+        self.assertIn(SHIPYARD["general_scope"], review)
+        self.assertIn("only to employees and their employment", review)
+        self.assertIn("only to the extent of the condition", review)
+        self.assertNotIn("<!--", review)
+
+    def test_paper_mill(self) -> None:
+        """Keep the noise rule in scope where industry provisions leave a gap.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The result misstates the general standard's scope.
+        """
+        review = self._review(MILL)
+        self.assertIn("§ 1910.5(c)(2) — General standard", review)
+        self.assertIn("paperboard mills covered by § 1910.261", review)
+        self.assertIn("§ 1910.95", review)
+        self.assertNotIn("Particular standard prevails", review)
+        self.assertNotIn("ship repairmen", review)
+        self.assertNotIn("Outside the particular standard", review)
+
+    def test_scope_relationships(self) -> None:
+        """Distinguish overlapping, separate, identical and unresolved rules.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: A finding contradicts the reported relationship.
+        """
+        paths = {
+            "other": ("Other aspects", "Particular standard prevails"),
+            "both": ("Other aspects", "Particular standard prevails"),
+            "identical": ("No difference identified", "Particular standard prevails"),
+            "unknown": ("Precedence unresolved", "Particular standard prevails"),
+        }
+        for relationship, (expected, other) in paths.items():
+            with self.subTest(relationship=relationship):
+                review = self._review({**SHIPYARD, "relationship": relationship})
+                self.assertIn(expected, review)
+                self.assertEqual(other in review, relationship == "both")
+
+    def test_full_exception(self) -> None:
+        """Stop after the documented exception covers the entire condition.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: Later steps leak into the review.
+        """
+        review = self._review(EXCEPTION)
+        self.assertIn("Entire condition", review)
+        self.assertIn("Atomic Energy Act", review)
+        self.assertIn(EXCEPTION["authority_basis"], review)
+        self.assertNotIn("§ 1910.5(c)", review)
+        self.assertNotIn("§ 1910.5(f)", review)
+        self.assertNotIn("Evidence and gaps", review)
+
+    def test_partial_and_unknown_exception(self) -> None:
+        """Keep unresolved and partial authority distinct from a full exception.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The comparison ends prematurely.
+        """
+        review = self._review({
+            **MILL, **EXCEPTION, "authority_scope": "partial", "authority_remainder": "Mill floor",
+        })
+        self.assertIn("Partial coverage", review)
+        self.assertIn("Mill floor", review)
+        self.assertIn("§ 1910.5(c)(2)", review)
+        for answers in (
+            {**MILL, "authority": "unknown"},
+            {**MILL, **EXCEPTION, "authority_scope": "unknown"},
+        ):
+            review = self._review(answers)
+            self.assertIn("Authority unresolved", review)
+            self.assertIn("provisional", review)
+            self.assertIn("§ 1910.5(f)", review)
+
+    def test_candidates(self) -> None:
+        """Leave missing and uncertain scope evidence unresolved.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: A missing standard is treated as an exemption.
+        """
+        facts = {**WORKPLACE, "authority": "no", "general": "no", "compliance": "Unknown"}
+        review = self._review({**facts, "specific": "no"})
+        self.assertIn("No candidate identified", review)
+        self.assertIn("Precedence unresolved", self._review({**facts, "specific": "unknown"}))
+        specific = {**facts, "specific": "yes", "specific_scope": "Rule X", "remaining": "Noise"}
+        self.assertIn("Review the condition against", self._review(specific))
+        self.assertIn("Precedence unresolved", self._review({**specific, "general": "unknown"}))
+
+    def test_missing_evidence(self) -> None:
+        """Reject an affirmative finding supported only by an unknown value.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: An unsupported condition receives a finding.
+        """
+        cases = [
+            ({**EXCEPTION, "authority_basis": "unknown"}, "authority"),
+            ({**MILL, **EXCEPTION, "authority_scope": "partial",
+              "authority_remainder": "N/A"}, "authority_scope"),
+            ({**SHIPYARD, "specific_scope": " Unknown. "}, "specific"),
+            ({**SHIPYARD, "general_scope": "Not available"}, "general"),
+        ]
+        for answers, parent in cases:
+            with self.subTest(parent=parent):
+                result = CliRunner().invoke(cli.app, ["--stdin"], input=json.dumps(answers))
+                self.assertEqual(result.exit_code, 1, result.exception)
+                self.assertIn(f"select 'unknown' for {parent}", result.stderr)
+                self.assertEqual(result.stdout, "")
+
+    def test_invalid_answers(self) -> None:
+        """Reject missing, blank, unknown, inactive and malformed inputs.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: An invalid submission produces a report.
+        """
+        invalid = [
+            {}, [], {**MILL, "location": "  "}, {**MILL, "other": "unexpected"},
+            {**MILL, "specific": "maybe"}, {**MILL, "workers": ["wrong type"]},
+            {**MILL, "specific_scope": "inactive"}, {**MILL, "relationship": "same"},
+            {**MILL, "authority": "yes"}, {**EXCEPTION, "compliance": "inactive"},
+            {**MILL, **EXCEPTION, "authority_scope": "partial"},
+            {**MILL, "authority_scope": "full"},
+        ]
+        for raw in ["{", *(json.dumps(value) for value in invalid)]:
+            with self.subTest(raw=raw):
+                result = CliRunner().invoke(cli.app, ["--stdin"], input=raw)
+                self.assertEqual(result.exit_code, 1, result.exception)
+                self.assertTrue(result.stderr)
+                self.assertEqual(result.stdout, "")
+
+    def test_interactive(self) -> None:
+        """Compare interactive and JSON results including the early exit path.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: A heading, choice or follow-up differs by input mode.
+        """
+        source = cli.Resources(Path(cli.__file__)).read()
+        questionnaire = cli.Questionnaire(source)
+        stream = Mock(spec=StringIO)
+        stream.isatty.return_value = True
+        for submission, count in [(EXCEPTION, 2), (MILL, 5), (SHIPYARD, 5)]:
+            active = tuple(questionnaire.active(submission))
+            messages = [heading for heading, _ in active if heading]
+            self.assertEqual(len(messages), count)
+            self.assertEqual(len(active), len(submission))
+            prompts = [Mock() for _ in active]
+            for prompt, (_, question) in zip(prompts, active, strict=True):
+                prompt.unsafe_ask.return_value = submission[question.name]
+            provider = Mock(side_effect=prompts)
+            with patch.object(cli.questionary, "text", provider), patch.object(
+                cli.questionary, "select", provider
+            ):
+                answers = cli.AnswerReader(stream).interview(questionnaire)
+            self.assertEqual(answers, submission)
+            self.assertEqual(provider.call_count, len(submission))
+            self.assertEqual(self._review(answers), self._review(submission))
+
+    def test_cancel(self) -> None:
+        """Cancel the interview before any report is produced.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The interrupt was mishandled.
+        """
+        with patch.object(cli.AnswerReader, "interview", side_effect=cli.InterviewCancelled):
+            result = CliRunner().invoke(cli.app)
+        self.assertEqual(result.exit_code, 130)
+        self.assertEqual(result.stdout, "")
+        stream = Mock(spec=StringIO)
+        stream.isatty.return_value = True
+        source = cli.Resources(Path(cli.__file__)).read()
+        with patch.object(cli.questionary, "text", side_effect=KeyboardInterrupt):
+            with self.assertRaises(cli.InterviewCancelled):
+                cli.AnswerReader(stream).interview(cli.Questionnaire(source))
+
+    def test_questionnaire_validation(self) -> None:
+        """Reject malformed schemas and unreachable follow-ups.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: An invalid questionnaire is accepted.
+        """
+        source = cli.Resources(Path(cli.__file__)).read()
+        data = json.loads(source.questionnaire)
+        data["steps"][1]["stop_when"] = {"authority_scope": "unrecognized"}
+        for bad in (
+            replace(source, schema="{"), replace(source, questionnaire="{}"),
+            replace(source, questionnaire=json.dumps(data)),
+        ):
+            with self.assertRaises(cli.ResourceError):
+                cli.Questionnaire(bad)
+
+    def test_other_directory(self) -> None:
+        """Load resources from the checkout and preserve literal user input.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The module requires the checkout as working directory.
+        """
+        with TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, str(PROJECT / "scripts/standard_cli.py"), "--stdin"],
+                input=json.dumps({**MILL, "condition": "$facts and $references"}),
+                cwd=directory, capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("$facts and $references", result.stdout)
+            self.assertEqual(list(Path(directory).iterdir()), [])

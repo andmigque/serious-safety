@@ -28,6 +28,9 @@
             "items": {
               "$ref": "#/$defs/question"
             }
+          },
+          "stop_when": {
+            "$ref": "#/$defs/condition"
           }
         }
       }
@@ -43,7 +46,8 @@
       "additionalProperties": false,
       "required": [
         "name",
-        "message"
+        "message",
+        "label"
       ],
       "properties": {
         "name": {
@@ -61,17 +65,30 @@
           }
         },
         "when": {
-          "type": "object",
-          "minProperties": 1,
-          "maxProperties": 1,
-          "additionalProperties": {
-            "$ref": "#/$defs/text"
-          },
-          "propertyNames": {
-            "type": "string",
-            "pattern": "^[a-z][a-z_]*$"
-          }
+          "$ref": "#/$defs/condition"
+        },
+        "label": {
+          "$ref": "#/$defs/text"
+        },
+        "evidence": {
+          "type": "boolean"
         }
+      },
+      "dependentRequired": {
+        "evidence": [
+          "when"
+        ]
+      }
+    },
+    "condition": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/text"
+      },
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z_]*$"
       }
     }
   }

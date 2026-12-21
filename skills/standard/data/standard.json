@@ -5,15 +5,18 @@
       "questions": [
         {
           "name": "location",
-          "message": "Where is the work performed? Include the state or territory, or identify the offshore location."
+          "message": "Where is the work performed? Include the state or territory, or identify the offshore location.",
+          "label": "Work location"
         },
         {
           "name": "condition",
-          "message": "Which working condition, practice, method, operation or process are you reviewing?"
+          "message": "Which working condition, practice, method, operation or process are you reviewing?",
+          "label": "Working condition"
         },
         {
           "name": "workers",
-          "message": "Who performs the work, and who employs them?"
+          "message": "Who performs the work, and who employs them?",
+          "label": "Workers and employer"
         }
       ]
     },
@@ -22,40 +25,71 @@
       "questions": [
         {
           "name": "authority",
-          "message": "Does another federal agency outside the Department of Labor, or a state agency acting under section 274 of the Atomic Energy Act, exercise statutory authority to prescribe or enforce occupational safety or health rules for this condition?",
+          "message": "Does another federal agency outside the Department of Labor, or a state agency acting under section 274 of the Atomic Energy Act, exercise statutory authority to prescribe or enforce occupational safety or health rules for this condition? Choose Unknown if you cannot identify the rule or action.",
           "choices": {
             "yes": "Yes",
             "no": "No",
             "unknown": "Unknown"
-          }
+          },
+          "label": "Exercise of statutory authority"
         },
         {
           "name": "authority_basis",
-          "message": "Identify the agency and the rule or action. Does it cover all or part of this condition? Specify any part outside its scope.",
+          "message": "Identify the agency, the rule or action, and the conditions it covers.",
           "when": {
             "authority": "yes"
-          }
+          },
+          "label": "Agency and basis",
+          "evidence": true
+        },
+        {
+          "name": "authority_scope",
+          "message": "How much of this working condition does the documented exercise of authority cover?",
+          "choices": {
+            "full": "The entire condition",
+            "partial": "Only part of the condition",
+            "unknown": "Coverage is unresolved"
+          },
+          "when": {
+            "authority": "yes"
+          },
+          "label": "Extent of agency coverage"
+        },
+        {
+          "name": "authority_remainder",
+          "message": "Which aspects remain outside that agency's authority? Review only those aspects in the next steps.",
+          "when": {
+            "authority_scope": "partial"
+          },
+          "label": "Aspects left for review",
+          "evidence": true
         }
-      ]
+      ],
+      "stop_when": {
+        "authority_scope": "full"
+      }
     },
     {
       "title": "Particular standard",
       "questions": [
         {
           "name": "specific",
-          "message": "Does a particular standard specifically cover this condition?",
+          "message": "Does a particular standard specifically cover this condition? Choose Unknown if the citation or scope is unclear.",
           "choices": {
             "yes": "Yes",
             "no": "No",
             "unknown": "Unknown"
-          }
+          },
+          "label": "Particular standard applies"
         },
         {
           "name": "specific_scope",
           "message": "Give the citation and wording that establish what the particular standard covers.",
           "when": {
             "specific": "yes"
-          }
+          },
+          "label": "Particular standard and scope",
+          "evidence": true
         }
       ]
     },
@@ -64,26 +98,46 @@
       "questions": [
         {
           "name": "general",
-          "message": "Is there a general standard that would apply by its own terms?",
+          "message": "Is there a general standard that would apply by its own terms? Choose Unknown if the citation or scope is unclear.",
           "choices": {
             "yes": "Yes",
             "no": "No",
             "unknown": "Unknown"
-          }
+          },
+          "label": "General standard otherwise applies"
         },
         {
           "name": "general_scope",
           "message": "Give the citation and relevant wording. If a particular standard applies, explain any differences.",
           "when": {
             "general": "yes"
-          }
+          },
+          "label": "General standard and scope",
+          "evidence": true
+        },
+        {
+          "name": "relationship",
+          "message": "How do the general requirements compare with the particular standard?",
+          "choices": {
+            "same": "Different requirements for the same condition",
+            "other": "Only aspects outside the particular standard",
+            "both": "Different requirements for the same condition and coverage of other aspects",
+            "identical": "The same requirements for the same condition",
+            "unknown": "The extent of overlap or the differences are unclear"
+          },
+          "when": {
+            "specific": "yes",
+            "general": "yes"
+          },
+          "label": "Comparison"
         },
         {
           "name": "remaining",
           "message": "Which aspects, if any, fall outside the particular standard? Identify any uncertainties.",
           "when": {
             "specific": "yes"
-          }
+          },
+          "label": "Outside the particular standard"
         }
       ]
     },
@@ -92,7 +146,8 @@
       "questions": [
         {
           "name": "compliance",
-          "message": "What evidence, if any, shows compliance with an applicable Part 1910 standard for this condition? Identify any gaps."
+          "message": "What evidence, if any, shows compliance with an applicable Part 1910 standard for this condition? Identify any gaps.",
+          "label": "Evidence and gaps"
         }
       ]
     }

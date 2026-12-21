@@ -8,7 +8,7 @@
 
 | Template | Printed pages | PDF pages | Content |
 |---|---:|---:|---|
-| `STANDARD.md` | 1–2 | 1–2 | Assessment layout, section index, (e) reserved marker and source citation |
+| `STANDARD.md` | 1–2 | 1–2 | Assessment layout, finding blocks, section index and source citation |
 | `COVERAGE.md` | 1 | 1 | (a) All listed locations and the exception in (b) |
 | `AUTHORITY.md` | 1 | 1 | (b) Exercise of statutory authority over the specified working conditions |
 | `PRECEDENCE.md` | 1 | 1 | (c)(1) Particular standard, different general standard and the ship repair example in § 1915.23(c)(3) |
@@ -23,11 +23,20 @@ Use [standard.json](../data/standard.json) for prompts and conditional fields. K
 | Step | Fields | Paragraphs |
 |---|---|---|
 | 1. Working condition | `location`, `condition`, `workers` | (a), (d) |
-| 2. Other agency authority | `authority`, `authority_basis` | (b) |
+| 2. Other agency authority | `authority`, `authority_basis`, `authority_scope`, `authority_remainder` | (b) |
 | 3. Particular standard | `specific`, `specific_scope` | (c)(1) |
-| 4. General standard | `general`, `general_scope`, `remaining` | (c)(1)–(2) |
+| 4. General standard | `general`, `general_scope`, `relationship`, `remaining` | (c)(1)–(2) |
 | 5. Evidence of compliance | `compliance` | (f) |
 
 ## 4. Extraction checks
 
 Preserve each example with its paragraph and the original cross-references. Keep (e) marked reserved in the index. Separate the amendment history from (f). There are no figures, tables or substantive footnotes.
+
+## 5. Rendering
+
+The report layout ends at the first named HTML comment in [STANDARD.md](STANDARD.md). Each comment identifies the finding below it. The final index helps locate the source paragraphs. Keep it out of the rendered review.
+
+1. Fill `$findings` with the applicable paragraphs in assessment order. Use `authority_scope` if supplied, otherwise `authority`. Stop there for `full`.
+2. If either standard or the relationship is unknown, use `unresolved`. When both apply, use the selected `relationship` block. For `both`, display `same` then `other`. When only one applies, use `specific` or `general` as appropriate. For two negative answers use `neither`. End with `compliance`.
+3. Fill `$facts` with each active field's label and the selected wording or supplied text. Preserve literal input, including dollar signs.
+4. Fill `$references` in paragraph order. Include (a), (b) and (d) throughout. After step 2, include (c)(1) unless the particular standard was ruled out and (c)(2) unless the particular standard is possible and the general one was ruled out. Include (f) only when the interview reaches step 5.
