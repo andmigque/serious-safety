@@ -27,7 +27,7 @@ HazCom searches a historical brief. For current compliance questions, check the 
 
 ### In ChatGPT
 
-Enable the Serious Safety plugin and ask a question in plain language. Available skills depend on the installed version.
+Enable the Serious Safety plugin and ask a question in plain language. Available skills depend on the [installed release](#check-the-installed-plugin).
 
 > Where can I find the posting requirements for an OSHA citation?
 
@@ -44,6 +44,15 @@ Enable the Serious Safety plugin and ask a question in plain language. Available
 > How do I check whether the general noise standard applies in a paper mill?
 
 > Walk me through an NRTL renewal review for our testing laboratory.
+
+#### Check the installed plugin
+
+The ChatGPT release number and the GitHub tag identify different packages. The [GitHub v1.0.0 tag](https://github.com/andmigque/serious-safety/tree/v1.0.0/skills) contains only Post-Inspection.
+
+| ChatGPT release | Included skills | HazCom image menu |
+|---|---|---|
+| 0.4.0 | Emergency Action Plan, Hazard Communication and Post-Inspection | Space selects images. Enter opens the selection or skips an empty selection. |
+| 0.5.0 | All [eight skills at c5255f3](https://github.com/andmigque/serious-safety/tree/c5255f331dd41d44993b22732b050b2564b5114dbb6f8be056838f1636add1a0/skills), adding Define, Lab Testing, Rules of Procedure, Standard and Surface Inspection Plan | Enter opens the highlighted image. Choose **Done** to leave without opening one. |
 
 ### On Linux
 
@@ -68,7 +77,7 @@ The individual launchers below also work independently.
 
 ### Search OSHA publications
 
-From the repository root, run these launchers as your regular user. If uv is missing, they can install it through `pipx` and may prompt for `sudo` to install `pipx`.
+From the repository root, run these launchers as your regular user. Each uses its own checkout’s lockfile and local `.venv`, leaving any installed `hazcom` or `rights` command unchanged. If uv is missing, the launchers can install it through `pipx` and may prompt for `sudo` to install `pipx`.
 
 ```bash
 ./skills/hazard-communication/hazcom.sh "flame over circle"
@@ -80,7 +89,14 @@ Use the arrow keys and Enter to open one of the three matches, or choose **Exit*
 - For `flame over circle`, select **Pictograms**. Press Enter on **Figure 1** to open the chart or choose **Done** to skip images.
 - For `violations`, select **Types of Violations**.
 
-After setup, run the installed command from any directory. If your shell can’t find the command, reopen the terminal.
+To use the short commands from any directory, install the tools separately from the repository root.
+
+```bash
+uv tool install --editable ./skills/hazard-communication
+uv tool install --editable ./skills/post-inspection
+```
+
+If your shell can’t find the commands, run `uv tool update-shell` and reopen the terminal.
 
 ```bash
 hazcom "signal words"
@@ -92,7 +108,7 @@ rights "1903.19"
 rights --help
 ```
 
-Both commands read files from the checkout used for installation. If you move the checkout or switch copies, run `uv tool install --editable .` from the selected skill directory to point the command at the right files. See [Hazard Communication](skills/hazard-communication/SKILL.md#manual-installation) or [Post-Inspection](skills/post-inspection/SKILL.md#manual-installation).
+Both installed commands read files from the checkout used for installation. If you move the checkout or switch copies, run `uv tool install --reinstall --editable .` from the selected skill directory. See [Hazard Communication](skills/hazard-communication/SKILL.md#manual-installation) or [Post-Inspection](skills/post-inspection/SKILL.md#manual-installation).
 
 ### Look up an OSHRC rule
 
@@ -161,7 +177,7 @@ Search runs locally against the bundled edition. If the results look unrelated, 
 
 After [installation](#on-linux), run `safety` from any directory. The menu shows the command for each skill and a description of the highlighted choice. Select a search to enter a phrase without quotes, or select an interview to open it immediately. Choose **Exit** to leave. With redirected input or output, `safety` alone prints the command list.
 
-You can also run a skill directly. Quote multiword phrases in your shell.
+In a terminal, run `safety define`, `safety hazcom`, `safety oshrc` or `safety rights` to go straight to the search prompt. Enter a phrase or citation such as `2200.7(g)(4)` without quotes. When supplying a query on the command line, quote phrases and citations that contain spaces or parentheses. Include the query on the command line whenever you redirect input or output.
 
 ```bash
 safety --help
@@ -244,7 +260,7 @@ The launcher reads each `skills/*/pyproject.toml` with `tomllib` on every invoca
 
 A new skill follows the [existing package layout](AGENTS.md#34-project-definition). Register a unique `module:callable` in `[project.scripts]` and place the module in `scripts/`. Discovery checks the source without executing it. The skill and uv handle runtime errors.
 
-For a menu choice that takes a search phrase, add a [query prompt](skills/rules-of-procedure/data/safety.json) in the skill’s `data/safety.json`. The launcher passes the answer as one literal argument. A selection with no query prompt starts with no arguments. Direct invocation always skips the menu.
+For a skill that takes a search phrase, add a [query prompt](skills/rules-of-procedure/data/safety.json) in the skill’s `data/safety.json`. With both streams connected to a terminal, the menu and a direct skill command with no arguments use the same prompt. The launcher passes the answer as one literal argument. A skill without a prompt starts immediately.
 
 ### 4. Execution architecture
 
@@ -329,7 +345,7 @@ The plans below describe the three Part 1910 skills in [Available skills](#avail
 
 ### Verify a change
 
-Run these checks from the repository root for the launcher, or from the directory of the skill you changed. The [root tests](tests/test_safety.py) run OSHRC and Surface Inspection Plan in temporary checkouts whose paths contain spaces.
+Run these checks from the repository root for the launcher, or from the directory of the skill you changed. The [root tests](tests/test_safety.py) run OSHRC, Surface Inspection Plan and the two Linux booklet launchers in temporary checkouts whose paths contain spaces.
 
 ```bash
 uv lock --check
@@ -338,6 +354,19 @@ uv build --wheel
 ```
 
 Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Describe the change and checks under **1. Summary**. Link related issues under **2. Related issues** or state that none apply.
+
+### Verify a plugin release
+
+1. Record the ChatGPT version and the source commit used for the package. From a clean checkout of that commit, run `git rev-parse HEAD` and `git ls-files 'skills/*/SKILL.md'`.
+2. Compare the paths and contents of those guides with the release archive and the skills available in a fresh chat. Check the corresponding commands and menu data. Record any missing or changed files against the selected commit. A later change on `main` can explain a difference.
+3. For releases with the [Enter and Done controls](skills/hazard-communication/SKILL.md#linux-quick-start), run the [HazCom tests](skills/hazard-communication/tests/test_hazcom.py) and try the menu in a terminal from the repository root.
+
+```bash
+uv run --locked --project skills/hazard-communication python -m unittest discover -s skills/hazard-communication/tests
+uv run --locked --project skills/hazard-communication hazcom "oxidizers"
+```
+
+Choose **Pictograms**, then press Enter on **Figure 1**. Confirm that the viewer receives `pictograms.png`. Repeat the search and choose **Done** at the image menu. No image should open on the second run.
 
 [GPL-3.0 license](LICENSE) · [HazCom artwork license](skills/hazard-communication/templates/NOTICE.txt)
 

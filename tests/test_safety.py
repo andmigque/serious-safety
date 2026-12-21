@@ -15,6 +15,13 @@ import safety_cli
 from safety_cli import MENU, ROOT, SkillMenu, SkillRegistry, app
 from typer.testing import CliRunner
 
+SEARCHES = (
+    ("define", "define", ("national consensus standard",)),
+    ("hazard-communication", "hazcom", ("flame over circle",)),
+    ("post-inspection", "rights", ("posting requirements",)),
+    ("rules-of-procedure", "oshrc", ("computing time", "2200.7(g)(4)")),
+)
+
 
 class SafetyTest(unittest.TestCase):
     """Use a temporary checkout so registration tests never alter live skills."""
@@ -195,10 +202,76 @@ class SafetyTest(unittest.TestCase):
             text.assert_not_called()
             self.assertEqual(self.execute.call_args.args[1][9:], [])
             self.assertEqual(self.runner.invoke(app, []).exit_code, 0)
+            text.assert_called_once()
             self.assertEqual(text.call_args.args[0], "Which term?")
             self.assertEqual(
                 self.execute.call_args.args[1][9:], ["--", "employer's rights"]
             )
+
+    def test_direct_search_prompt(self) -> None:
+        """Prompt once for a bare search command in a terminal and skip skill selection.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after verifying the configured prompt and literal child query.
+        Raises:
+            AssertionError: The launcher chooses a skill again or splits the query.
+            OSError: A prompt file cannot be copied.
+        """
+        streams = self.enterContext(patch.object(safety_cli, "sys"))
+        streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = True
+        select = self.enterContext(patch("questionary.select"))
+        for name, command, queries in SEARCHES:
+            directory = self.project(name, command)
+            (directory / MENU).parent.mkdir()
+            shutil.copyfile(ROOT / "skills" / name / MENU, directory / MENU)
+            labels = SkillMenu().labels(directory, "query")
+            for query in queries:
+                with (
+                    self.subTest(command=command, query=query),
+                    patch("questionary.text") as text,
+                ):
+                    text.return_value.unsafe_ask.return_value = query
+                    result = self.runner.invoke(app, [command])
+                    self.assertEqual(result.exit_code, 0, result.output)
+                    text.assert_called_once()
+                    text.return_value.unsafe_ask.assert_called_once_with()
+                    self.assertEqual(text.call_args.args[0], labels["query"])
+                    self.assertFalse(text.call_args.kwargs["validate"]("   "))
+                    self.assertTrue(text.call_args.kwargs["validate"](query))
+                    self.assertEqual(self.execute.call_args.args[1][9:], ["--", query])
+        select.assert_not_called()
+
+    def test_search_prompt_bypass(self) -> None:
+        """Forward supplied arguments and leave missing redirected queries to Typer.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both streams and explicit child arguments.
+        Raises:
+            AssertionError: A noninteractive command asks a question or changes input.
+        """
+        streams = self.enterContext(patch.object(safety_cli, "sys"))
+        prompts = self.enterContext(patch.object(SkillMenu, "arguments"))
+        for name, command, queries in SEARCHES:
+            self.project(name, command)
+            for stdin, stdout, args in (
+                *((True, True, [query]) for query in queries),
+                (True, True, ["--help"]),
+                (True, False, []),
+                (False, True, []),
+            ):
+                with self.subTest(
+                    command=command, stdin=stdin, stdout=stdout, args=args
+                ):
+                    streams.stdin.isatty.return_value = stdin
+                    streams.stdout.isatty.return_value = stdout
+                    result = self.runner.invoke(app, [command, *args])
+                    self.assertEqual(result.exit_code, 0, result.output)
+                    self.assertEqual(self.execute.call_args.args[1][9:], args)
+        prompts.assert_not_called()
 
     def test_menu_exit_and_cancel(self) -> None:
         """Distinguish Exit from Ctrl+C or a closed input stream.
@@ -326,6 +399,24 @@ class SkillExecutionTest(unittest.TestCase):
             timeout=90,
         )
 
+    def test_redirected_search_usage(self) -> None:
+        """Preserve each child's usage error when the caller supplies no query.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after invoking all four searches with redirected streams.
+        Raises:
+            AssertionError: A child prompts, prints a result or loses its usage error.
+        """
+        for name, command, _ in SEARCHES:
+            with self.subTest(command=command):
+                self.copy_project(name)
+                result = self.invoke(command)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("Missing argument", result.stderr)
+
     def test_rule_search(self) -> None:
         """Check that phrases, help and invalid citations reach the real OSHRC CLI.
 
@@ -343,10 +434,95 @@ class SkillExecutionTest(unittest.TestCase):
         search = self.invoke("oshrc", "computing time")
         self.assertEqual(search.returncode, 0, search.stderr)
         self.assertEqual(search.stdout.splitlines()[1], "§ 2200.4 Computing time.")
+        citation = self.invoke("oshrc", "--", "2200.7(g)(4)")
+        self.assertEqual(citation.returncode, 0, citation.stderr)
+        self.assertEqual(
+            citation.stdout.splitlines()[1], "§ 2200.7 Service, notice, and posting."
+        )
         error = self.invoke("oshrc", "2200.999")
         self.assertEqual(error.returncode, 2)
         self.assertIn("2200.999", error.stderr)
         self.assertEqual(error.stdout, "")
+
+    def run_search(
+        self, launcher: Path, *arguments: str
+    ) -> subprocess.CompletedProcess[str]:
+        """Run a standalone search outside the checkout with isolated uv tools.
+
+        Args:
+            launcher: Absolute path to the checkout's shell script.
+            arguments: Arguments passed unchanged to the launcher.
+        Returns:
+            Exit status, menu or help output, and diagnostics.
+        Raises:
+            OSError: The launcher cannot be started.
+            subprocess.TimeoutExpired: The launcher fails to return.
+        """
+        tools = self.caller / "bin"
+        return subprocess.run(
+            [launcher, *arguments],
+            check=False,
+            cwd=self.caller,
+            env={
+                **os.environ,
+                "UV_TOOL_DIR": str(self.caller / "tools"),
+                "UV_TOOL_BIN_DIR": str(tools),
+                "PATH": f"{tools}{os.pathsep}{os.environ['PATH']}",
+            },
+            input="",
+            text=True,
+            capture_output=True,
+            timeout=90,
+        )
+
+    @unittest.skipUnless(
+        sys.platform == "linux" and shutil.which("uv"), "Needs Linux and uv"
+    )
+    def test_search_checkouts(self) -> None:
+        """Switch checkout prompts and move the first copy between searches.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both standalone commands.
+        Raises:
+            OSError: A temporary checkout cannot be prepared.
+            AssertionError: A menu, help message or exit status is incorrect.
+        """
+        for name, command, query, heading in (
+            (
+                "post-inspection",
+                "rights",
+                "posting requirements",
+                "Posting Requirements",
+            ),
+            ("hazard-communication", "hazcom", "oxidizers", "Pictograms"),
+        ):
+            with self.subTest(command=command):
+                first = self.copy_project(name)
+                second = shutil.copytree(first, self.root / "other copy" / name)
+                for project, prompt in ((first, "A"), (second, "B")):
+                    menu = project / "data" / f"{command}.json"
+                    labels = json.loads(menu.read_text(encoding="utf-8"))
+                    labels["question"]["message"] = prompt
+                    menu.write_text(json.dumps(labels), encoding="utf-8")
+
+                script = f"{command}.sh"
+                for project, prompt in ((first, "A"), (second, "B"), (first, "A")):
+                    result = self.run_search(project / script, query)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.splitlines()[:2], [prompt, heading])
+
+                moved = first.rename(self.root / f"moved {name}")
+                for project, prompt in ((second, "B"), (moved, "A")):
+                    result = self.run_search(project / script, query)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.splitlines()[:2], [prompt, heading])
+                help_result = self.run_search(second / script)
+                self.assertEqual(help_result.returncode, 0, help_result.stderr)
+                self.assertIn("Usage:", help_result.stdout)
+                self.assertEqual(self.run_search(second / script, " ").returncode, 2)
+                self.assertFalse((self.caller / "bin" / command).exists())
 
     def test_write_draft(self) -> None:
         """Write the documented SIP example under the caller and preserve an existing draft.

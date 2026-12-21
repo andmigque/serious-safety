@@ -19,6 +19,9 @@ Section 1910.7(a) applies when another provision of Part 1910 uses the term *nat
 <!-- provision_status=open -->
 Applicability remains unresolved. Identify the provision that invokes the NRTL requirement for this item.
 
+<!-- provision_status=inapplicable -->
+Check the stated reason against the item and the applicable Part 1910 provisions before relying on it.
+
 <!-- common -->
 
 ## 2. Laboratory evidence
