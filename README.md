@@ -12,6 +12,7 @@ Serious Safety is a ChatGPT plugin for occupational safety. You can also run its
 | [Rules of Procedure](skills/rules-of-procedure/SKILL.md) | `oshrc` | Find a rule for proceedings before the Occupational Safety and Health Review Commission by citation, title or phrase (29 CFR Part 2200) |
 | [Hazard Communication](skills/hazard-communication/SKILL.md) | `hazcom` | Chemical labels, pictograms, associated hazards and sample labels (OSHA 3636, February 2013) |
 | [Emergency Action Plan](skills/emergency-action-plan/SKILL.md) | `eap` | Draft a workplace emergency action plan in ten steps. Display the Markdown or save it to `drafts/eap.md`. |
+| [Surface Inspection Plan](skills/surface-inspection-plan/SKILL.md) | `sip` | Plan inspections of walking-working surfaces by area and equipment. Display the plan and blank checklists or save them to `drafts/sip.md`. |
 
 HazCom searches a historical brief. For current compliance questions, check the [current Hazard Communication Standard](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200) and applicable interpretations.
 
@@ -28,6 +29,8 @@ With Serious Safety enabled, ask a question in plain language.
 > Which pictogram does OSHA 3636 show for oxidizers?
 
 > Walk me through an emergency action plan for my workplace.
+
+> Build an inspection plan for our warehouse, including the fixed ladders and loading docks.
 
 ### On Linux
 
@@ -102,6 +105,16 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, st
 
 Use Space to select each alert method and Enter to continue. After step 10, choose whether to display the plan or save it. The launcher saves relative to your working directory and preserves any existing draft.
 
+### Draft a surface inspection plan
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, start the ten-step interview from the repository root.
+
+```bash
+./skills/surface-inspection-plan/sip.sh
+```
+
+Enter each area and its equipment configurations. The plan includes applicable inspection procedures, required intervals and blank checklists based on 29 CFR Part 1910, Subpart D. After display, select a figure with Enter or choose **Done**. Use `--write` to create `drafts/sip.md` in the current working directory. An existing draft is preserved.
+
 ## How the search skills work
 
 1. [HazCom](skills/hazard-communication/scripts/hazcom_cli.py) searches 11 Markdown sections, including the names and hazards of all nine [pictograms](skills/hazard-communication/templates/PICTOGRAMS.md). [Post-Inspection](skills/post-inspection/scripts/rights_cli.py) searches 18 sections. [Rules of Procedure](skills/rules-of-procedure/scripts/oshrc_cli.py) searches 75 sections and gives exact section numbers priority over cross-references. Each skill excludes its table of contents and extraction instructions.
@@ -112,6 +125,7 @@ Search runs locally against the bundled edition. If the results look unrelated, 
 
 ## Project references
 
+- [29 CFR Part 1910, Subpart D, Walking-Working Surfaces (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/subtitle-B/chapter-XVII/part-1910/subpart-D)
 - [Hazard Communication Standard: Labels and Pictograms](https://www.osha.gov/sites/default/files/publications/OSHA3636.pdf) (OSHA 3636, February 2013)
 - [Employer Rights and Responsibilities Following a Federal OSHA Inspection](https://www.osha.gov/sites/default/files/publications/OSHA3000.pdf) (OSHA 3000-07R 2026, public domain PDF)
 - [29 CFR Part 2200, Rules of Procedure (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/subtitle-B/chapter-XX/part-2200)

@@ -1,21 +1,26 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Surface Inspection Plan interview scaffold",
+  "title": "Surface Inspection Plan interview",
   "type": "object",
   "additionalProperties": false,
-  "required": ["steps", "output", "occupied"],
+  "required": [
+    "steps", "occupied", "output", "another_area", "hints",
+    "thresholds", "sections", "includes", "figures", "images", "messages"
+  ],
   "properties": {
     "steps": {
       "type": "array",
       "minItems": 10,
       "maxItems": 10,
+      "uniqueItems": true,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["title", "questions"],
         "properties": {
           "title": {"$ref": "#/$defs/text"},
-          "questions": {"type": "array", "items": {"type": "object"}}
+          "questions": {"$ref": "#/$defs/questions"},
+          "area": {"type": "boolean"}
         }
       }
     },
@@ -28,15 +33,133 @@
         "name": {"const": "output"},
         "message": {"$ref": "#/$defs/text"},
         "choices": {
-          "type": "object",
+          "$ref": "#/$defs/textMap",
           "required": ["display", "write"],
-          "maxProperties": 2,
-          "additionalProperties": {"$ref": "#/$defs/text"}
+          "maxProperties": 2
         }
       }
+    },
+    "another_area": {"$ref": "#/$defs/text"},
+    "hints": {
+      "$ref": "#/$defs/textMap",
+      "required": ["unknown", "date", "invalid"],
+      "maxProperties": 3
+    },
+    "thresholds": {
+      "type": "object",
+      "required": [
+        "fall_ft", "fixed_ft", "fixed_date", "stairs_date", "treads",
+        "risers", "widths_in", "roof_ft", "dock_exception_ft", "dock_date"
+      ],
+      "properties": {
+        "fall_ft": {"$ref": "#/$defs/positive"},
+        "fixed_ft": {"$ref": "#/$defs/positive"},
+        "fixed_date": {"$ref": "#/$defs/date"},
+        "stairs_date": {"$ref": "#/$defs/date"},
+        "treads": {"type": "integer", "minimum": 1},
+        "risers": {"type": "integer", "minimum": 1},
+        "widths_in": {"$ref": "#/$defs/bounds"},
+        "roof_ft": {"$ref": "#/$defs/bounds"},
+        "dock_date": {"$ref": "#/$defs/date"},
+        "dock_exception_ft": {"$ref": "#/$defs/positive"}
+      },
+      "additionalProperties": false
+    },
+    "sections": {"$ref": "#/$defs/textMap", "minProperties": 1},
+    "includes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {"$ref": "#/$defs/text"},
+      "additionalProperties": {"$ref": "#/$defs/triggers"}
+    },
+    "figures": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["section", "file", "title"],
+        "properties": {
+          "section": {"$ref": "#/$defs/text"},
+          "file": {"type": "string", "pattern": "^[A-Za-z0-9_-]+\\.svg$"},
+          "title": {"$ref": "#/$defs/text"}
+        }
+      }
+    },
+    "images": {
+      "$ref": "#/$defs/textMap",
+      "required": ["message", "done", "instruction"],
+      "maxProperties": 3
+    },
+    "messages": {
+      "$ref": "#/$defs/textMap",
+      "required": ["verify", "no_items", "figure_error", "area", "no_input", "exclusive"]
     }
   },
   "$defs": {
-    "text": {"type": "string", "pattern": "\\S"}
+    "text": {"type": "string", "pattern": "\\S"},
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "textMap": {
+      "type": "object",
+      "propertyNames": {"$ref": "#/$defs/text"},
+      "additionalProperties": {"$ref": "#/$defs/text"}
+    },
+    "positive": {"type": "number", "exclusiveMinimum": 0},
+    "date": {"type": "string", "format": "date"},
+    "bounds": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/positive"}
+    },
+    "triggers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/text"}
+    },
+    "questions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/question"}
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "label", "message"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "label": {"$ref": "#/$defs/text"},
+        "message": {"$ref": "#/$defs/text"},
+        "optional": {"type": "boolean"},
+        "kind": {"enum": ["number", "positive", "integer", "date"]},
+        "choices": {
+          "$ref": "#/$defs/textMap",
+          "propertyNames": {"$ref": "#/$defs/name"},
+          "minProperties": 2
+        },
+        "multiple": {"type": "boolean"},
+        "when": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {"$ref": "#/$defs/name"},
+          "additionalProperties": {"$ref": "#/$defs/triggers"}
+        },
+        "questions": {"$ref": "#/$defs/questions"},
+        "another": {"$ref": "#/$defs/text"}
+      },
+      "dependentRequired": {
+        "multiple": ["choices"],
+        "questions": ["another"],
+        "another": ["questions"]
+      },
+      "dependentSchemas": {
+        "questions": {"properties": {"kind": false, "choices": false}},
+        "choices": {"properties": {"kind": false}}
+      }
+    }
   }
 }

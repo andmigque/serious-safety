@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" role="img" aria-labelledby="title description">
+  <title id="title">Figure D-15 — Example of General Construction of Cages</title>
+  <desc id="description">Illustrative construction of a through ladder, side-step ladder, basket guard and hoop attachment on bar and angle iron ladders. Dimensions shown are from this example. Some fine annotations in the source are unreadable. Verify the current requirements under paragraphs 1910.28(b)(9) and 1910.29(g).</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="12" refX="15" refY="6" orient="auto">
+      <path d="M0 0L16 6L0 12Z" fill="#075f83"/>
+    </marker>
+    <marker id="back" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="12" refX="1" refY="6" orient="auto">
+      <path d="M16 0L0 6L16 12Z" fill="#075f83"/>
+    </marker>
+    <pattern id="hatch" width="15" height="15" patternUnits="userSpaceOnUse">
+      <path d="M0 15L15 0" stroke="#627d90" stroke-width="2"/>
+    </pattern>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #183047; }
+      .frame { stroke: #183047; stroke-width: 4; stroke-linejoin: round; fill: none; }
+      .steel { stroke: #183047; stroke-width: 3.5; stroke-linejoin: round; fill: #e9f0f4; }
+      .guide { stroke: #075f83; stroke-width: 2; fill: none; }
+      .measure { stroke: #075f83; stroke-width: 2.6; fill: none; marker-start:url(#back); marker-end:url(#arrow); }
+      .dim { font-size: 29px; font-weight: bold; fill: #075f83; }
+      .label { font-size: 24px; }
+      .center { text-anchor: middle; }
+    </style>
+  </defs>
+  <rect width="1280" height="860" fill="white"/>
+  <text x="52" y="66" font-size="38" font-weight="bold">Figure D-15 — Example of General Construction of Cages</text>
+  <path stroke="#c9d7df" stroke-width="2" d="M52 94H1228 M52 786H1228"/>
+  <path d="M345 120V755 M639 120V755 M666 422H1228" stroke="#c9d7df" stroke-width="2"/>
+  <g transform="translate(195 0)">
+    <text x="0" y="138" font-size="24" font-weight="bold" class="center">Through ladder</text>
+    <g class="frame">
+      <path d="M-92 156H-21V210H-92Z M-21 164H-2A19 19 0 0 1 -2 202H-21Z M-21 166V201"/>
+    </g>
+    <g class="steel">
+      <rect x="-112" y="285" width="94" height="14"/>
+      <rect x="-17" y="291" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="316" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="341" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="366" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="391" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="416" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="441" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="466" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="491" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="516" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="541" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="566" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="591" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="616" width="28" height="3" stroke-width="1"/>
+      <rect x="-21" y="235" width="5" height="397"/>
+      <rect x="11" y="235" width="5" height="397"/>
+      <path d="M-21 531V226H18V531L24 539V549H-21Z" fill="none"/>
+      <path d="M-9 226V532 M6 226V532 M0 226V532"/>
+      <rect x="-22" y="225" width="42" height="7" stroke-width="2"/>
+      <rect x="-22" y="277" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="329" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="381" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="433" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="485" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="528" width="42" height="7" stroke-width="2"/>
+    </g>
+    <rect x="-129" y="632" width="257" height="14" fill="url(#hatch)"/>
+    <path class="frame" d="M-129 632H128"/>
+    <path class="guide" d="M-23 285H-117 M18 226H89 M19 285H89 M20 532H91"/>
+    <path class="measure" d="M-107 288V629"/>
+    <path class="measure" d="M78 229V282"/>
+    <path class="measure" d="M78 535V629"/>
+    <g class="center" font-size="21" font-weight="bold">
+      <text style="fill:#075f83" transform="translate(-118 454) rotate(-90)">30 ft max</text>
+      <text x="72" y="200" style="fill:#075f83">3 ft 6 in</text>
+      <text x="72" y="221" style="fill:#075f83">min</text>
+      <text x="75" y="676" style="fill:#075f83">7 ft min</text>
+      <text x="75" y="701" style="fill:#075f83">8 ft max</text>
+    </g>
+    <path class="guide" d="M78 573L139 600V667H121"/>
+    <text class="center" y="742" font-size="22">Access through ladder</text>
+  </g>
+  <g transform="translate(493 0)">
+    <text x="0" y="138" font-size="24" font-weight="bold" class="center">Side-step ladder</text>
+    <g class="frame">
+      <path d="M-99 153H99V174H-99Z M-19 174A19 19 0 0 0 19 174 M-12 175V184 M12 175V184"/>
+    </g>
+    <g class="steel">
+      <path d="M-107 285H107V299H-107Z M-107 239H57V246H-107Z M-107 262H57V269H-107Z"/>
+      <rect x="-17" y="291" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="316" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="341" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="366" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="391" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="416" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="441" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="466" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="491" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="516" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="541" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="566" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="591" width="28" height="3" stroke-width="1"/>
+      <rect x="-17" y="616" width="28" height="3" stroke-width="1"/>
+      <rect x="11" y="235" width="6" height="397"/>
+      <rect x="-17" y="235" width="5" height="397"/>
+      <path d="M-21 531V226H18V531V549H-27V539Z" fill="none"/>
+      <path d="M-9 226V532 M6 226V532 M0 226V532"/>
+      <rect x="-22" y="225" width="42" height="7" stroke-width="2"/>
+      <rect x="-22" y="277" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="329" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="381" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="433" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="485" width="42" height="5" stroke-width="2"/>
+      <rect x="-22" y="528" width="42" height="7" stroke-width="2"/>
+    </g>
+    <rect x="-129" y="632" width="257" height="14" fill="url(#hatch)"/>
+    <path class="frame" d="M-129 632H128"/>
+    <path class="guide" d="M-23 285H-117 M18 226H89 M19 285H89 M20 532H91"/>
+    <path class="measure" d="M-107 288V629"/>
+    <path class="measure" d="M78 229V282"/>
+    <path class="measure" d="M78 535V629"/>
+    <g class="center" font-size="21" font-weight="bold">
+      <text style="fill:#075f83" transform="translate(-118 454) rotate(-90)">30 ft max</text>
+      <text x="72" y="200" style="fill:#075f83">3 ft 6 in</text>
+      <text x="72" y="221" style="fill:#075f83">min</text>
+      <text x="75" y="676" style="fill:#075f83">7 ft min</text>
+      <text x="75" y="701" style="fill:#075f83">8 ft max</text>
+    </g>
+    <path class="guide" d="M78 573L139 600V667H121"/>
+    <text class="center" y="742" font-size="22">Lateral access from ladder</text>
+  </g>
+  <text class="center" x="947" y="138" font-size="24" font-weight="bold">Basket guard</text>
+  <g class="steel">
+    <path d="M875 159V365L880 390H890L885 365V159Z"/>
+    <path d="M908 159V365L913 390H923L918 365V159Z"/>
+    <path d="M941 159V365L946 390H956L951 365V159Z"/>
+    <path d="M974 159V365L979 390H989L984 365V159Z"/>
+    <path d="M1007 159V365L1012 390H1022L1017 365V159Z"/>
+    <path d="M872 175H1020V188H872Z M872 268H1020V277H872Z M872 355H1020V368H872Z"/>
+  </g>
+  <path class="guide" d="M823 230H845V181H873 M845 230V361H873 M1049 273H1020 M1049 344H1007"/>
+  <g class="label">
+    <text x="672" y="217">Top and</text>
+    <text x="672" y="246">bottom hoops</text>
+    <text x="1060" y="279">Hoop</text>
+    <text x="1060" y="350">Vertical bars</text>
+  </g>
+  <text class="center" x="947" y="466" font-size="24" font-weight="bold">Basket guard hoop</text>
+  <g transform="translate(805 0)">
+    <g class="frame">
+      <path d="M-74 524L-81 596A81 81 0 0 0 81 596L74 524"/>
+      <path d="M-74 524V507A11 11 0 0 1 -52 507V524Z M74 524V507A11 11 0 0 0 52 507V524Z" fill="#e9f0f4"/>
+      <path d="M-53 510H53V517H-53Z"/>
+    </g>
+    <path class="guide" stroke-dasharray="12 6 3 6" d="M0 490V686 M-88 596H88"/>
+    <path class="guide" d="M-54 656L0 596L54 656"/>
+    <g fill="#075f83">
+      <circle cx="-81" cy="596" r="5"/><circle cx="81" cy="596" r="5"/>
+      <circle cx="0" cy="677" r="5"/><circle cx="-54" cy="656" r="5"/><circle cx="54" cy="656" r="5"/>
+    </g>
+    <text class="center" y="714" font-size="23">Bar ladder</text>
+  </g>
+  <g transform="translate(1089 0)">
+    <g class="frame">
+      <path d="M-74 524L-81 596A81 81 0 0 0 81 596L74 524"/>
+      <path d="M-74 496V524H-48V516H-66V496Z M74 496V524H48V516H66V496Z" fill="#e9f0f4"/>
+      <path d="M-53 510H53V517H-53Z"/>
+    </g>
+    <path class="guide" stroke-dasharray="12 6 3 6" d="M0 490V686 M-88 596H88"/>
+    <path class="guide" d="M-54 656L0 596L54 656"/>
+    <g fill="#075f83">
+      <circle cx="-81" cy="596" r="5"/><circle cx="81" cy="596" r="5"/>
+      <circle cx="0" cy="677" r="5"/><circle cx="-54" cy="656" r="5"/><circle cx="54" cy="656" r="5"/>
+    </g>
+    <text class="center" y="714" font-size="23">Angle iron ladder</text>
+  </g>
+  <path class="guide" d="M886 596L947 564L1008 596"/>
+  <text class="center" x="947" y="535" font-size="21">Rivet</text>
+  <text class="center" x="947" y="558" font-size="21">or weld</text>
+  <text x="947" y="753" text-anchor="middle" font-size="20">Example only. Unreadable dimensions omitted.</text>
+  <text x="52" y="828" font-size="20">Adapted from 29 CFR § 1910.29(g)(1), Figure D-15. See § 1910.28(b)(9) for protection requirements.</text>
+</svg>

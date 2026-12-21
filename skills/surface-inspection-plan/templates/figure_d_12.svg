@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" role="img" aria-labelledby="title description">
+  <title id="title">Figure D-12 — Handrail Measurement</title>
+  <desc id="description">Measure vertically from the leading edge of a stair tread to the top of the handrail. The height is 30 to 38 inches (76 to 97 cm).</desc>
+  <defs>
+    <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="12" refX="15" refY="6" orient="auto">
+      <path d="M0 0L16 6L0 12Z" fill="#075f83"/>
+    </marker>
+    <marker id="back" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="12" refX="1" refY="6" orient="auto">
+      <path d="M16 0L0 6L16 12Z" fill="#075f83"/>
+    </marker>
+    <pattern id="hatch" width="15" height="15" patternUnits="userSpaceOnUse">
+      <path d="M0 15L15 0" stroke="#627d90" stroke-width="2"/>
+    </pattern>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #183047; }
+      .frame { stroke: #183047; stroke-width: 4; stroke-linejoin: round; fill: none; }
+      .steel { stroke: #183047; stroke-width: 3.5; stroke-linejoin: round; fill: #e9f0f4; }
+      .guide { stroke: #075f83; stroke-width: 2; fill: none; }
+      .measure { stroke: #075f83; stroke-width: 2.6; fill: none; marker-start:url(#back); marker-end:url(#arrow); }
+      .dim { font-size: 29px; font-weight: bold; fill: #075f83; }
+      .label { font-size: 24px; }
+      .center { text-anchor: middle; }
+    </style>
+  </defs>
+  <rect width="1280" height="860" fill="white"/>
+  <text x="52" y="66" font-size="38" font-weight="bold">Figure D-12 — Handrail Measurement</text>
+  <path stroke="#c9d7df" stroke-width="2" d="M52 94H1228 M52 786H1228"/>
+  <g class="frame">
+    <path d="M144 708H1160V460H685 M703 470V522H570 M588 532V584H455 M473 594V646H340 M358 656V708"/>
+    <path d="M720 470H685V460 M703 470H819 M605 532H570V522 M605 532H703 M490 594H455V584 M490 594H588 M375 656H340V646 M375 656H473"/>
+  </g>
+  <path stroke="#94a7b4" stroke-width="3" fill="none" d="M144 283H319L628 117H1160V458"/>
+  <g class="steel">
+    <circle cx="321" cy="421" r="22"/>
+    <circle cx="722" cy="205" r="22"/>
+    <path d="M312 421V396H328V421Z M714 205V179H730V205Z"/>
+    <path d="M211 436H238L767 151H795V169H773L244 454H211Z"/>
+  </g>
+  <path class="measure" d="M455 321V582"/>
+  <path class="guide" d="M455 453L787 366H805"/>
+  <text class="dim" x="824" y="327">30 in – 38 in</text>
+  <text class="dim" x="824" y="370">(76 cm – 97 cm)</text>
+  <text class="label" x="824" y="411">Above the leading edge</text>
+  <text class="label" x="824" y="440">of the stair tread</text>
+  <text x="52" y="828" font-size="20">Adapted from 29 CFR § 1910.29(f)(1)(i), Figure D-12.</text>
+</svg>

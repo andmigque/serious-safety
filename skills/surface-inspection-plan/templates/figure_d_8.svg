@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" role="img" aria-labelledby="title desc">
+  <title id="title">Figure D-8 — Dimensions of Standard Stairs</title>
+  <desc id="desc">Side view of stair nosings. Tread depth is measured horizontally from one leading edge to the next. Riser height is the vertical distance between successive tread surfaces. See paragraph (c)(5) for the older stair exception.</desc>
+  <rect width="1280" height="860" fill="#fff"/>
+  <g font-family="Arial, sans-serif" fill="#183047" stroke-linejoin="round" stroke-linecap="round">
+    <text x="52" y="66" font-size="38" font-weight="bold">Figure D-8 — Dimensions of Standard Stairs</text>
+    <path d="M52,94H1228 M52,786H1228" stroke="#c9d7df" stroke-width="2" fill="none"/>
+    <text x="52" y="828" font-size="20">Adapted from 29 CFR § 1910.25(c), Figure D-8.</text>
+    <path d="M380 577v82" stroke="#183047" stroke-width="4" fill="none"/>
+    <path d="M536 557h-168a10 10 0 0 0 0 20h168" stroke="#183047" stroke-width="4" fill="#e8f2f6"/>
+    <path d="M536 475v82" stroke="#183047" stroke-width="4" fill="none"/>
+    <path d="M692 455h-168a10 10 0 0 0 0 20h168" stroke="#183047" stroke-width="4" fill="#e8f2f6"/>
+    <path d="M692 373v82" stroke="#183047" stroke-width="4" fill="none"/>
+    <path d="M848 353h-168a10 10 0 0 0 0 20h168" stroke="#183047" stroke-width="4" fill="#e8f2f6"/>
+    <path d="M848 271v82" stroke="#183047" stroke-width="4" fill="none"/>
+    <path d="M1004 251h-168a10 10 0 0 0 0 20h168" stroke="#183047" stroke-width="4" fill="#e8f2f6"/>
+    <path d="M1004 169v82" stroke="#183047" stroke-width="4" fill="none"/>
+    <path d="M1160 149h-168a10 10 0 0 0 0 20h168" stroke="#183047" stroke-width="4" fill="#e8f2f6"/>
+    <path d="M515 659L1156 240" stroke="#183047" stroke-width="4" fill="none"/>
+    <text x="86" y="182" font-size="30" font-weight="bold" fill="#075f83">Nosing</text>
+    <path d="M206 173C500 173 715 165 823 249" stroke="#075f83" stroke-width="2.5" fill="none"/>
+    <path d="M823,249 815.71,236.68 808.89,246.55Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <text x="86" y="323" font-size="30" font-weight="bold" fill="#075f83">Tread depth</text>
+    <path d="M272,314 491,314 590,398" stroke="#075f83" stroke-width="2.5" fill="none"/>
+    <path d="M590,398 583.32,385.78 576.85,393.4Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M514 448V378 M670 376V431 M514 400H670" stroke="#075f83" stroke-width="2.5" fill="none"/>
+    <path d="M514,400 527,406 527,394Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M670,400 657,394 657,406Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <text x="86" y="513" font-size="30" font-weight="bold" fill="#075f83">Riser height</text>
+    <path d="M272,503 411,503" stroke="#075f83" stroke-width="2.5" fill="none"/>
+    <path d="M411,503 398,498 398,508Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M502 455H396 M411 455V557" stroke="#075f83" stroke-width="2.5" fill="none"/>
+    <path d="M411,455 405,468 417,468Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M411,557 417,544 405,544Z" stroke="#075f83" stroke-width="1" fill="#075f83"/>
+    <path d="M60 681H1220 M425 695V764 M832 695V764" stroke="#c9d7df" stroke-width="2" fill="none"/>
+    <text x="236" y="718" font-size="25" font-weight="bold" text-anchor="middle">Minimum tread width</text>
+    <text x="236" y="756" font-size="28" font-weight="bold" fill="#075f83" text-anchor="middle">22 in (56 cm)</text>
+    <text x="628" y="718" font-size="25" font-weight="bold" text-anchor="middle">Minimum tread depth</text>
+    <text x="628" y="756" font-size="28" font-weight="bold" fill="#075f83" text-anchor="middle">9.5 in (24 cm)</text>
+    <text x="1025" y="718" font-size="25" font-weight="bold" text-anchor="middle">Maximum riser height</text>
+    <text x="1025" y="756" font-size="28" font-weight="bold" fill="#075f83" text-anchor="middle">9.5 in (24 cm)</text>
+    <text x="1228" y="828" font-size="20" text-anchor="end">For stairs installed before January 17, 2017, see § 1910.25(c)(5).</text>
+  </g>
+</svg>

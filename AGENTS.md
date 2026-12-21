@@ -246,3 +246,5 @@ uv build --wheel
 
 - [Emergency Action Plan implementation and verification](skills/emergency-action-plan/AGENTS.md)
 - [Emergency Action Plan question and template mapping](skills/emergency-action-plan/templates/AGENTS.md)
+- [Surface Inspection Plan implementation and verification](skills/surface-inspection-plan/AGENTS.md)
+- [Surface Inspection Plan regulatory sources and template mapping](skills/surface-inspection-plan/templates/AGENTS.md)

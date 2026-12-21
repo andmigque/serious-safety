@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="860" viewBox="0 0 1280 860" role="img" aria-labelledby="title description">
+  <title id="title">Figure D-5 — Fixed Ladder Clearances</title>
+  <desc id="description">Without a cage or well, keep at least 30 inches (76 cm) clear on the climbing side. At an unavoidable obstruction a deflector plate permits reduction to 24 inches (61 cm) at the obstruction. The example plate slopes 60° and extends to 32 inches (81 cm) minimum from the centerline.</desc>
+  <defs>
+    <marker id="start" viewBox="0 0 13 11" refX="0" refY="5.5" markerWidth="13" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 5.5L13 0V11Z" fill="#075f83"/>
+    </marker>
+    <marker id="end" viewBox="0 0 13 11" refX="13" refY="5.5" markerWidth="13" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M13 5.5L0 0V11Z" fill="#075f83"/>
+    </marker>
+    <pattern id="hatch" width="13" height="13" patternUnits="userSpaceOnUse">
+      <rect width="13" height="13" fill="#f2f6f9"/>
+      <path d="M0 13L13 0" stroke="#91a6b4" stroke-width="2"/>
+    </pattern>
+    <style>
+      text { font-family: Arial, sans-serif; fill: #183047; font-size: 24px }
+      .title { font-size: 38px; font-weight: bold }
+      .cite { font-size: 20px; fill: #405b6e }
+      .sub { font-weight: bold; font-size: 27px }
+      .dim { fill: #075f83; font-size: 25px; font-weight: bold }
+      .small { font-size: 21px }
+      .rule { stroke: #c9d7df; stroke-width: 2; fill: none }
+      .outline, .metal, .step, .wall { stroke: #183047; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; fill: none }
+      .metal { fill: #d9e6ec }
+      .step { fill: white }
+      .wall { fill: url(#hatch) }
+      .guide { stroke: #66879a; stroke-width: 1.8; stroke-dasharray: 8 5; fill: none }
+      .measure, .leader { stroke: #075f83; stroke-width: 2.5; fill: none }
+      .measure { marker-start: url(#start); marker-end: url(#end) }
+      .pin { fill: #075f83 }
+    </style>
+  </defs>
+  <rect width="1280" height="860" fill="white"/>
+  <text x="52" y="66" class="title" text-anchor="start">Figure D-5 — Fixed Ladder Clearances</text>
+  <path d="M52 94H1228M52 786H1228" class="rule"/>
+  <path d="M645 114V696" class="rule"/>
+  <text x="56" y="146" class="sub" text-anchor="start">Normal clearance</text>
+  <text x="678" y="146" class="sub" text-anchor="start">Reduced clearance</text>
+  <rect x="65" y="259" width="24" height="393" class="wall"/>
+  <rect x="427" y="268" width="146" height="29" class="wall"/>
+  <text x="454" y="188" class="small" text-anchor="start">Floor, platform,<tspan x="454" dy="29">roof or other</tspan><tspan x="454" dy="29">obstruction</tspan></text>
+  <path d="M427 200V268M160 207V248" class="guide"/>
+  <path d="M160 219L427 219" class="measure"/>
+  <text x="291" y="203" class="dim" text-anchor="middle">30 in (76 cm) min</text>
+  <!-- Side view of the climber -->
+  <path d="M172 429Q210 412 238 434L274 449L217 483L195 498H150Q139 498 139 489Q153 478 171 480L180 473L196 447L177 457Z" class="metal"/>
+  <path d="M236 344C249 342 259 318 284 327Q309 337 293 380L284 425L232 431L226 397L223 369Z" class="step"/>
+  <path d="M187 381Q187 371 174 372L163 378L170 390L228 405L228 390Z" class="metal"/>
+  <path d="M173 444Q181 414 237 421L284 415Q298 457 264 468L228 504L191 556L135 556Q128 553 138 546L170 536L201 492L218 464Q197 461 185 452" class="metal"/>
+  <path d="M184 516L209 534M203 459L230 468M236 421L288 415" class="outline"/>
+  <path d="M262 331L261 315L253 310L250 301L244 299L253 288L260 270L301 285L284 310L285 328Z" class="step"/>
+  <path d="M248 271L256 269Q281 241 304 267Q315 283 302 297L248 274Z" class="metal"/>
+  <path d="M278 287Q288 279 287 294L281 299M266 285L263 286M253 306L262 306" class="outline"/>
+  <path d="M278 376Q222 386 214 371L178 336L161 335Q151 324 162 317L181 318L202 335L225 353L259 343" class="step"/>
+  <path d="M251 346L257 376" class="outline"/>
+  <rect x="144.5" y="243" width="31" height="403" class="metal"/>
+  <circle cx="160" cy="266" r="9.3" class="step"/>
+  <circle cx="160" cy="324" r="9.3" class="step"/>
+  <circle cx="160" cy="382" r="9.3" class="step"/>
+  <circle cx="160" cy="440" r="9.3" class="step"/>
+  <circle cx="160" cy="498" r="9.3" class="step"/>
+  <circle cx="160" cy="556" r="9.3" class="step"/>
+  <circle cx="160" cy="614" r="9.3" class="step"/>
+  <path d="M160 231V656" class="guide"/>
+  <path d="M175 556H263 M175 614H263 M89 652V695M160 647V695" class="guide"/>
+  <path d="M249 556L249 614" class="measure"/>
+  <text x="272" y="577" class="dim" text-anchor="start">10–14 in (25–36 cm)</text>
+  <text x="272" y="609" class="label" text-anchor="start">Uniform spacing,<tspan x="272" dy="29">center to center</tspan></text>
+  <path d="M89 679L160 679" class="measure"/>
+  <text x="184" y="686" class="dim" text-anchor="start">7 in (18 cm) min</text>
+  <text x="384" y="686" class="small" text-anchor="start">behind the rungs</text>
+  <rect x="691" y="202" width="46" height="397" class="metal"/>
+  <circle cx="714" cy="240" r="13.7" class="step"/>
+  <circle cx="714" cy="341" r="13.7" class="step"/>
+  <circle cx="714" cy="442" r="13.7" class="step"/>
+  <circle cx="714" cy="543" r="13.7" class="step"/>
+  <path d="M714 190V609" class="guide"/>
+  <path d="M966 272H1068V285H1024V354H1068V367H966V354H1010V285H966Z" class="metal"/>
+  <path d="M966 367H1165 M966 272V210 M1054 512V614" class="guide"/>
+  <path d="M714 221L966 221" class="measure"/>
+  <text x="845" y="200" class="dim" text-anchor="middle">24 in (61 cm) min</text>
+  <path d="M966 367L1050 512.49" stroke="#183047" stroke-width="10" stroke-linecap="round"/>
+  <path d="M1114 367A148 148 0 0 1 1040 495.17" class="leader"/>
+  <text x="1114" y="462" class="dim" text-anchor="start">60°</text>
+  <path d="M1025 469L976 490H917" class="leader"/>
+  <circle cx="1025" cy="469" r="4" class="pin"/>
+  <text x="763" y="496" class="small" text-anchor="start">Deflector plate</text>
+  <path d="M714 593L1054 593" class="measure"/>
+  <text x="883" y="576" class="dim" text-anchor="middle">32 in (81 cm) min</text>
+  <text x="676" y="646" class="label" text-anchor="start">At an unavoidable obstruction, a deflector plate<tspan x="676" dy="29">allows reduced clearance on the climbing side.</tspan></text>
+  <text x="56" y="753" class="small" text-anchor="start">For fixed ladders without a cage or well. Elevator pit ladders have a 4.5 in (11 cm) minimum rear clearance.</text>
+  <text x="52" y="828" class="cite" text-anchor="start">Adapted from 29 CFR § 1910.23(b)(2), (d)(2), (d)(13)(ii), Figure D-5.</text>
+  <text x="1228" y="828" class="cite" text-anchor="end">Not to scale</text>
+</svg>
