@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "serious-safety",
+  "version": "0.1.0",
+  "description": "Occupational safety skills."
+}
