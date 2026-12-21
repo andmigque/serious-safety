@@ -7,11 +7,15 @@ description: Search OSHA 3000-07R 2026 for employer rights and responsibilities 
 
 ## Install
 
-Run this once from the directory containing this file with Python 3.13 or later and uv.
+Check that `uv --version` prints a version. If the command is missing, [install uv using Astral’s standalone installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer) for your platform. Reopen the terminal and verify `uv --version` before continuing.
+
+From the directory containing this file, install `rights` once with Python 3.13 or later.
 
 ```bash
 uv tool install --editable .
 ```
+
+Verify the installation with `rights --help`. If the shell cannot find `rights`, run `uv tool update-shell` and reopen the terminal.
 
 Keep the skill directory in place. The command reads its Markdown templates on each search.
 
