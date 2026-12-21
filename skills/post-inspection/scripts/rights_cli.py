@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 import questionary
@@ -11,8 +10,7 @@ app = typer.Typer()
 @app.command()
 def main():
     root = Path(__file__).resolve().parent
-    questions = json.loads((root / "data/rights.json").read_text(encoding="utf-8"))["questions"]
-    query = questionary.text(questions["query"]).unsafe_ask()
+    query = questionary.text("Enter a search query to find relevant post-inspection employer rights guidance from OSHA:").unsafe_ask()
     templates = root.joinpath("templates")
 
     content = "\n\n".join(
