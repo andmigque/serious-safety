@@ -23,7 +23,7 @@ py-modules = ["oshrc_cli"]
 
 [tool.setuptools.data-files]
 "share/rules-of-procedure/data" = ["data/*.json"]
-"share/rules-of-procedure/templates" = ["templates/*.md"]
+"share/rules-of-procedure/templates" = ["templates/OSHRC.md", "templates/2200.*.md"]
 
 [dependency-groups]
 dev = ["jsonschema"]
