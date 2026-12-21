@@ -16,6 +16,7 @@ Use Serious Safety to search OSHA publications, look up Review Commission rules 
 | [Rules of Procedure](skills/rules-of-procedure/SKILL.md) | `oshrc` | Find a rule for proceedings before the Occupational Safety and Health Review Commission by citation, title or phrase (29 CFR Part 2200) |
 | [Hazard Communication](skills/hazard-communication/SKILL.md) | `hazcom` | Chemical labels, pictograms, associated hazards and sample labels (OSHA 3636, February 2013) |
 | [Emergency Action Plan](skills/emergency-action-plan/SKILL.md) | `eap` | Draft a workplace emergency action plan in ten steps. Display the Markdown or save it to `drafts/eap.md`. |
+| [Safety and Health Plan](skills/safety-and-health/SKILL.md) | `shp` | View or save an editable plan covering all seven core elements of OSHA 3885. No interview is needed. |
 | [Surface Inspection Plan](skills/surface-inspection-plan/SKILL.md) | `sip` | Plan inspections of walking-working surfaces by area and equipment. Display the plan and blank checklists or save them to `drafts/sip.md`. |
 | [Define](skills/define/SKILL.md) | `define` | Look up any of the eight definitions in 29 CFR § 1910.2 by term, citation or phrase. |
 | [Standard](skills/standard/SKILL.md) | `standard` | Compare the scope of particular and general standards for one working condition under § 1910.5. |
@@ -36,6 +37,8 @@ Enable the Serious Safety plugin and ask a question in plain language. Available
 > Which pictogram does OSHA 3636 show for oxidizers?
 
 > Walk me through an emergency action plan for my workplace.
+
+> Draft a safety and health plan with editable fields for our site.
 
 > Build an inspection plan for our warehouse, including the fixed ladders and loading docks.
 
@@ -139,6 +142,12 @@ Run `./skills/standard/standard.sh` with uv. Supply the working condition, agenc
 
 Run `./skills/lab-testing/lab_testing.sh` with uv. Review one site and item, then check the evidence gaps and deadlines for the selected procedure. See the [renewal example](skills/lab-testing/SKILL.md#31-json-input) for JSON input.
 
+### Draft a safety and health plan
+
+Run `safety shp` from the directory where you want to keep the plan. At **View or Write Plan?**, choose **View** to read the draft or **Write** to create `plan/shp_plan.md`. An existing plan stays intact. Redirected input or output selects View.
+
+The [Safety and Health Plan](skills/safety-and-health/SKILL.md) covers OSHA 3885's 30 recommended actions. Complete the bracketed fields with workers and check procedures against site conditions before adoption. OSHA provides separate guidance for construction.
+
 ### Draft an emergency action plan
 
 Start the ten-step interview from the repository root.
@@ -179,7 +188,7 @@ Run `safety list` to see what each command does. The same labels appear in the i
 
 | Label | What you can do |
 |---|---|
-| `[Plan output]` | Complete an interview and display or save a Markdown plan. |
+| `[Plan output]` | Display or save a Markdown plan. Some commands start with an interview. |
 | `[Fuzzy search]` | Enter a term, phrase or citation to find close matches. |
 | `[Review only]` | Complete an interview to display a review. These commands offer neither plan output nor fuzzy search. |
 
@@ -197,6 +206,7 @@ safety hazcom "oxidizers"
 safety oshrc "2200.7(g)(4)"
 
 safety eap --write
+safety shp
 safety sip
 safety define "employer"
 safety standard
@@ -361,7 +371,7 @@ uv run --locked python -m unittest discover -s tests
 uv build --wheel
 ```
 
-Only the root `safety` command requires the checkout. Install it with `uv tool install --editable .` from the repository root. All eight individual commands can run from a wheel. An editable skill installation reads changes from its checkout. A wheel contains the resources from the time of the build.
+Only the root `safety` command requires the checkout. Install it with `uv tool install --editable .` from the repository root. Individual commands can run from a wheel. An editable skill installation reads changes from its checkout. A wheel contains the resources from the time of the build.
 
 Run the [installation test](tests/test_skill_wheels.py) from the repository root when changing resource lookup or packaging.
 
@@ -369,7 +379,7 @@ Run the [installation test](tests/test_skill_wheels.py) from the repository root
 uv run --locked python -m unittest discover -s tests -p test_skill_wheels.py
 ```
 
-The test runs `rights "posting requirements"`, `hazcom "oxidizers"`, `eap --stdin` and `sip --stdin` from an empty directory. It compares editable output with wheel output after moving the checkout and checks the bundled artwork. It uses the sample [emergency](skills/emergency-action-plan/SKILL.md#3-render-collected-answers) and [inspection](skills/surface-inspection-plan/SKILL.md#3-render-collected-answers) interviews. For older wheels that report missing data, reinstall the current skill with `uv tool install --reinstall .` from its directory.
+The test runs `rights "posting requirements"`, `hazcom "oxidizers"`, `eap --stdin`, `shp` and `sip --stdin` from an empty directory. It compares editable output with wheel output after moving the checkout and checks the bundled artwork. It uses the sample [emergency](skills/emergency-action-plan/SKILL.md#3-render-collected-answers) and [inspection](skills/surface-inspection-plan/SKILL.md#3-render-collected-answers) interviews. For older wheels that report missing data, reinstall the current skill with `uv tool install --reinstall .` from its directory.
 
 Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Describe the change and checks under **1. Summary**. Link related issues under **2. Related issues** or state that none apply.
 
@@ -403,6 +413,7 @@ Choose **Pictograms**, then press Enter on **Figure 1**. Confirm that the viewer
 
 ## Project references
 
+- [Recommended Practices for Safety and Health Programs](https://www.osha.gov/safetymanagement) (OSHA 3885, October 2016)
 - [29 CFR § 1910.2 (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.2)
 - [29 CFR § 1910.5 (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.5)
 - [29 CFR § 1910.7 (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.7)
