@@ -11,7 +11,6 @@ question = "Enter a search query to find relevant post-inspection employer right
 @app.command()
 def main():
     root = Path(__file__).resolve().parent
-    query = questionary.text(question).unsafe_ask()
     templates = root.joinpath("templates")
 
     content = "\n\n".join(
@@ -19,6 +18,8 @@ def main():
         for file in sorted(templates.glob("*.md"))
     )
 
+    query = questionary.text(question).unsafe_ask()
+    
     match = fuzz.partial_ratio_alignment(
         query,
         content,
