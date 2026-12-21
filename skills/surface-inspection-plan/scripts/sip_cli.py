@@ -854,17 +854,15 @@ class Renderer:
                 groups["checklists"].append(entry)
             source = " ".join([p.instructions, *p.checks, *p.schedule, *p.actions])
             citations.update(re.findall(r"\b1910\.\d+", source))
-        values["references"] = " · ".join(
-            f"§ {s}" for s in sorted(citations, key=lambda s: int(s.split(".")[1]))
-        )
+        ordered = sorted(citations, key=lambda s: int(s.split(".")[1]))
+        values["references"] = " · ".join(f"§ {s}" for s in ordered)
         for name, blocks in groups.items():
             values[name] = "\n\n".join(blocks) or cfg["messages"]["no_items"]
         rendered = Template(parts["document"]).substitute(values)
         markdown = re.sub(r"\n{3,}", "\n\n", rendered).rstrip() + "\n"
         figures = tuple(
             Figure(f["section"], f["title"], ROOT / "templates" / f["file"])
-            for f in cfg["figures"]
-            if f["section"] in locations
+            for f in cfg["figures"] if f["section"] in locations
         )
         return Plan(markdown, figures)
 
