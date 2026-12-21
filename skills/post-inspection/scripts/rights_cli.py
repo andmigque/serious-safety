@@ -8,19 +8,6 @@ app = typer.Typer()
 
 @app.command()
 def main(query: str) -> None:
-    """Search post-inspection templates.
-
-    Args:
-        query: The search phrase.
-
-    Returns:
-        Prints the similarity score and matching text.
-
-    Raises:
-        OSError: A template cannot be read.
-        UnicodeError: A template cannot be decoded.
-        typer.Exit: RapidFuzz returned no alignment.
-    """
     templates = Path(__file__).resolve().parents[1] / "templates"
 
     content = "\n\n".join(
