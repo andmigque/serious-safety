@@ -919,7 +919,7 @@ def main(
         criteria = Criteria(config, procedures, passages)
         prompts = Prompts(config)
         if stdin:
-            answers: Answers = json.load(sys.stdin)
+            answers = json.load(sys.stdin)
         elif sys.stdin.isatty():
             welcome = config["welcome"]
             width = max(20, min(76, shutil.get_terminal_size().columns - 2))
@@ -936,7 +936,7 @@ def main(
             if action == "exit":
                 return
             areas: list[Answers] = []
-            answers = {"areas": areas}
+            answers: Answers = {"areas": areas}
             for number, step in enumerate(steps, 1):
                 typer.secho(f"\nStep {number} of {len(steps)} — {step.title}", bold=True)
                 if not step.area:
