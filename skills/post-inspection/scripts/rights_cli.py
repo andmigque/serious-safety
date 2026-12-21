@@ -1,5 +1,4 @@
 import json
-import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,25 +24,25 @@ class DocumentSearch:
 
     @staticmethod
     def read(templates: Path) -> list[Document]:
-        """Read every linked section before offering a search of the booklet.
+        """Read each searchable Markdown section with its heading.
 
         Args:
             templates: Directory containing the booklet sections.
         Returns:
             Documents in filename order.
         Raises:
-            OSError: The contents or a linked section cannot be read.
-            ValueError: A template is invalid UTF-8 or the contents have no sections.
+            OSError: A template cannot be read.
+            ValueError: A template is invalid UTF-8 or no sections exist.
         """
-        index = (templates / "RIGHTS.md").read_text(encoding="utf-8")
-        indexed = set(re.findall(r"\]\((?:\./)?([\w.-]+\.md)\)", index))
         documents = []
-        for name in sorted(indexed.difference({"RIGHTS.md", "AGENTS.md"})):
-            text = (templates / name).read_text(encoding="utf-8")
+        for file in sorted(templates.glob("*.md")):
+            if file.name in {"RIGHTS.md", "AGENTS.md"}:
+                continue
+            text = file.read_text(encoding="utf-8")
             title = text.partition("\n")[0].removeprefix("# ")
             documents.append(Document(title, text))
         if not documents:
-            raise ValueError("No searchable sections in RIGHTS.md.")
+            raise ValueError("No searchable sections.")
         return documents
 
     @staticmethod
@@ -75,7 +74,7 @@ def main(query: str) -> None:
         Displays the selected Markdown document or exits without opening one.
     Raises:
         typer.BadParameter: The search phrase is blank.
-        typer.Exit: The configuration or an indexed section cannot be loaded.
+        typer.Exit: The configuration or a section cannot be loaded.
     """
     query = query.strip()
     if not query:
