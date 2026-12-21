@@ -27,6 +27,8 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, st
 ./standard.sh
 ```
 
+Choose **Start interview** to describe the job, **Preview steps** to see the five topics and return to the menu, or **Exit** to leave without entering any details.
+
 Use the arrow keys and Enter to select an answer. If you haven’t checked a rule, choose **I’m not sure**. At any text question, enter `?` to see an example, then answer the same question. If you selected a rule but cannot give its details, type `unknown` when prompted. Press Enter at step 5 to leave the current protections open. Ctrl+C cancels the interview.
 
 The command displays the next checks and your notes without creating a file. Run `./standard.sh --sources` to include the full OSHA paragraphs. For a standalone command, run `uv tool install .` here and then use `standard` from any directory.

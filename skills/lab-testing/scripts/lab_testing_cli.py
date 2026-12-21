@@ -43,10 +43,19 @@ class Step:
 
 
 @dataclass(frozen=True)
+class Welcome:
+    title: str
+    paragraphs: tuple[str, ...]
+    message: str
+    choices: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
 class Interview:
     steps: tuple[Step, ...]
     template: str
     reason_prompt: str
+    welcome: Welcome
 
 
 @dataclass(frozen=True)
@@ -182,7 +191,16 @@ class Questionnaire:
                     )
                 )
             steps.append(Step(step["title"], tuple(questions)))
-        return Interview(tuple(steps), self._template, self._data["reason_prompt"])
+        menu = self._data["welcome"]
+        welcome = Welcome(
+            menu["title"],
+            (menu["summary"], menu["prepare"], menu["display"]),
+            menu["message"],
+            tuple(menu["choices"].items()),
+        )
+        return Interview(
+            tuple(steps), self._template, self._data["reason_prompt"], welcome
+        )
 
 
 class InterviewRules:
@@ -385,6 +403,27 @@ class Prompts:
             raise AnswerError(f"Cannot collect answers. {error}") from error
         return answers
 
+    def choose(self, welcome: Welcome) -> str:
+        """Offer a preview of the review before asking for laboratory records.
+
+        Args:
+            welcome: Validated introduction and menu labels.
+        Returns:
+            The selected action key.
+        Raises:
+            Cancelled: The user interrupted the menu.
+            AnswerError: The terminal could not be read.
+        """
+        choices = [
+            questionary.Choice(label, value=key) for key, label in welcome.choices
+        ]
+        try:
+            return questionary.select(welcome.message, choices=choices).unsafe_ask()
+        except (KeyboardInterrupt, EOFError) as error:
+            raise Cancelled("Review cancelled.") from error
+        except OSError as error:
+            raise AnswerError(f"Cannot read the menu. {error}") from error
+
 
 class Renewal:
     """Calculate the ordinary filing period using calendar months."""
@@ -551,7 +590,25 @@ def main(
         if stdin:
             answers = AnswerReader(sys.stdin).read()
         elif sys.stdin.isatty():
-            answers = Prompts(interview, rules).collect()
+            prompts = Prompts(interview, rules)
+            welcome = interview.welcome
+            width = max(20, min(76, get_terminal_size().columns - 2))
+            typer.secho(
+                f"\n{welcome.title}  ·  {len(interview.steps)} steps",
+                bold=True,
+                err=True,
+            )
+            for paragraph in welcome.paragraphs:
+                typer.echo("\n" + fill(paragraph, width), err=True)
+            typer.echo(err=True)
+            while (action := prompts.choose(welcome)) == "preview":
+                typer.echo(err=True)
+                for number, step in enumerate(interview.steps, 1):
+                    typer.echo(f"{number:>2}. {step.title}", err=True)
+                typer.echo(err=True)
+            if action != "start":
+                return
+            answers = prompts.collect()
         else:
             raise AnswerError(
                 "Run lab-testing in a terminal or pass --stdin with JSON answers."
