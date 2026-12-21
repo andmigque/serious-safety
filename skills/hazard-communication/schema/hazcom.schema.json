@@ -2,64 +2,68 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "required": [
-    "question",
-    "images"
+    "questions",
+    "templates"
   ],
   "additionalProperties": false,
   "properties": {
-    "question": {
+    "questions": {
       "type": "object",
       "required": [
-        "message",
-        "exit"
+        "template",
+        "images"
       ],
       "additionalProperties": false,
       "properties": {
-        "message": {
-          "$ref": "#/$defs/label"
-        },
-        "exit": {
-          "$ref": "#/$defs/label"
-        }
-      }
-    },
-    "images": {
-      "type": "object",
-      "required": [
-        "message",
-        "instruction",
-        "done",
-        "choices"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "message": {
-          "$ref": "#/$defs/label"
-        },
-        "instruction": {
-          "$ref": "#/$defs/label"
-        },
-        "done": {
-          "$ref": "#/$defs/label"
-        },
-        "choices": {
+        "template": {
           "type": "object",
-          "minProperties": 1,
-          "additionalProperties": {
-            "type": "array",
-            "minItems": 1,
-            "items": {
-              "$ref": "#/$defs/label"
+          "required": [
+            "type",
+            "message"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "select"
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "images": {
+          "type": "object",
+          "required": [
+            "type",
+            "message",
+            "default"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "confirm"
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            },
+            "default": {
+              "type": "boolean"
             }
           }
         }
       }
-    }
-  },
-  "$defs": {
-    "label": {
-      "type": "string",
-      "minLength": 1
+    },
+    "templates": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

@@ -1,25 +1,27 @@
 {
-  "question": {
-    "message": "Which document would you like to review?",
-    "exit": "Exit"
-  },
-  "images": {
-    "message": "Which image would you like to view?",
-    "instruction": "(Use arrow keys and Enter)",
-    "done": "Done",
-    "choices": {
-      "PICTOGRAMS.md": [
-        "pictograms.png"
-      ],
-      "HS85.md": [
-        "hs85-pictogram.png",
-        "hs85-label.png"
-      ],
-      "OXI252.md": [
-        "oxi252-pictograms.png",
-        "oxi252-2a.png",
-        "oxi252-2b.png"
-      ]
+  "questions": {
+    "template": {
+      "type": "select",
+      "message": "Which template would you like to review?"
+    },
+    "images": {
+      "type": "confirm",
+      "message": "Do you want to also see the images?",
+      "default": false
     }
+  },
+  "templates": {
+    "PICTOGRAMS.md": [
+      "pictograms.png"
+    ],
+    "HS85.md": [
+      "hs85-pictogram.png",
+      "hs85-label.png"
+    ],
+    "OXI252.md": [
+      "oxi252-pictograms.png",
+      "oxi252-2a.png",
+      "oxi252-2b.png"
+    ]
   }
 }
