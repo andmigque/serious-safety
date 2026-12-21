@@ -61,7 +61,7 @@ In accordance with [SPEC §3.4.1](../../SPEC.md#34-development), the CLI uses ex
 
 | Package | Purpose | Exit status |
 |---|---|---:|
-| Typer | Parse the query and provide help and usage errors | 1 |
+| Typer | Parse the query, provide help and usage errors, and open selected images on Linux and macOS | 1 |
 | RapidFuzz | Score each section and heading with case-insensitive partial matching | 1 |
 | Questionary | Select a section and optionally choose images to view | 1 |
 | jsonschema (tests only) | Validate the bundled menu against its JSON Schema | 1 during test discovery |

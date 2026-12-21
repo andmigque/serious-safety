@@ -468,18 +468,24 @@ class HazcomTest(unittest.TestCase):
             OSError: A temporary path cannot be created.
             AssertionError: The image is opened through a shell or split into arguments.
         """
-        with (
-            TemporaryDirectory(prefix="hazcom test ") as directory,
-            patch("hazcom_cli.sys.platform", "linux"),
-            patch("hazcom_cli.shutil.which", return_value="/usr/bin/open"),
-            patch("hazcom_cli.subprocess.run") as run,
-        ):
+        with TemporaryDirectory(prefix="hazcom test ") as directory:
             path = Path(directory) / "sample label.png"
             path.touch()
-            ImageViewer.open(Image("Sample label", path))
-        run.assert_called_once_with(
-            ["/usr/bin/open", path], check=True, capture_output=True
-        )
+            image = Image("Sample label", path)
+            for system, wait in (("linux", True), ("darwin", False)):
+                with (
+                    self.subTest(system=system),
+                    patch("hazcom_cli.sys.platform", system),
+                    patch("hazcom_cli.typer.launch", return_value=0) as launch,
+                ):
+                    ImageViewer.open(image)
+                    launch.assert_called_once_with(str(path), wait=wait)
+            with (
+                patch("hazcom_cli.sys.platform", "win32"),
+                patch("hazcom_cli.os.startfile", create=True) as start,
+            ):
+                ImageViewer.open(image)
+                start.assert_called_once_with(path)
 
     def test_missing_or_linked_image(self) -> None:
         """Refuse missing files and symlinks before contacting the desktop.
@@ -495,7 +501,7 @@ class HazcomTest(unittest.TestCase):
         with (
             TemporaryDirectory() as directory,
             patch("hazcom_cli.sys.platform", "linux"),
-            patch("hazcom_cli.subprocess.run") as run,
+            patch("hazcom_cli.typer.launch") as launch,
         ):
             folder = Path(directory)
             linked = folder / "link.png"
@@ -508,7 +514,7 @@ class HazcomTest(unittest.TestCase):
                     ImageViewer.open(Image("Figure", path))
                 self.assertIsInstance(caught.exception.__cause__, FileNotFoundError)
                 self.assertIn(str(path), str(caught.exception))
-        run.assert_not_called()
+        launch.assert_not_called()
 
     def test_viewer_failure(self) -> None:
         """Report an unavailable viewer and still try the next chosen image.
@@ -520,19 +526,20 @@ class HazcomTest(unittest.TestCase):
         Raises:
             AssertionError: The failure hides the path or skips the remaining selection.
         """
-        with patch(
-            "hazcom_cli.subprocess.run", side_effect=[OSError("No viewer"), 0]
-        ) as view:
-            result = self.review("HS85", "\r\r\r")
-        self.assertEqual(result.exit_code, 0, result.exception)
-        self.assertEqual(
-            result.stdout, (self.templates / "HS85.md").read_text(encoding="utf-8")
-        )
-        self.assertIn(str(self.templates / "hs85-pictogram.png"), result.stderr)
-        self.assertEqual(
-            [invocation.args[0][1].name for invocation in view.call_args_list],
-            ["hs85-pictogram.png", "hs85-label.png"],
-        )
+        section = (self.templates / "HS85.md").read_text(encoding="utf-8")
+        for failure in (OSError("No viewer"), 3):
+            with (
+                self.subTest(failure=failure),
+                patch("hazcom_cli.typer.launch", side_effect=[failure, 0]) as launch,
+            ):
+                result = self.review("HS85", "\r\r\r")
+                self.assertEqual(result.exit_code, 0, result.exception)
+                self.assertEqual(result.stdout, section)
+                self.assertIn(str(self.templates / "hs85-pictogram.png"), result.stderr)
+                self.assertEqual(
+                    [Path(c.args[0]).name for c in launch.call_args_list],
+                    ["hs85-pictogram.png", "hs85-label.png"],
+                )
 
     def test_exit(self) -> None:
         """End a terminal search without opening a section.

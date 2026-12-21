@@ -1,8 +1,6 @@
 import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -79,10 +77,10 @@ class ImageViewer:
                 raise FileNotFoundError(path)
             if sys.platform == "win32":
                 os.startfile(path)
-            else:
-                opener = shutil.which("open") or "xdg-open"
-                subprocess.run([opener, path], check=True, capture_output=True)
-        except (OSError, subprocess.CalledProcessError) as error:
+            # On macOS, waiting would keep the menu blocked until the app quits.
+            elif typer.launch(str(path), wait=sys.platform != "darwin"):
+                raise OSError("The desktop rejected the image.")
+        except OSError as error:
             raise ImageOpenError(f"Could not open {path}") from error
 
 

@@ -87,7 +87,7 @@ The launcher uses the locked environment. The runtime packages follow [SPEC §3.
 
 | Package | Purpose | Exit status on missing import |
 |---|---|---:|
-| Typer | Parse command arguments and display help | 1 |
+| Typer | Parse arguments, display help and open selected figures on Linux and macOS | 1 |
 | Questionary | Collect responses and offer illustrations | 1 |
 | jsonschema | Validate the questionnaire definition and applicable answer fields | 1 |
 

@@ -1,0 +1,71 @@
+"""Check the desktop boundary without opening a real viewer."""
+
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from sip_cli import Figure
+
+
+class FigureTest(unittest.TestCase):
+    def test_viewer(self) -> None:
+        """Pass one local file to the platform opener and report a failed launch.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the three desktop paths.
+        Raises:
+            OSError: The temporary figure cannot be created.
+            AssertionError: The viewer loses the path or ignores a failure.
+        """
+        folder = Path(self.enterContext(TemporaryDirectory(prefix="SIP figures ")))
+        path = folder / "Figure D-1.svg"
+        path.touch()
+        figure = Figure("stairs", "Figure D-1", path)
+        for system, wait in (("linux", True), ("darwin", False)):
+            with (
+                self.subTest(system=system),
+                patch("sip_cli.sys.platform", system),
+                patch("sip_cli.typer.launch", return_value=0) as launch,
+            ):
+                figure.open()
+                launch.assert_called_once_with(str(path), wait=wait)
+                launch.return_value = 3
+                with self.assertRaises(OSError):
+                    figure.open()
+                launch.side_effect = FileNotFoundError("Missing viewer")
+                with self.assertRaises(FileNotFoundError):
+                    figure.open()
+        with (
+            patch("sip_cli.sys.platform", "win32"),
+            patch("sip_cli.os.startfile", create=True) as start,
+        ):
+            figure.open()
+            start.assert_called_once_with(path)
+
+    def test_missing_or_linked_figure(self) -> None:
+        """Refuse missing figures and links before calling the viewer.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both invalid file types.
+        Raises:
+            OSError: The temporary file or link cannot be created.
+            AssertionError: An invalid file reaches the desktop.
+        """
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        target = folder / "target.svg"
+        target.touch()
+        link = folder / "linked.svg"
+        link.symlink_to(target)
+        with (
+            patch("sip_cli.sys.platform", "linux"),
+            patch("sip_cli.typer.launch") as launch,
+        ):
+            for path in (folder / "missing.svg", link):
+                with self.subTest(path=path), self.assertRaises(FileNotFoundError):
+                    Figure("stairs", "Figure D-1", path).open()
+            launch.assert_not_called()
