@@ -13,7 +13,7 @@ from typing import Annotated, TextIO
 
 import questionary
 import typer
-from jsonschema import Draft202012Validator, SchemaError, ValidationError
+from jsonschema import Draft202012Validator, FormatChecker, SchemaError, ValidationError
 
 app = typer.Typer(add_completion=False)
 MODULE = Path(__file__).resolve().parent
@@ -47,6 +47,7 @@ class QuestionRecord:
     optional: bool = False
     empty: str = ""
     pattern: str = r"\S"
+    format: str = ""
     hint: str = "Enter a response."
     conflicts: tuple[ConflictRecord, ...] = ()
 
@@ -276,6 +277,22 @@ class Questionnaire:
 class QuestionRules:
     """Apply the same selection and input rules in both interview modes."""
 
+    formats = FormatChecker()
+
+    @staticmethod
+    @formats.checks("has-letter")
+    def has_letter(value: object) -> bool:
+        """Check for a Unicode letter without changing the original spelling.
+
+        Args:
+            value: An answer submitted to the JSON Schema format checker.
+        Returns:
+            Whether the text contains a letter. The schema checks non-text types.
+        Raises:
+            No expected exceptions.
+        """
+        return not isinstance(value, str) or any(char.isalpha() for char in value)
+
     def __init__(self, question: QuestionRecord) -> None:
         """Bind the rules to one question.
 
@@ -346,7 +363,10 @@ class QuestionRules:
             return choice
         if question.optional:
             return {"type": "string"}
-        return {"type": "string", "pattern": question.pattern}
+        schema = {"type": "string", "pattern": question.pattern}
+        if question.format:
+            schema["format"] = question.format
+        return schema
 
 
 class AnswerReader:
@@ -425,12 +445,14 @@ class AnswerValidator:
             "additionalProperties": False,
         }
         try:
-            Draft202012Validator(schema).validate(answers)
+            Draft202012Validator(schema, format_checker=QuestionRules.formats).validate(
+                answers
+            )
         except ValidationError as error:
             if error.path:
                 name = error.path[0]
                 message = f"Invalid answer for {name}."
-                if error.validator == "pattern":
+                if error.validator in {"pattern", "format"}:
                     question = next(q for q in active if q.name == name)
                     message += f" {question.hint}"
                 raise AnswerError(message) from error
@@ -485,7 +507,9 @@ class Prompts:
             )
             for key, label in question.choices
         ]
-        validator = Draft202012Validator(QuestionRules(question).schema())
+        validator = Draft202012Validator(
+            QuestionRules(question).schema(), format_checker=QuestionRules.formats
+        )
         try:
             if question.multiple:
                 return questionary.checkbox(

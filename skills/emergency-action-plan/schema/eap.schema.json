@@ -94,6 +94,7 @@
           "additionalProperties": {"$ref": "#/$defs/text"}
         },
         "pattern": {"type": "string", "format": "regex"},
+        "format": {"const": "has-letter"},
         "hint": {"$ref": "#/$defs/text"},
         "optional": {"type": "boolean"},
         "empty": {"$ref": "#/$defs/text"}
@@ -112,6 +113,7 @@
         "multiple": ["choices"],
         "conflicts": ["choices"],
         "pattern": ["hint"],
+        "format": ["hint"],
         "optional": ["empty"]
       }
     }
