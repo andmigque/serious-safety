@@ -9,13 +9,13 @@ description: Review which OSHA standards apply to a working condition under 29 C
 
 For a question about one rule, use the [paragraph map](templates/AGENTS.md) to read the relevant text and cite it directly. For a workplace review, use the [questionnaire](data/standard.json) to examine one condition at a time. Reuse the facts already provided.
 
-1. Show the current step number out of five and its title. Ask only the unanswered questions in that step. Present the configured choices in plain language. Record the key for each selection.
-2. Ask a follow-up only when **all** its `when` entries match. If an answer changes, remove any inactive answers. Ask for clarification when a choice conflicts with the supporting text. Treat unknowns as open questions.
-3. Check actual exercise of authority under § 1910.5(b). Ask for the agency, rule or action and scope. If documented authority covers the entire condition, follow `stop_when` after step 2 and display the assessment. For partial coverage, continue only for the remaining aspects.
-4. Compare the supplied wording for the same work. Under (c)(1) a particular standard prevails over a different general standard for the same condition. Under (c)(2) review other aspects against the general standard's own terms. Ask the user to confirm the comparison. If the scope or differences are unclear, select the unresolved option.
-5. Record any evidence and gaps. Keep the effect of compliance under (f) limited to the coverage of the Part 1910 standard the employer complies with. Neither a citation nor a description of precautions proves compliance.
+1. Explain that the review compares rules the user brings and identifies what they still need to check. No rule number is needed to begin. Introduce each step with its title, purpose and a short example from the questionnaire. Adapt the example to the user's job when helpful and keep examples out of the facts. Ask only unanswered questions and record the choice keys.
+2. Ask a follow-up only when **all** its `when` entries match. If an answer changes, remove any inactive answers. Ask for clarification when a choice conflicts with the supporting text. Treat unknowns as open questions. If the user types `?` or asks what something means, offer the question’s `help` example and ask again. If someone lacks the requested rule or agency details, change the earlier selection to `unknown` and drop the follow-up.
+3. Ask whether another agency actually sets or enforces a safety rule for this risk. Explain the limits in [§ 1910.5(b)](templates/AUTHORITY.md) using the example in the questionnaire. Ask what the rule covers. If it covers the entire risk, stop after step 2 and show the review. If it covers only part, continue with the rest.
+4. Compare the two rules using a concrete task. Explain where the narrower rule takes priority and where the broader one might fill a gap. Ask the user to confirm the comparison. If the scope or differences are unclear, select the unresolved option.
+5. Ask what people do to stay safe and what they could check. For heat exposure, ask about the task, time in the heat, access to water or cool breaks and any shift records. Accept uncertainty. Keep the effect of compliance under (f) limited to the coverage of the Part 1910 standard the employer complies with. Neither a citation nor a description of precautions proves compliance.
 
-Send the active answers as data to [the command](#3-noninteractive-input) and display the Markdown. Keep the user's answers separate from the regulatory text. If command execution is unavailable, use the [report layout](templates/STANDARD.md) and [rendering rules](templates/AGENTS.md#5-rendering) to produce the same review in chat. Never require the user to format JSON.
+Send the active answers as data to [the command](#3-noninteractive-input) and display the plain-language findings, notes and citation first. Include the full regulatory text on request. Keep the user's answers separate from the regulatory text. If command execution is unavailable, use the [report layout](templates/STANDARD.md) and [rendering rules](templates/AGENTS.md#5-rendering) to produce the same review in chat. Never require the user to format JSON.
 
 The assessment relies on supplied facts and candidate standards. Verify the workplace, the employment relationship, the text in force and the applicable jurisdiction before relying on a conclusion. Section 1910.5 alone cannot identify all applicable standards.
 
@@ -27,11 +27,13 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, st
 ./standard.sh
 ```
 
-Use the arrow keys and Enter to select an answer. Enter text for the facts and citations. Choose **Unknown** for authority or an applicable standard when you lack its supporting rule or scope. Press Ctrl+C to cancel. The command displays a Markdown review without writing a file. For a standalone command, run `uv tool install .` here and then use `standard` from any directory.
+Use the arrow keys and Enter to select an answer. If you haven’t checked a rule, choose **I’m not sure**. At any text question, enter `?` to see an example, then answer the same question. If you selected a rule but cannot give its details, type `unknown` when prompted. Press Enter at step 5 to leave the current protections open. Ctrl+C cancels the interview.
+
+The command displays the next checks and your notes without creating a file. Run `./standard.sh --sources` to include the full OSHA paragraphs. For a standalone command, run `uv tool install .` here and then use `standard` from any directory.
 
 ## 3. Noninteractive input
 
-Pass one UTF-8 JSON object to `./standard.sh --stdin`. Use each active question's `name` and a nonblank string or the exact choice key. Omit inactive fields. When a required citation or agency action is unknown, set the controlling choice to `unknown` and omit the evidence field. The [field map](templates/AGENTS.md#3-interview-to-assessment) covers each branch.
+Pass one UTF-8 JSON object to `./standard.sh --stdin`. This mode includes the cited paragraphs and skips all prompts. Use `"compliance": "unknown"` if you have no details for the final step. Use each active question's `name` and a nonblank string or the exact choice key. Omit inactive fields. When a required citation or agency action is unknown, set the controlling choice to `unknown` and omit the evidence field. The [field map](templates/AGENTS.md#3-interview-to-assessment) covers each branch.
 
 The following example reviews occupational noise in a paper mill.
 
