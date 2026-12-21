@@ -63,7 +63,7 @@ Keep the skill directory in place. The command reads its Markdown templates on e
 
 ## Dependencies
 
-If you run `python scripts/rights_cli.py` directly, a missing package stops the search before it starts. See [SPEC §5.9](../../SPEC.md#5-requirements).
+If you run `python scripts/rights_cli.py` directly, a missing package stops the search before it starts.
 
 | Package | Purpose | Exit status |
 |---|---|---:|
@@ -85,7 +85,7 @@ Read the full section and verify any deadlines, conditions and exceptions. Try a
 
 ## Search errors
 
-A blank query exits with status 2. If the command reports a problem with [rights.json](data/rights.json) or [template_exclude.json](data/template_exclude.json), it exits with status 1 before showing any choices. Restore the named file from a clean copy of the same release and repeat the search.
+A blank query exits with status 2. If the command reports a problem with [rights.json](data/rights.json), it exits with status 1 before showing any choices. Restore the named file from a clean copy of the same release and repeat the search.
 
 ## Sources
 
