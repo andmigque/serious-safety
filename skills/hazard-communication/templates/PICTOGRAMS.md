@@ -12,7 +12,7 @@ While the GHS uses a total of nine pictograms, OSHA will only enforce the use of
 
 ## Figure 1: Pictograms and Hazards
 
-![Nine red diamonds in reading order. Top row — Health Hazard, Flame, Exclamation Mark. Middle row — Gas Cylinder, Corrosion, Exploding Bomb. Bottom row — Flame Over Circle, Environment, Skull and Crossbones.](pictograms.png)
+![Nine red diamonds in reading order. Top row — Health Hazard, Flame, Exclamation Mark. Middle row — Gas Cylinder, Corrosion, Exploding Bomb. Bottom row — Flame Over Circle, Environment, Skull and Crossbones.]($pictograms)
 
 | Pictogram | Hazards |
 |---|---|
