@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 from string import Template
 
@@ -14,13 +13,24 @@ which_images = "Do you want to also see the images?"
 tmplts = "templates"
 fuzzy_score = 80
 fuzzy_limit = 5
+no_match = "No matching templates found."
+
+
+tmplt_imgs = [
+    "pictograms.png",
+    "hs85-pictogram.png",
+    "hs85-label.png",
+    "oxi252-pictograms.png",
+    "oxi252-2a.png",
+    "oxi252-2b.png",
+]
+
 
 
 @app.command()
 def main():
     root = Path(__file__).resolve().parents[1]
     templates = root.joinpath(tmplts)
-    images = json.loads((root / "data/hazcom.json").read_text(encoding="utf-8"))["templates"]
 
     query = questionary.text(question).unsafe_ask()
 
@@ -32,14 +42,14 @@ def main():
     matches = process.extract(
         query,
         content,
-        scorer=fuzz.partial_ratio,
-        processor=str.lower,
-        score_cutoff=fuzzy_score,
-        limit=fuzzy_limit,
+        scorer = fuzz.partial_ratio,
+        processor = str.lower,
+        score_cutoff = fuzzy_score,
+        limit = fuzzy_limit,
     )
 
     if not matches:
-        typer.echo("No matching templates found.")
+        typer.echo(no_match)
         return
 
     selected = questionary.select(
@@ -53,9 +63,10 @@ def main():
     template = Template(content[selected])
     filenames = images.get(selected.name, [])
     values = dict(zip(template.get_identifiers(), filenames, strict=True))
+
     typer.echo(template.substitute(values))
 
-    if filenames and questionary.confirm(which_images, default=False).unsafe_ask():
+    if filenames and questionary.confirm(which_images).unsafe_ask():
         for filename in filenames:
             typer.launch(str(templates / filename))
 
