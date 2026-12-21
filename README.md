@@ -177,7 +177,7 @@ Search runs locally against the bundled edition. If the results look unrelated, 
 
 After [installation](#on-linux), run `safety` from any directory. The menu shows the command for each skill and a description of the highlighted choice. Select a search to enter a phrase without quotes, or select an interview to open it immediately. Choose **Exit** to leave. With redirected input or output, `safety` alone prints the command list.
 
-You can also run a skill directly. Quote multiword phrases in your shell.
+In a terminal, run `safety define`, `safety hazcom`, `safety oshrc` or `safety rights` to go straight to the search prompt. Enter a phrase or citation such as `2200.7(g)(4)` without quotes. When supplying a query on the command line, quote phrases and citations that contain spaces or parentheses. Include the query on the command line whenever you redirect input or output.
 
 ```bash
 safety --help
@@ -260,7 +260,7 @@ The launcher reads each `skills/*/pyproject.toml` with `tomllib` on every invoca
 
 A new skill follows the [existing package layout](AGENTS.md#34-project-definition). Register a unique `module:callable` in `[project.scripts]` and place the module in `scripts/`. Discovery checks the source without executing it. The skill and uv handle runtime errors.
 
-For a menu choice that takes a search phrase, add a [query prompt](skills/rules-of-procedure/data/safety.json) in the skill’s `data/safety.json`. The launcher passes the answer as one literal argument. A selection with no query prompt starts with no arguments. Direct invocation always skips the menu.
+For a skill that takes a search phrase, add a [query prompt](skills/rules-of-procedure/data/safety.json) in the skill’s `data/safety.json`. With both streams connected to a terminal, the menu and a direct skill command with no arguments use the same prompt. The launcher passes the answer as one literal argument. A skill without a prompt starts immediately.
 
 ### 4. Execution architecture
 
