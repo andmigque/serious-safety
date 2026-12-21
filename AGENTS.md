@@ -12,6 +12,16 @@ Before submitting a pull request through GitHub or its API, compare the final de
 1. In **Summary**, explain the change, the checks you ran and their results. Identify any behavior you could not verify. Check that every changed file belongs to the same task.
 2. In **Related issues**, link the issues the change addresses. If there is no linked issue, write “No related issue.”
 
+### 1.2 Review branches
+
+Use a pull request for every change to `main`, including documentation, configuration and generated files. This rule applies to maintainers, agents and integrations. There are no documented exceptions.
+
+- In the GitHub editor, select **Create a new branch for this commit and start a pull request**.
+- With Git, check `git branch --show-current` before committing. If the result is `main` or empty, create or switch to a review branch. Check the destination branch before pushing.
+- With an API client, create or select a review branch and name it explicitly on each write. Open the pull request against `main` or the review branch the change depends on.
+
+On December 21, 2026, GitHub reported `main` as unprotected. Anyone with write access must follow this procedure even when GitHub offers a direct commit. See [#47](https://github.com/andmigque/serious-safety/issues/47). Recheck [branch protection](https://github.com/andmigque/serious-safety/settings/branches) and [rulesets](https://github.com/andmigque/serious-safety/settings/rules) after a settings or plan change. Verify the target branch and bypass permissions without pushing a test commit.
+
 ## 2. Fuzzy search skills
 
 - [Post-inspection skill layout and implementation](skills/post-inspection/AGENTS.md)
