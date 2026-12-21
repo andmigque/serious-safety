@@ -1,0 +1,5 @@
+# Worker Retaliation
+
+Section 11(c) of the OSH Act prohibits employers from discharging or otherwise retaliating against an employee who has exercised any right under this law, including the right to make safety and health complaints or to request an OSHA inspection. OSHA will investigate complaints from employees who believe they have been retaliated against. If the investigation discloses probable violations of worker rights, court action may follow.
+
+Employees who believe they have been retaliated against must file their complaints with OSHA within **30 calendar days** from the date the retaliatory decision has been both made and communicated to the worker. **No form is needed, but workers must call OSHA within 30 days of the alleged retaliation** (at 1-800-321-OSHA [6742]). In states with OSHA-approved state programs, an employee who believes he/she has been retaliated against under Section 11(c) of the OSH Act is entitled to file a complaint under both state and federal procedures.
