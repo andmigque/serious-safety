@@ -5,19 +5,21 @@ import re
 import sys
 import unittest
 from contextlib import chdir
+from io import StringIO
 from pathlib import Path
 from shutil import copytree
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from jsonschema import ValidationError, validate
+from typer import BadParameter, Exit
 from typer.testing import CliRunner
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates"
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from oshrc_cli import RuleSearch, app
+from oshrc_cli import QueryError, ResourceError, Resources, RuleSearch, app, main
 
 
 class RulesOfProcedureTest(unittest.TestCase):
@@ -32,6 +34,7 @@ class RulesOfProcedureTest(unittest.TestCase):
         Raises:
             OSError: A required file cannot be read.
             ValueError: The bundled data cannot be decoded.
+            ResourceError: The index or a linked rule is missing or invalid.
         """
         cls.runner = CliRunner()
         cls.menu = json.loads((ROOT / "data/oshrc.json").read_text(encoding="utf-8"))
@@ -168,9 +171,128 @@ class RulesOfProcedureTest(unittest.TestCase):
         """
         for query in ("  ", "2200.11", "§ 2200.999(a)"):
             with self.subTest(query=query):
+                with self.assertRaises(QueryError) as caught:
+                    RuleSearch.search(query, self.rules)
                 result = self.runner.invoke(app, [query])
                 self.assertEqual(result.exit_code, 2, result.output)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(str(caught.exception), " ".join(result.stderr.split()))
                 self.assertNotIn(self.question["message"], result.output)
+                with self.assertRaises(BadParameter) as usage:
+                    main(query)
+                self.assertIsInstance(usage.exception.__cause__, QueryError)
+
+    def test_incomplete_rule(self) -> None:
+        """Distinguish damaged rule text from an unavailable citation.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking a section with no body.
+        Raises:
+            AssertionError: A broken section is treated as a bad query.
+            OSError: Temporary files cannot be written.
+        """
+        with TemporaryDirectory() as folder:
+            templates = Path(folder)
+            (templates / "OSHRC.md").write_text("[Time](2200.4.md)", encoding="utf-8")
+            (templates / "2200.4.md").write_text(
+                "# § 2200.4 Computing time.\n", encoding="utf-8"
+            )
+            with self.assertRaisesRegex(ResourceError, "2200.4.md"):
+                RuleSearch.read(templates, self.excluded)
+
+    def test_resource_errors(self) -> None:
+        """Identify bad resources without presenting a menu or blaming the query.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the diagnostics and exception chains.
+        Raises:
+            AssertionError: A resource error is hidden or has the wrong cause.
+            OSError: A temporary file cannot be prepared.
+        """
+        for name, content, cause in (
+            ("data/oshrc.json", b"", FileNotFoundError),
+            ("data/oshrc.json", b"{", json.JSONDecodeError),
+            ("data/template_exclude.json", b"\xff", UnicodeDecodeError),
+            ("templates/OSHRC.md", b"", FileNotFoundError),
+            ("templates/OSHRC.md", b"\xff", UnicodeDecodeError),
+            ("templates/2200.4.md", b"", FileNotFoundError),
+            ("templates/2200.4.md", b"\xff", UnicodeDecodeError),
+        ):
+            with (
+                self.subTest(resource=name, cause=cause),
+                TemporaryDirectory() as folder,
+                patch("oshrc_cli.ROOT", Path(folder)),
+            ):
+                root = Path(folder)
+                (root / "data").mkdir()
+                (root / "templates").mkdir()
+                if name != "templates/OSHRC.md":
+                    (root / "templates/OSHRC.md").write_text(
+                        "[Time](2200.4.md)", encoding="utf-8"
+                    )
+                for source in (
+                    "data/oshrc.json",
+                    "data/template_exclude.json",
+                    "templates/2200.4.md",
+                ):
+                    if source != name:
+                        (root / source).write_bytes((ROOT / source).read_bytes())
+                if content:
+                    (root / name).write_bytes(content)
+                with (
+                    patch("sys.stderr", StringIO()),
+                    self.assertRaises(Exit) as failure,
+                ):
+                    main("2200.4")
+                error = failure.exception.__cause__
+                if not isinstance(error, ResourceError):
+                    self.fail(f"Expected ResourceError, got {error!r}.")
+                self.assertIsInstance(error.__cause__, cause)
+                result = self.runner.invoke(app, ["2200.4"])
+                self.assertEqual(result.exit_code, 1, result.output)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("Could not load the OSHRC rules.", result.stderr)
+                self.assertIn(Path(name).name, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+
+    def test_configuration_errors(self) -> None:
+        """Require the menu labels and keep searchable rules out of the exclusions.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after rejecting malformed configuration documents.
+        Raises:
+            AssertionError: An invalid menu or exclusion list reaches the search.
+            OSError: A temporary file cannot be written.
+        """
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "menu.json"
+            for data in (
+                [],
+                {},
+                {"question": []},
+                {"question": {"message": "Pick a rule"}},
+                {"question": {**self.question, "exit": "  "}},
+                {"question": {**self.question, "message": 1}},
+                {"question": {**self.question, "extra": "Continue"}},
+            ):
+                with self.subTest(menu=data), self.assertRaises(ResourceError):
+                    path.write_text(json.dumps(data), encoding="utf-8")
+                    Resources.question(path)
+            for names in (
+                {},
+                "OSHRC.md",
+                ["OSHRC.md", []],
+                [*self.excluded, "2200.1.md"],
+            ):
+                with self.subTest(exclusions=names), self.assertRaises(ResourceError):
+                    path.write_text(json.dumps(names), encoding="utf-8")
+                    Resources.exclusions(path)
 
     def test_paragraph_and_page_breaks(self) -> None:
         """Keep the model notice, its replacement sentence and trailing notes.
