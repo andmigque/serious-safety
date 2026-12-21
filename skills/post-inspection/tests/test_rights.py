@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from jsonschema import Draft202012Validator
-from rights_cli import app
+from rights_cli import DocumentSearch, ResourceError, Resources, app
 from typer.testing import CliRunner
 
 
@@ -250,6 +250,94 @@ class RightsTest(unittest.TestCase):
         self.assertEqual(result.exit_code, 0)
         self.assertIn("Usage:", result.stdout)
         self.assertIn("query", result.stdout)
+
+    def test_resource_failures(self) -> None:
+        """Report the affected file and preserve the original failure.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after restoring both files and repeating the search.
+        Raises:
+            AssertionError: A bad file starts a search or loses the original error.
+            OSError: The temporary files cannot be prepared.
+        """
+        query = "posting requirements"
+        expected = self.runner.invoke(app, [query])
+        self.assertEqual(expected.exit_code, 0, expected.output)
+        for attribute, reader in (
+            ("rights", Resources.menu),
+            ("exclusions", Resources.exclusions),
+        ):
+            source = getattr(DocumentSearch, attribute)
+            with (
+                self.subTest(resource=source.name),
+                TemporaryDirectory() as folder,
+                patch.object(
+                    DocumentSearch, attribute, Path(folder) / source.name
+                ) as path,
+            ):
+                with self.assertRaises(ResourceError) as missing:
+                    reader(path)
+                self.assertIsInstance(missing.exception.__cause__, FileNotFoundError)
+                path.mkdir()
+                with self.assertRaises(ResourceError) as unreadable:
+                    reader(path)
+                self.assertIsInstance(unreadable.exception.__cause__, OSError)
+                path.rmdir()
+                for content, cause in (
+                    (b"{", json.JSONDecodeError),
+                    (b"\xff", UnicodeDecodeError),
+                ):
+                    path.write_bytes(content)
+                    with self.assertRaises(ResourceError) as caught:
+                        reader(path)
+                    self.assertIsInstance(caught.exception.__cause__, cause)
+                path.write_bytes(source.read_bytes())
+                recovered = self.runner.invoke(app, [query])
+                self.assertEqual(recovered.exit_code, 0, recovered.output)
+                self.assertEqual(recovered.stdout, expected.stdout)
+
+    def test_invalid_configuration(self) -> None:
+        """Stop before ranking sections when a menu or exclusion list is unusable.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the diagnostic and blank-query behavior.
+        Raises:
+            AssertionError: Search continues, shows a traceback or blames the user.
+            OSError: The temporary files cannot be prepared.
+        """
+        menu = json.loads(DocumentSearch.rights.read_text(encoding="utf-8"))
+        for attribute, invalid in (
+            ("rights", {}),
+            ("rights", {**menu, "question": {"message": "Choose"}}),
+            ("rights", {**menu, "question": {"message": " ", "exit": "Exit"}}),
+            ("exclusions", {}),
+            ("exclusions", ["AGENTS.md", []]),
+            ("exclusions", ["AGENTS.md", "POSTING.md"]),
+        ):
+            source = getattr(DocumentSearch, attribute)
+            with (
+                self.subTest(resource=source.name, data=invalid),
+                TemporaryDirectory() as folder,
+                patch.object(
+                    DocumentSearch, attribute, Path(folder) / source.name
+                ) as path,
+                patch.object(DocumentSearch, "read") as read,
+                patch("questionary.select") as select,
+            ):
+                path.write_text(json.dumps(invalid), encoding="utf-8")
+                result = self.runner.invoke(app, ["posting requirements"])
+                self.assertEqual(result.exit_code, 1, result.output)
+                self.assertEqual(result.stdout, "")
+                self.assertIn(source.name, result.stderr)
+                self.assertIn("Restore", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                self.assertEqual(self.runner.invoke(app, [" "]).exit_code, 2)
+                read.assert_not_called()
+                select.assert_not_called()
 
     def test_blank_query(self) -> None:
         """Reject blank input before reading sections or presenting choices.

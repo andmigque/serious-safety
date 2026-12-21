@@ -67,6 +67,10 @@ In accordance with [SPEC §3.4.1](../../SPEC.md#34-development), the CLI uses ex
 | jsonschema (tests only) | Validate the bundled menu against its JSON Schema | 1 during test discovery |
 | prompt-toolkit (tests only) | Send Enter and arrow keys through Questionary’s menus | 1 during test discovery |
 
+## Search errors
+
+A blank query exits with status 2. If the command reports a problem with [hazcom.json](data/hazcom.json) or [template_exclude.json](data/template_exclude.json), it exits with status 1 before showing any choices. Restore the named file from a clean copy of the same release and repeat the search.
+
 ## Sources
 
 - [OSHA 3636, Hazard Communication Standard: Labels and Pictograms, February 2013](https://www.osha.gov/sites/default/files/publications/OSHA3636.pdf)
