@@ -4,8 +4,15 @@ from contextlib import chdir
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from jsonschema import ValidationError
 from sip_cli import ROOT
-from surface_inspection_plan import Answers, Interview, Prompts, Resources
+from surface_inspection_plan import (
+    Answers,
+    Interview,
+    Prompts,
+    ResourceError,
+    Resources,
+)
 
 if __package__:
     from .test_sip import SurfaceInspectionPlanCase
@@ -14,6 +21,32 @@ else:
 
 
 class InventoryTest(SurfaceInspectionPlanCase):
+    def test_dockboard_questionnaire(self) -> None:
+        """Reject broken equipment conditions and type choices before interviewing.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking each invalid questionnaire and its cause.
+        Raises:
+            AssertionError: A damaged definition is mistaken for an answer error.
+        """
+        for problem in ("condition", "missing type", "mismatched choice"):
+            with self.subTest(problem=problem):
+                config, schema, sources = Resources(ROOT).load()
+                fields = config["steps"][5]["questions"]
+                group = next(q for q in fields if q["name"] == "boards")
+                kind = next(q for q in group["questions"] if q["name"] == "board_type")
+                if problem == "condition":
+                    del group["when"]
+                elif problem == "missing type":
+                    group["questions"].remove(kind)
+                else:
+                    kind["choices"] = {"fixed_dock": "Fixed", "other": "Other"}
+                with self.assertRaises(ResourceError) as error:
+                    Interview(config, schema, sources).validate()
+                self.assertIsInstance(error.exception.__cause__, ValidationError)
+
     def test_dockboard_targets(self) -> None:
         """Assign portable checks by board type and fall checks by exposure.
 
@@ -121,6 +154,39 @@ class InventoryTest(SurfaceInspectionPlanCase):
                     self.assertEqual(result.exit_code, 1)
                     self.assertIn("board_type", result.stderr)
                     self.assertFalse(self.draft.exists())
+
+    def test_dockboard_notice_failure(self) -> None:
+        """Report a damaged verification notice before writing an incomplete plan.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after testing a missing placeholder value in the template.
+        Raises:
+            AssertionError: The failure hides the affected notice or creates a draft.
+        """
+        config, schema, sources = Resources(ROOT).load()
+        sources["SIP"] = sources["SIP"].replace(
+            "<!-- dock_missing -->", "<!-- dock_missing -->\n$unavailable"
+        )
+        board = {
+            "id": "D1",
+            "board_type": "portable_dock",
+            "installed": "2020-03-04",
+            "motorized": "no",
+            "drop": 2,
+        }
+        area = self.area | {
+            "equipment": ["portable_dock", "fixed_dock"],
+            "boards": [board],
+        }
+        with patch.object(Resources, "load", return_value=(config, schema, sources)):
+            result = self.invoke(self.answers | {"areas": [area]}, "--write")
+        self.assertEqual(result.exit_code, 1)
+        self.assertIn("dock_missing", result.stderr)
+        self.assertIn("unavailable", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertFalse(self.draft.parent.exists())
 
     def test_prompted_dockboard_types(self) -> None:
         """Ask for a board type only when both types are present in the same area.
