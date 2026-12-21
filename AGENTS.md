@@ -115,6 +115,7 @@ Use [Post-Inspection](skills/post-inspection/) as the reference project. The exa
 | Questionary | Present the three closest sections and Exit |
 | JSON | Menu text and template exclusions |
 | JSON Schema | Define the menu data structure |
+| jsonschema | Validate the menu configuration |
 | Markdown | Skill instructions, source map, and publication sections |
 | unittest | Behavioral tests |
 
@@ -171,6 +172,7 @@ dependencies = [
     "typer",
     "questionary",
     "rapidfuzz",
+    "jsonschema",
 ]
 
 [project.scripts]
@@ -213,14 +215,7 @@ Define the selection prompt and exit label. The searchable section headings supp
 
 #### 3.5.2 schema/hazcom.schema.json
 
-Use the [Post-Inspection schema](skills/post-inspection/schema/rights.schema.json) as the initial contract. It checks the top-level object. Verify the two menu fields separately as described in §3.9.
-
-```json
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "type": "object"
-}
-```
+Use the complete [Post-Inspection schema](skills/post-inspection/schema/rights.schema.json) as the initial contract. It requires a `question` object with nonblank `message` and `exit` strings and rejects additional properties at both levels. Validate the configuration against it as described in §3.9. Do not replace it with a schema that accepts any object.
 
 #### 3.5.3 data/template_exclude.json
 
@@ -305,9 +300,11 @@ uv build --wheel
 |---|---|
 | Lockfile | The locked dependencies match `pyproject.toml` |
 | Wheel | The archive contains `hazcom_cli.py` and the console entry `hazcom = hazcom_cli:app` |
-| Menu | `question.message` and `question.exit` are nonempty strings |
+| Menu | The configuration passes its Draft 2020-12 schema; missing, wrongly typed, blank and unexpected fields fail validation |
 | Page map | Each mapped filename exists exactly once and every source page is covered |
 | Exclusions | Removing `HAZCOM.md` and `AGENTS.md` leaves 11 section files |
+
+Use `jsonschema.Draft202012Validator.check_schema` on the schema, then validate the menu in §3.5.1. Check that `{}`, a missing `question.message` or `question.exit`, a non-string label, an empty or whitespace-only label and an additional property at either level are rejected. Keep the CLI and its test file empty until implementation.
 
 ### 3.10 Acceptance Criteria
 
