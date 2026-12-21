@@ -111,14 +111,20 @@ class DocumentSearch:
             Documents in filename order.
         Raises:
             OSError: The contents or a linked section cannot be read.
-            ValueError: A template is invalid UTF-8 or the contents have no sections.
+            ValueError: Invalid UTF-8, an empty index or an incomplete section.
         """
         index = (templates / "RIGHTS.md").read_text(encoding="utf-8")
         indexed = set(re.findall(r"\]\((?:\./)?([\w.-]+\.md)\)", index))
         documents = []
         for name in sorted(indexed.difference(excluded)):
             text = (templates / name).read_text(encoding="utf-8")
-            title = text.partition("\n")[0].removeprefix("# ")
+            heading, _, body = text.partition("\n")
+            title = heading.removeprefix("# ").strip()
+            if not heading.startswith("# ") or not title or not body.strip():
+                raise ValueError(
+                    f"Expected a heading and body in {name}. "
+                    "Restore the file from a clean copy of the skill."
+                )
             documents.append(Document(title, text))
         if not documents:
             raise ValueError("No searchable sections in RIGHTS.md.")

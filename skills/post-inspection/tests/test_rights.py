@@ -204,6 +204,57 @@ class RightsTest(unittest.TestCase):
                             result.stdout.splitlines()[1], "Posting Requirements"
                         )
 
+    def test_incomplete_indexed_section(self) -> None:
+        """Stop before ranking or prompting until a damaged section is restored.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after verifying that the original first result returns.
+        Raises:
+            OSError: The temporary section cannot be prepared.
+            AssertionError: An incomplete section is accepted or recovery fails.
+        """
+        query = "posting requirements"
+        with TemporaryDirectory() as directory:
+            templates = copytree(self.templates, Path(directory) / "templates")
+            section = templates / "POSTING.md"
+            original = section.read_text(encoding="utf-8")
+            heading = original.splitlines()[0]
+            damaged = (
+                "",
+                " \n\t",
+                heading,
+                f"{heading}\n \t",
+                "# \nBody",
+                "Title\nBody",
+            )
+            with patch.object(DocumentSearch, "templates", templates):
+                for text in damaged:
+                    section.write_text(text, encoding="utf-8")
+                    for interactive in (False, True):
+                        with (
+                            self.subTest(text=text, interactive=interactive),
+                            patch("rights_cli.sys") as terminal,
+                            patch.object(
+                                DocumentSearch, "rank", wraps=DocumentSearch.rank
+                            ) as rank,
+                            patch("rights_cli.questionary.select") as select,
+                        ):
+                            terminal.stdin.isatty.return_value = interactive
+                            terminal.stdout.isatty.return_value = interactive
+                            result = self.runner.invoke(app, [query])
+                            self.assertEqual(result.exit_code, 1, result.output)
+                            self.assertEqual(result.stdout, "")
+                            self.assertIn(section.name, result.stderr)
+                            self.assertIn("Restore", result.stderr)
+                            rank.assert_not_called()
+                            select.assert_not_called()
+                section.write_text(original, encoding="utf-8")
+                result = self.runner.invoke(app, [query])
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
+
     def test_template_exclusion(self) -> None:
         """Keep every configured exclusion out of the search results.
 

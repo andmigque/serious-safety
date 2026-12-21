@@ -137,6 +137,57 @@ class HazcomTest(unittest.TestCase):
                     with self.subTest(restored=section.name, query=query):
                         self.assertEqual(self.choices(query)[0], "Pictograms")
 
+    def test_incomplete_indexed_section(self) -> None:
+        """Stop before ranking or prompting until a damaged section is restored.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after verifying that the original first result returns.
+        Raises:
+            OSError: The temporary section cannot be prepared.
+            AssertionError: An incomplete section is accepted or recovery fails.
+        """
+        query = "flame over circle"
+        with TemporaryDirectory() as directory:
+            templates = copytree(self.templates, Path(directory) / "templates")
+            section = templates / "PICTOGRAMS.md"
+            original = section.read_text(encoding="utf-8")
+            heading = original.splitlines()[0]
+            damaged = (
+                "",
+                " \n\t",
+                heading,
+                f"{heading}\n \t",
+                "# \nBody",
+                "Title\nBody",
+            )
+            with patch.object(DocumentSearch, "templates", templates):
+                for text in damaged:
+                    section.write_text(text, encoding="utf-8")
+                    for interactive in (False, True):
+                        with (
+                            self.subTest(text=text, interactive=interactive),
+                            patch("hazcom_cli.sys") as terminal,
+                            patch.object(
+                                DocumentSearch, "rank", wraps=DocumentSearch.rank
+                            ) as rank,
+                            patch("hazcom_cli.questionary.select") as select,
+                            patch.object(ImageViewer, "open") as view,
+                        ):
+                            terminal.stdin.isatty.return_value = interactive
+                            terminal.stdout.isatty.return_value = interactive
+                            result = self.runner.invoke(app, [query])
+                            self.assertEqual(result.exit_code, 1, result.output)
+                            self.assertEqual(result.stdout, "")
+                            self.assertIn(section.name, result.stderr)
+                            self.assertIn("Restore", result.stderr)
+                            rank.assert_not_called()
+                            select.assert_not_called()
+                            view.assert_not_called()
+                section.write_text(original, encoding="utf-8")
+                self.assertEqual(self.choices(query)[0], "Pictograms")
+
     def test_exact_match_and_order(self) -> None:
         """Rank an exact phrase with competing matches in the brief.
 
