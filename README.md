@@ -345,6 +345,8 @@ The plans below describe the three Part 1910 skills in [Available skills](#avail
 
 ### Verify a change
 
+Use the [review guide](REVIEW.md) to choose checks for the change, write commit messages and report any skipped checks or unresolved feedback.
+
 Run these checks from the repository root for the launcher, or from the directory of the skill you changed. The [root tests](tests/test_safety.py) run OSHRC, Surface Inspection Plan and the two Linux booklet launchers in temporary checkouts whose paths contain spaces.
 
 ```bash
@@ -353,7 +355,7 @@ uv run --locked python -m unittest discover -s tests
 uv build --wheel
 ```
 
-Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). The [review guide](REVIEW.md) covers commit messages and the checks for each change. Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md).
+Use a separate branch for review. Follow the [repository instructions](AGENTS.md) and the [specification](SPEC.md). Complete both sections of the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Describe the change and checks under **1. Summary**. Link related issues under **2. Related issues** or state that none apply.
 
 ### Verify a plugin release
 
