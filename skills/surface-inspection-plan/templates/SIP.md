@@ -118,6 +118,9 @@ Notes and follow-up __________________________________________________
 <!-- applies -->
 **Applies to** $locations
 
+<!-- configuration -->
+$asset (configuration $number)
+
 <!-- verify -->
 **Needs verification** $location — $details. Confirm what is present and update the checklist before use.
 
