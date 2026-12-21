@@ -7,7 +7,7 @@ Check each transfer point, including dock plates, bridge plates and dock leveler
 - [ ] Boards first placed in service on or after January 17, 2017 are designed, constructed and maintained to prevent transfer vehicles from running off the edge, unless the employer demonstrates that no run-off hazard exists (§ 1910.26(b)(1)–(2)).
 - [ ] Wheel chocks, sand shoes or other measures prevent the transport vehicle from moving while employees are on the dockboard (§ 1910.26(d)).
 
-<!-- portable_dock -->
+<!-- portable_handling -->
 ### Portable dockboards
 
 Check the board's placement, restraints and handling features at both ends of the transfer route (§ 1910.26(c), (e)).

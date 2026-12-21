@@ -142,6 +142,9 @@ Verify the applicable Table D-2 row, column and any special stair requirements b
 <!-- stair_type_review -->
 **Needs verification** $location — Confirm the stair type. If this is a ship stair or an alternating tread-type stair, check for handrails on both sides regardless of the number of treads and risers (§ 1910.28(b)(11)(iii)).
 
+<!-- dock_missing -->
+**Needs verification** $location — $details have no matching dockboard record. Confirm the inventory and add each missing board and its fall exposure before using the checklist.
+
 <!-- dock_exception -->
 Check the conditions for the limited motorized materials-handling exception (§ 1910.28(b)(4)(ii)). Confirm all three before relying on it.
 
