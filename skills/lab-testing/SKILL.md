@@ -7,17 +7,27 @@ description: Review a testing laboratory’s readiness for OSHA Nationally Recog
 
 ## 1. In chat
 
-For a question about a requirement, open the matching source in section 2 and answer directly. Give the precise paragraph and edition. Identify the event that starts any time period. The supplied text contains no current fee amounts, list of recognized labs or product approvals.
+For a question about a requirement, skip the interview. Open the matching source in section 2 and answer directly. Give the precise paragraph and edition. Identify the event that starts any time period. The supplied text contains no current fee amounts, list of recognized labs or product approvals.
 
-For a readiness review, use one site and item at a time.
+For a completed JSON submission, go straight to [section 3.1](#31-json-input).
 
-Before asking for the applicable provision, show the lookup instructions and example from the [provision question](data/lab_testing.json). Check the scope and referenced definitions for the actual use. A product name alone cannot establish applicability. Keep the example out of the answers unless the user independently confirms it.
+For a readiness review, use `welcome` in the [questionnaire](data/lab_testing.json). Introduce **NRTL readiness review · 5 steps** before requesting records. Explain that the review covers one site and one item. Tell the user to have the equipment details, test standard, lab records and OSHA letters handy. Accept `unknown` for anything that needs verification. The review and open items appear in chat without creating a file.
+
+Ask “What would you like to do?” Offer **Start interview**, **Preview steps** and **Exit**. For each preview, list all five numbered titles from `steps` in order and offer the same choices again. Exit ends the review. Neither preview nor exit collects answers or creates a report.
+
+After **Start interview**, show the lookup instructions and example from the [provision question](data/lab_testing.json) before asking for the applicable provision. Check the scope and referenced definitions for the actual use. A product name alone cannot establish applicability. Keep the example out of the answers unless the user independently confirms it.
 
 1. Read the [questionnaire](data/lab_testing.json). Ask one step at a time. Keep facts the user has already provided. Ask only for missing active fields and offer the configured choices. Use `unknown` for information the user cannot establish.
 2. Record the provision invoking the NRTL requirement, laboratory, site, item and procedure. Keep an unidentified provision unresolved. Collect the capability, controls, independence, reporting and dispute evidence separately. If the user says an item does not apply, ask why and keep the reason with that item. Leave unexplained answers open.
 3. Ask for the test standard and the evidence for its selected basis. Distinguish an alternative under paragraph (d) from changing a standard under Appendix A, II.A.
 4. Collect records and milestones. Ask for the revision only for changes and the expiration only for renewal. Check the applicable sources below. Preserve any exception or uncertainty in the user's records.
 5. Use `--stdin` when available. Otherwise follow the [report layout](templates/LAB_TESTING.md). Include common sections and the selected basis, procedure, fees and open items. Omit the HTML comments. Return the Markdown in chat. Distinguish the user's evidence from regulatory requirements. Do not infer that OSHA recognizes a lab or approves a product.
+
+### 1.1 Chat examples
+
+- “Review our lab’s readiness for testing work lights.” Keep the item. Offer the choices before asking for a site or recognition letter.
+- “Preview steps” twice, then “Exit.” Show all five titles from **Scope of review** through **Recognition process** each time. End without requesting records.
+- “When can an NRTL file for renewal?” Answer directly from [Appendix A, II.C.1](templates/RENEWAL.md). The ordinary filing window runs from one year to nine months before recognition expires. Check the letter for any applicable exception.
 
 ## 2. Regulatory text
 
