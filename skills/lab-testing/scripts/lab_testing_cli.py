@@ -1,0 +1,499 @@
+"""Collect evidence for one NRTL item and render the applicable recognition procedure."""
+
+import json
+import re
+import sys
+from calendar import monthrange
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from shutil import get_terminal_size
+from string import Template
+from textwrap import fill
+from typing import Annotated, TextIO
+
+try:
+    import questionary
+    import typer
+    from jsonschema import Draft202012Validator, SchemaError, ValidationError
+except ImportError as error:
+    raise SystemExit(f"Cannot load {error.name}. Run uv sync --locked in the skill directory.") from error
+
+
+app = typer.Typer(add_completion=False)
+type Answers = dict[str, str]
+TEXT_ANSWER = {"type": "string", "pattern": r"\S"}
+
+
+@dataclass(frozen=True)
+class Question:
+    name: str
+    message: str
+    follow_up: str
+    choices: tuple[tuple[str, str], ...]
+    when: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class Step:
+    title: str
+    questions: tuple[Question, ...]
+
+
+@dataclass(frozen=True)
+class Interview:
+    steps: tuple[Step, ...]
+    template: str
+
+
+@dataclass(frozen=True)
+class Response:
+    question: Question
+    value: str
+
+
+@dataclass(frozen=True)
+class FilingWindow:
+    opens: date
+    closes: date
+
+
+@dataclass(frozen=True)
+class Review:
+    markdown: str
+
+
+class ResourceError(Exception):
+    """The bundled questionnaire, schema or report layout is unusable."""
+
+
+class AnswerError(Exception):
+    """The supplied evidence does not match the active interview."""
+
+
+class Cancelled(Exception):
+    """The user stopped the interview before completion."""
+
+
+class Resources:
+    """Read the same relative resources in a checkout and an installed wheel."""
+
+    def __init__(self, module: Path) -> None:
+        """Resolve the skill directory beside the running module.
+
+        Args:
+            module: Location of the CLI file.
+        Returns:
+            Initializes the resource reader.
+        Raises:
+            ResourceError: The module path cannot be resolved.
+        """
+        try:
+            directory = module.resolve().parent
+            bundled = directory / "lab_testing_resources"
+            self._root = bundled if bundled.is_dir() else directory.parent
+        except OSError as error:
+            raise ResourceError(f"Cannot locate the skill. {error}") from error
+
+    def read(self) -> tuple[dict, dict, str]:
+        """Load the questionnaire, schema and report text.
+
+        Args:
+            No arguments.
+        Returns:
+            The two JSON documents and the Markdown layout.
+        Raises:
+            ResourceError: An input file is missing, unreadable or invalid.
+        """
+        try:
+            data = (self._root / "data/lab_testing.json").read_text(encoding="utf-8")
+            schema = (self._root / "schema/lab_testing.schema.json").read_text(encoding="utf-8")
+            template = (self._root / "templates/LAB_TESTING.md").read_text(encoding="utf-8")
+            return json.loads(data), json.loads(schema), template
+        except (OSError, ValueError) as error:
+            raise ResourceError(f"Cannot load the NRTL review. {error}") from error
+
+
+class Questionnaire:
+    """Check the definition and apply its rules to both input modes."""
+
+    def __init__(self, data: dict, schema: dict, template: str) -> None:
+        """Bind the resources for one review.
+
+        Args:
+            data: The configured steps.
+            schema: Draft 2020-12 questionnaire schema.
+            template: The Markdown report layout.
+        Returns:
+            Initializes the questionnaire.
+        Raises:
+            No expected exceptions.
+        """
+        self._data = data
+        self._schema = schema
+        self._template = template
+
+    def build(self) -> Interview:
+        """Check the form and resolve references to earlier choices.
+
+        Args:
+            No arguments.
+        Returns:
+            The ordered interview and its report layout.
+        Raises:
+            ResourceError: A definition, dependency or layout is invalid.
+        """
+        try:
+            Draft202012Validator.check_schema(self._schema)
+            Draft202012Validator(self._schema).validate(self._data)
+        except (SchemaError, ValidationError) as error:
+            raise ResourceError(f"Invalid questionnaire. {error.message}") from error
+        if not self._template.strip():
+            raise ResourceError("The NRTL report template is empty.")
+        steps = []
+        earlier = {}
+        for step in self._data["steps"]:
+            questions = []
+            for raw in step["questions"]:
+                name = raw["name"]
+                when = tuple(raw.get("when", {}).items())
+                choices = raw.get("choices", {})
+                if name in earlier or any(key not in earlier.get(parent, {}) for parent, key in when):
+                    raise ResourceError(f"Duplicate question or invalid condition for {name}.")
+                earlier[name] = choices
+                questions.append(
+                    Question(name, raw["message"], raw["follow_up"], tuple(choices.items()), when)
+                )
+            steps.append(Step(step["title"], tuple(questions)))
+        return Interview(tuple(steps), self._template)
+
+
+class InterviewRules:
+    """Share branching and validation between the terminal and JSON submissions."""
+
+    def __init__(self, interview: Interview) -> None:
+        """Keep the questions in their original order.
+
+        Args:
+            interview: Validated questionnaire.
+        Returns:
+            Initializes the answer rules.
+        Raises:
+            No expected exceptions.
+        """
+        self._questions = tuple(q for step in interview.steps for q in step.questions)
+
+    def applies(self, question: Question, answers: Answers) -> bool:
+        """Decide whether the selected choices activate this question.
+
+        Args:
+            question: A question in the current step.
+            answers: The choices supplied so far.
+        Returns:
+            True for required questions and matching follow-ups.
+        Raises:
+            No expected exceptions.
+        """
+        return all(answers.get(parent) == choice for parent, choice in question.when)
+
+    def validate(self, answers: Answers) -> tuple[Response, ...]:
+        """Enforce required answers, permitted keys and active follow-ups.
+
+        Args:
+            answers: Submitted fields from the terminal or standard input.
+        Returns:
+            Nonblank responses in interview order.
+        Raises:
+            AnswerError: Any selected field or choice is invalid.
+        """
+        active = [q for q in self._questions if self.applies(q, answers)]
+        fields = {
+            q.name: {"enum": list(dict(q.choices))} if q.choices else TEXT_ANSWER
+            for q in active
+        }
+        schema = {
+            "type": "object",
+            "properties": fields,
+            "required": list(fields),
+            "additionalProperties": False,
+        }
+        try:
+            Draft202012Validator(schema).validate(answers)
+        except ValidationError as error:
+            if error.path:
+                raise AnswerError(f"Invalid answer for {error.path[0]}.") from error
+            raise AnswerError(error.message) from error
+        return tuple(Response(q, answers[q.name].strip()) for q in active)
+
+
+class AnswerReader:
+    """Read one submission without persisting laboratory records."""
+
+    def __init__(self, stream: TextIO) -> None:
+        """Select an input stream.
+
+        Args:
+            stream: JSON text stream.
+        Returns:
+            Initializes the reader.
+        Raises:
+            No expected exceptions.
+        """
+        self._stream = stream
+
+    def read(self) -> Answers:
+        """Decode a JSON object for the shared answer validator.
+
+        Args:
+            No arguments.
+        Returns:
+            Unvalidated fields.
+        Raises:
+            AnswerError: The stream lacks one readable JSON object.
+        """
+        try:
+            data = json.load(self._stream)
+        except (ValueError, OSError) as error:
+            raise AnswerError(f"Cannot read JSON answers. {error}") from error
+        if not isinstance(data, dict):
+            raise AnswerError("Supply one JSON object of answers.")
+        return data
+
+
+class Prompts:
+    """Ask only the questions activated by previous selections."""
+
+    def __init__(self, interview: Interview, rules: InterviewRules) -> None:
+        """Prepare the terminal prompts for the same form as JSON input.
+
+        Args:
+            interview: Ordered steps and questions.
+            rules: Shared follow-up conditions.
+        Returns:
+            Initializes the terminal interview.
+        Raises:
+            No expected exceptions.
+        """
+        self._steps = interview.steps
+        self._rules = rules
+
+    def collect(self) -> Answers:
+        """Collect the applicable answers from a terminal.
+
+        Args:
+            No arguments.
+        Returns:
+            A mapping of question names to text or choice keys.
+        Raises:
+            Cancelled: The user pressed Ctrl-C or sent end-of-file.
+        """
+        answers = {}
+        width = max(20, get_terminal_size().columns - 5)
+        text = Draft202012Validator(TEXT_ANSWER)
+        try:
+            for number, step in enumerate(self._steps, 1):
+                for q in step.questions:
+                    if not self._rules.applies(q, answers):
+                        continue
+                    title = f"Step {number} of {len(self._steps)} · {step.title}"
+                    message = title + "\n" + fill(q.message, width)
+                    if q.choices:
+                        options = [questionary.Choice(fill(v, width), value=k) for k, v in q.choices]
+                        prompt = questionary.select(message, choices=options)
+                    else:
+                        prompt = questionary.text(message, validate=text.is_valid)
+                    answers[q.name] = prompt.unsafe_ask()
+        except (KeyboardInterrupt, EOFError) as error:
+            raise Cancelled("Review cancelled.") from error
+        except OSError as error:
+            raise AnswerError(f"Cannot collect answers. {error}") from error
+        return answers
+
+
+class Renewal:
+    """Calculate the ordinary filing period using calendar months."""
+
+    def __init__(self, expiration: str) -> None:
+        """Keep only the reported expiration field as the source of dates.
+
+        Args:
+            expiration: Free text optionally starting with a YYYY-MM-DD date.
+        Returns:
+            Initializes the filing calculator.
+        Raises:
+            No expected exceptions.
+        """
+        self._expiration = expiration
+
+    def window(self) -> FilingWindow | tuple[()]:
+        """Return the ordinary filing dates or leave unstructured terms unresolved.
+
+        Args:
+            No arguments.
+        Returns:
+            Boundaries one year and nine months before the reported expiration,
+            or an empty tuple when the record has no leading ISO date.
+        Raises:
+            AnswerError: A supplied ISO date is invalid or outside the supported range.
+        """
+        match = re.match(r"\d{4}-\d{2}-\d{2}\b", self._expiration)
+        if not match:
+            return ()
+        try:
+            end = date.fromisoformat(match.group())
+            return FilingWindow(self._before(end, 12), self._before(end, 9))
+        except ValueError as error:
+            raise AnswerError("Check the expiration date. Use YYYY-MM-DD or unknown.") from error
+
+    # Private because calendar adjustment is specific to the two filing boundaries.
+    def _before(self, end: date, months: int) -> date:
+        """Move back by whole months, clamping to the last available day.
+
+        Args:
+            end: Recognition expiration date.
+            months: Number of calendar months to subtract.
+        Returns:
+            The corresponding date in the earlier month.
+        Raises:
+            ValueError: The date falls outside the supported years.
+        """
+        year, month = divmod(end.year * 12 + end.month - 1 - months, 12)
+        last = monthrange(year, month + 1)[1]
+        return date(year, month + 1, min(end.day, last))
+
+
+class Report:
+    """Keep the selected Markdown sections and render the reported evidence once."""
+
+    def __init__(self, template: str) -> None:
+        """Bind the report layout before substituting any user input.
+
+        Args:
+            template: The original Markdown document with section markers.
+        Returns:
+            Initializes the renderer.
+        Raises:
+            No expected exceptions.
+        """
+        self._template = template
+
+    def render(self, responses: tuple[Response, ...]) -> Review:
+        """Pair each active criterion with its evidence and flag open questions.
+
+        Args:
+            responses: The validated answers in questionnaire order.
+        Returns:
+            The Markdown review for this procedure and test standard.
+        Raises:
+            AnswerError: A supplied expiration date is invalid.
+            ResourceError: A report section references an unavailable field.
+        """
+        answers = {r.question.name: r.value for r in responses}
+        unresolved = {r.question.name for r in responses if self._missing(r.value)}
+        values = {
+            r.question.name: dict(r.question.choices).get(r.value, r.value)
+            for r in responses
+        }
+        answers["provision_status"] = "open" if "provision" in unresolved else "reported"
+        if "expiration" in answers:
+            window = Renewal(answers["expiration"]).window()
+            if window:
+                answers["window"] = "known"
+                values.update(opens=window.opens.isoformat(), closes=window.closes.isoformat())
+            else:
+                answers["window"] = "open"
+                unresolved.add("expiration")
+
+        answers["gaps"] = "open" if unresolved else "clear"
+        values["follow_up"] = "\n".join(
+            f"- {r.question.follow_up}" for r in responses if r.question.name in unresolved
+        )
+        layout = self._sections(answers)
+        try:
+            return Review(Template(layout).substitute(values))
+        except (KeyError, ValueError) as error:
+            raise ResourceError(f"Invalid NRTL report field. {error}") from error
+
+    # Private because these phrases flag missing evidence only in this report.
+    def _missing(self, answer: str) -> bool:
+        """Recognize explicit gaps without judging the adequacy of supplied records.
+
+        Args:
+            answer: Text or a choice key.
+        Returns:
+            Whether the response explicitly indicates an unresolved item.
+        Raises:
+            No expected exceptions.
+        """
+        return bool(re.search(
+            r"\b(unknown|unsure|missing|unavailable|pending|undetermined|unconfirmed|"
+            r"no (?:evidence|records?|documentation|recognition letter|information)|"
+            r"not (?:yet )?(?:known|provided|available|documented|supplied|verified|"
+            r"established|assessed|received|identified|confirmed))\b|^none\b",
+            answer,
+            re.IGNORECASE,
+        ))
+
+    # Private because section markers belong to the bundled report format.
+    def _sections(self, answers: Answers) -> str:
+        """Choose conditional sections before inserting any user-supplied text.
+
+        Args:
+            answers: Active choice keys and derived review states.
+        Returns:
+            The Markdown layout with only relevant blocks.
+        Raises:
+            ResourceError: A conditional section has a malformed marker.
+        """
+        active = True
+        lines = []
+        for line in self._template.splitlines():
+            if line == "<!-- common -->":
+                active = True
+            elif line.startswith("<!--"):
+                marker = re.fullmatch(r"<!-- ([a-z_]+)=([a-z_|]+) -->", line)
+                if not marker:
+                    raise ResourceError(f"Invalid report marker {line}")
+                field, options = marker.groups()
+                active = answers.get(field, "") in options.split("|")
+            elif active:
+                lines.append(line)
+        return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+@app.command(help="Review NRTL readiness for one site and item under 29 CFR 1910.7.")
+def main(
+    stdin: Annotated[bool, typer.Option("--stdin", help="Read one JSON object of answers.")] = False,
+) -> None:
+    """Collect the NRTL interview and display one Markdown review.
+
+    Args:
+        stdin: Read answers from standard input instead of prompting.
+    Returns:
+        Displays the report without writing a file.
+    Raises:
+        typer.Exit: The review was cancelled or could not be completed.
+    """
+    try:
+        data, schema, template = Resources(Path(__file__)).read()
+        interview = Questionnaire(data, schema, template).build()
+        rules = InterviewRules(interview)
+        if stdin:
+            answers = AnswerReader(sys.stdin).read()
+        elif sys.stdin.isatty():
+            answers = Prompts(interview, rules).collect()
+        else:
+            raise AnswerError("Run lab-testing in a terminal or pass --stdin with JSON answers.")
+        responses = rules.validate(answers)
+        report = Report(interview.template).render(responses)
+        typer.echo(report.markdown)
+    except Cancelled as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(130) from error
+    except (AnswerError, ResourceError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error
+
+
+if __name__ == "__main__":
+    app()

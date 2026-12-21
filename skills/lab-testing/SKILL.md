@@ -1,14 +1,77 @@
 ---
 name: lab-testing
-description: Placeholder for assessing laboratory readiness for OSHA recognition under 29 CFR § 1910.7 and Appendix A.
+description: Review a testing laboratory’s readiness for OSHA Nationally Recognized Testing Laboratory (NRTL) recognition under 29 CFR § 1910.7. Use for item-specific evidence, qualifying test standards, NRTL fees, recognition procedures and Appendix A deadlines.
 ---
 
-# Nationally Recognized Testing Laboratory readiness
+# NRTL readiness and recognition
 
-## 1. Scaffold
+## 1. In chat
 
-The `lab-testing` command and Markdown templates are empty. See the [implementation plan](AGENTS.md) and [template map](templates/AGENTS.md) for the planned workflow.
+For a question about a requirement, open the matching source in section 2 and answer directly. Give the precise paragraph and edition. Identify the event that starts any time period. The supplied text contains no current fee amounts, list of recognized labs or product approvals.
 
-## 2. Sources
+For a readiness review, use one site and item at a time.
 
-[29 CFR § 1910.7, Definition and requirements for a nationally recognized testing laboratory (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.7).
+1. Read the [questionnaire](data/lab_testing.json). Ask one step at a time. Keep facts the user has already provided. Ask only for missing active fields and offer the configured choices. Use `unknown` for information the user cannot establish.
+2. Record the provision invoking the NRTL requirement, laboratory, site, item and procedure. Keep an unidentified provision unresolved. Collect the capability, controls, independence, reporting and dispute evidence separately.
+3. Ask for the test standard and the evidence for its selected basis. Distinguish an alternative under paragraph (d) from changing a standard under Appendix A, II.A.
+4. Collect records and milestones. Ask for the revision only for changes and the expiration only for renewal. Check the applicable sources below. Preserve any exception or uncertainty in the user's records.
+5. Use `--stdin` when available. Otherwise follow the [report layout](templates/LAB_TESTING.md). Include common sections and the selected basis, procedure, fees and open items. Omit the HTML comments. Return the Markdown in chat. Distinguish the user's evidence from regulatory requirements. Do not infer that OSHA recognizes a lab or approves a product.
+
+## 2. Regulatory text
+
+| Question | Bundled paragraphs |
+|---|---|
+| When does § 1910.7 apply? | [Application and definition](templates/APPLICATION.md), [request for evaluation](templates/RECOGNITION_REQUEST.md) |
+| What evidence does the lab need? | [Capability](templates/CAPABILITY.md), [controls](templates/CONTROLS.md), [independence](templates/INDEPENDENCE.md), [reports and disputes](templates/REPORTS.md) |
+| Which test standard can the lab use? | [Test standards and alternatives](templates/TEST_STANDARDS.md), [changes](templates/CHANGES.md) |
+| How does OSHA assess fees? | [Charges and formula](templates/FEES.md), [payment milestones](templates/FEE_MILESTONES.md) |
+| How does initial recognition work? | [Application](templates/INITIAL_APPLICATION.md), [review and comments](templates/REVIEW.md), [decision](templates/DECISION.md), [terms](templates/TERMS.md) |
+| What changes an existing recognition? | [Expansion](templates/EXPANSION.md), [renewal](templates/RENEWAL.md), [voluntary termination](templates/TERMINATION.md), [revocation](templates/REVOCATION.md) |
+
+## 3. In a terminal
+
+From this skill directory, use [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.13 or later. Run `./lab_testing.sh` for the five-step interview. Use arrows and Enter for choices. Enter `unknown` for missing evidence. Press Ctrl-C to cancel. The command displays Markdown and creates no report file.
+
+For a standalone command, run `uv tool install .` here, then run `lab-testing` from any directory.
+
+### 3.1 JSON input
+
+Pass one flat object with the active question names and choice keys from the questionnaire. Include every active answer. Omit inactive follow-ups. This example uses fictional records.
+
+```bash
+./lab_testing.sh --stdin <<'JSON'
+{
+  "laboratory": "North Annex",
+  "item": "Work light",
+  "provision": "unknown",
+  "stage": "renewal",
+  "capability": "Calibration file 26",
+  "controls": "unknown",
+  "independence": "Board register",
+  "reports": "Report 87",
+  "disputes": "Log",
+  "test_standard": "Specification 4",
+  "basis": "criteria",
+  "criteria_evidence": "Pending review of the development record",
+  "records": "Recognition letter",
+  "expiration": "2028-12-31 per letter",
+  "milestones": "Unknown"
+}
+JSON
+```
+
+For a renewal, begin `expiration` with `YYYY-MM-DD` to show the ordinary window from one year to nine months before that date. Calendar calculations use the last day of a shorter month when needed. If a date or a record is missing, flag it for follow-up. Verify any certification alternative or exception against the actual letter.
+
+## 4. Dependencies and exit status
+
+| Package | Purpose | Exit status when missing |
+|---|---|---:|
+| Typer | Parse the command and `--stdin` | 1 |
+| Questionary | Collect text and single choices | 1 |
+| jsonschema | Validate the questionnaire and active answers | 1 |
+
+A completed review returns 0. Invalid answers or unreadable resources return 1, invalid command arguments return 2 and cancellation returns 130.
+
+## 5. Sources
+
+[29 CFR § 1910.7 and Appendix A (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.7).

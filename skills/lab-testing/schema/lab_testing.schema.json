@@ -43,7 +43,8 @@
       "additionalProperties": false,
       "required": [
         "name",
-        "message"
+        "message",
+        "follow_up"
       ],
       "properties": {
         "name": {
@@ -71,6 +72,9 @@
             "type": "string",
             "pattern": "^[a-z][a-z_]*$"
           }
+        },
+        "follow_up": {
+          "$ref": "#/$defs/text"
         }
       }
     }

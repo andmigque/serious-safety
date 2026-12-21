@@ -1,0 +1,326 @@
+"""Exercise the NRTL interview, report and source material outside the skill directory."""
+
+import json
+import re
+import unittest
+from contextlib import chdir
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from typer.testing import CliRunner
+
+from scripts.lab_testing_cli import app
+
+
+class LabTestingTest(unittest.TestCase):
+    """Check observable behavior through the same entry point in both modes."""
+
+    def setUp(self) -> None:
+        """Prepare a single test site with distinct evidence for every criterion.
+
+        Args:
+            No arguments.
+        Returns:
+            Sets up an isolated working directory and a reusable interview.
+        Raises:
+            OSError: The temporary directory cannot be created or entered.
+        """
+        self.templates = Path(__file__).resolve().parents[1] / "templates"
+        directory = self.enterContext(TemporaryDirectory())
+        self.enterContext(chdir(directory))
+        self.runner = CliRunner()
+        self.answers = {
+            "laboratory": "Dayton Testing Center",
+            "item": "Portable work lights",
+            "provision": "29 CFR 1910.399",
+            "stage": "initial",
+            "capability": "Calibration record C17 and training register",
+            "controls": "Factory inspection log F09",
+            "independence": "Ownership declaration O38",
+            "reports": "Peer review procedure R32",
+            "disputes": "Complaint register D61",
+            "test_standard": "Proposed lamp safety specification, edition 4",
+            "basis": "unknown",
+            "records": "Application A45",
+            "milestones": "Assessment fee receipt M36",
+        }
+
+    def review(self, **changes: str) -> str:
+        """Render the interview after changing a particular scenario.
+
+        Args:
+            changes: Selected answers and any relevant follow-ups.
+        Returns:
+            The complete Markdown report.
+        Raises:
+            AssertionError: The command rejects a valid set of answers.
+        """
+        payload = json.dumps(self.answers | changes)
+        result = self.runner.invoke(app, ["--stdin"], input=payload, catch_exceptions=False)
+        self.assertEqual(result.exit_code, 0, result.output)
+        return result.stdout
+
+    def test_initial_review(self) -> None:
+        """Check evidence, the initial review period and the preliminary finding.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after examining the report and the caller's directory.
+        Raises:
+            AssertionError: The output loses evidence or creates a file.
+        """
+        report = self.review()
+        self.assertTrue(report.startswith("# "))
+        for field, value in self.answers.items():
+            if field not in {"basis", "stage"}:
+                self.assertIn(value, report)
+        for paragraph in ("(b)(1)", "(b)(2)", "(b)(3)", "(b)(4)"):
+            self.assertIn(paragraph, report)
+        self.assertIn("30 calendar days", report)
+        self.assertIn("confers no recognition", report.lower())
+        self.assertNotIn("Audit fees", report)
+        self.assertNotIn("Ordinary filing window", report)
+        self.assertNotIn("II.E", report)
+        self.assertFalse(any(Path.cwd().iterdir()))
+
+    def test_test_standard_paths(self) -> None:
+        """Keep each basis for a test standard with its evidence and citation.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after examining all three documented paths.
+        Raises:
+            AssertionError: A report omits the selected paragraph or evidence.
+        """
+        cases = (
+            ("criteria", "criteria_evidence", "(c)(1)", "Code alignment study"),
+            ("designation", "designation_evidence", "(c)(4)", "Designation record"),
+            ("alternative", "evaluation", "(d)", "Prior evaluation letter"),
+        )
+        for basis, field, citation, evidence in cases:
+            with self.subTest(basis=basis):
+                report = self.review(basis=basis, **{field: evidence})
+                self.assertIn(citation, report)
+                self.assertIn(evidence, report)
+
+    def test_recognition_procedures(self) -> None:
+        """Distinguish changes, expansion, termination and revocation.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after reviewing each procedure and its deadlines.
+        Raises:
+            AssertionError: A procedure or one of its conditions is missing.
+        """
+        changes = self.review(stage="changes", revision="Revision log R4")
+        self.assertIn("II.A", changes)
+        self.assertIn("Revision log R4", changes)
+        expansion = self.review(stage="expansion")
+        self.assertIn("II.B", expansion)
+        self.assertIn("15 calendar days", expansion)
+        termination = self.review(stage="termination")
+        self.assertIn("II.D", termination)
+        self.assertIn("written", termination.lower())
+        self.assertNotIn("60 days", termination)
+        revocation = self.review(stage="revocation")
+        self.assertIn("II.E", revocation)
+        self.assertIn("earlier refusal", revocation)
+        self.assertNotIn("Application fees", revocation)
+        self.assertIn("60 days", revocation)
+        self.assertIn("hearing", revocation.lower())
+        self.assertIn("20 days", revocation)
+        self.assertIn("exceptions", revocation.lower())
+
+    def test_renewal_window(self) -> None:
+        """Calculate the ordinary filing window in calendar months.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both boundaries and the comment period.
+        Raises:
+            AssertionError: A boundary, qualification or deadline is missing.
+        """
+        report = self.review(stage="renewal", expiration="2028-12-31 per letter L14")
+        self.assertIn("II.C", report)
+        self.assertIn("2027-12-31", report)
+        self.assertIn("2028-03-31", report)
+        self.assertIn("letter L14", report)
+        self.assertIn("15 calendar days", report)
+        self.assertIn("timely", report.lower())
+        self.assertIn("sufficient", report.lower())
+        self.assertNotIn("filing dates unresolved", report.lower())
+        self.assertNotIn("<!--", report)
+
+    def test_unknowns(self) -> None:
+        """Leave gaps visible and avoid calculating dates without records.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking unresolved applicability, evidence and dates.
+        Raises:
+            AssertionError: The report conceals missing information or fabricates a date.
+        """
+        report = self.review(stage="unknown", provision="unknown", controls="unknown")
+        self.assertIn("applicability remains unresolved", report.lower())
+        self.assertIn("procedure remains unresolved", report.lower())
+        open_items = report.partition("## 5. Open items")[2].lower()
+        self.assertRegex(open_items, r"mark|control|inspect|\(b\)\(2\)")
+        self.assertNotIn("30 calendar days", report)
+        renewal = self.review(stage="renewal", expiration="unknown")
+        self.assertIn("filing dates unresolved", renewal.lower())
+        self.assertNotIn("through 20", renewal)
+
+    def test_missing_records(self) -> None:
+        """Keep absent evidence and unconfirmed filing dates on the follow-up list.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking each identified gap.
+        Raises:
+            AssertionError: An explicit gap disappears from the review.
+        """
+        report = self.review(
+            stage="renewal", provision="Not established", expiration="See letter",
+            capability="No records", reports="Not assessed", records="No recognition letter",
+            controls="Inspection records not yet available", milestones="Not received",
+        )
+        gaps = report.split("## 5. Open items")[1]
+        for phrase in ("provision", "expiration", "capability", "reporting", "scope", "inspection", "notices"):
+            self.assertIn(phrase, gaps)
+        self.assertNotIn("No response was marked missing", gaps)
+        self.assertNotIn("**Ordinary filing window**", report)
+
+    def test_month_boundaries(self) -> None:
+        """Clamp month-end boundaries without interpreting other dates in a letter.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking leap dates and free text.
+        Raises:
+            AssertionError: A calculated date is ungrounded or falls outside its month.
+        """
+        report = self.review(stage="renewal", expiration="2028-02-29 per letter")
+        self.assertIn("2027-02-28 through 2027-05-29", report)
+        free_text = self.review(stage="renewal", expiration="See letter issued 2027-02-28")
+        self.assertIn("Filing dates unresolved", free_text)
+
+    def test_invalid_submissions(self) -> None:
+        """Reject missing, inapplicable, malformed and unrecognized answers.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking that every error leaves stdout empty.
+        Raises:
+            AssertionError: The command accepts bad data or prints a partial report.
+        """
+        changes = (
+            {"capability": "  "},
+            {"controls": []},
+            {"stage": "appeal"},
+            {"basis": "other"},
+            {"basis": "criteria"},
+            {"basis": "designation"},
+            {"basis": "alternative"},
+            {"evaluation": "Unrequested letter"},
+            {"stage": "renewal"},
+            {"stage": "renewal", "expiration": "2027-02-29"},
+            {"stage": "changes"},
+            {"revision": "Unrelated revision"},
+            {"expiration": "2028-12-31"},
+            {"extra": "irrelevant"},
+        )
+        payloads = ["{", "[]", "{}"]
+        payloads.extend(json.dumps(self.answers | change) for change in changes)
+        for payload in payloads:
+            with self.subTest(payload=payload):
+                result = self.runner.invoke(
+                    app, ["--stdin"], input=payload, catch_exceptions=False
+                )
+                self.assertEqual(result.exit_code, 1)
+                self.assertTrue(result.stderr.strip())
+                self.assertEqual(result.stdout, "")
+
+    def test_terminal_matches_json(self) -> None:
+        """Collect only active follow-ups in the same order as the questionnaire.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the interactive and JSON reports.
+        Raises:
+            AssertionError: The reports differ or the terminal skips a question.
+        """
+        updates = {"basis": "alternative", "evaluation": "Prior evaluation letter"}
+        expected = self.review(**updates)
+        answers = self.answers | updates
+        fields = (
+            "laboratory", "item", "provision", "capability", "controls", "independence",
+            "reports", "disputes", "test_standard", "evaluation", "records", "milestones",
+        )
+        with (
+            patch("scripts.lab_testing_cli.sys") as terminal,
+            patch("questionary.text") as text,
+            patch("questionary.select") as select,
+        ):
+            terminal.stdin.isatty.return_value = True
+            text.return_value.unsafe_ask.side_effect = [answers[key] for key in fields]
+            select.return_value.unsafe_ask.side_effect = ["initial", "alternative"]
+            result = self.runner.invoke(app, [], catch_exceptions=False)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(text.call_count, len(fields))
+        self.assertEqual(select.call_count, 2)
+        self.assertIn(expected, result.stdout)
+
+    def test_cancel_interview(self) -> None:
+        """Stop on a terminal interruption before rendering a review.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the exit status and working directory.
+        Raises:
+            AssertionError: Cancellation produces a report or writes a file.
+        """
+        with (
+            patch("scripts.lab_testing_cli.sys") as terminal,
+            patch("questionary.text") as text,
+        ):
+            terminal.stdin.isatty.return_value = True
+            text.return_value.unsafe_ask.side_effect = KeyboardInterrupt
+            result = self.runner.invoke(app, [], catch_exceptions=False)
+        self.assertEqual(result.exit_code, 130)
+        self.assertNotIn("# ", result.stdout)
+        self.assertFalse(any(Path.cwd().iterdir()))
+
+    def test_source_sections(self) -> None:
+        """Check the section map and the fee table's cross-page continuation.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after verifying citations and the split audit rows.
+        Raises:
+            OSError: A mapped file is missing or unreadable.
+            AssertionError: A source section or important qualification is missing.
+        """
+        page_map = (self.templates / "AGENTS.md").read_text(encoding="utf-8")
+        filenames = re.findall(r"^\| `([A-Z_]+\.md)` \|", page_map, re.MULTILINE)
+        self.assertEqual(len(set(filenames)), 19)
+        for name in filenames:
+            if name != "LAB_TESTING.md":
+                source = (self.templates / name).read_text(encoding="utf-8")
+                self.assertIn("1910.7", source, name)
+                self.assertIn("December 17, 2026", source, name)
+        fees = (self.templates / "FEE_MILESTONES.md").read_text(encoding="utf-8")
+        self.assertRegex(fees, r"On due date.*established by OSHA.*late fee")
+        self.assertRegex(fees, r"if earlier.*refuses to pay.*processing a notice")
+        self.assertEqual(fees.count("calendar days"), 1)

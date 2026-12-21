@@ -5,15 +5,18 @@
       "questions": [
         {
           "name": "laboratory",
-          "message": "Which laboratory and testing site are you reviewing?"
+          "message": "Which laboratory and testing site are you reviewing?",
+          "follow_up": "Verify the laboratory name and testing site."
         },
         {
           "name": "item",
-          "message": "What equipment or material and safety testing are in scope?"
+          "message": "What equipment or material and safety testing are in scope?",
+          "follow_up": "Identify the equipment or material and the testing in scope."
         },
         {
           "name": "provision",
-          "message": "Which Part 1910 provision uses the term nationally recognized testing laboratory for this item? Enter unknown if you have not identified one."
+          "message": "Which Part 1910 provision uses the term nationally recognized testing laboratory for this item? Enter unknown if you have not identified one.",
+          "follow_up": "Identify the Part 1910 provision that calls for an NRTL for this item."
         },
         {
           "name": "stage",
@@ -26,7 +29,8 @@
             "termination": "Voluntary termination",
             "revocation": "OSHA revocation",
             "unknown": "Undetermined"
-          }
+          },
+          "follow_up": "Confirm the procedure in the application, letter or notice."
         }
       ]
     },
@@ -35,11 +39,13 @@
       "questions": [
         {
           "name": "capability",
-          "message": "What evidence covers the facilities, equipment, trained staff, written procedures, calibration and quality control for this item?"
+          "message": "What evidence covers the facilities, equipment, trained staff, written procedures, calibration and quality control for this item?",
+          "follow_up": "Collect the item-specific capability records under § 1910.7(b)(1)."
         },
         {
           "name": "controls",
-          "message": "How does the laboratory identify listed or labeled items, inspect production and monitor use of its mark in the field? Identify which controls the item needs."
+          "message": "How does the laboratory identify listed or labeled items, inspect production and monitor use of its mark in the field? Identify which controls the item needs.",
+          "follow_up": "Check production inspection and marking controls under § 1910.7(b)(2)."
         }
       ]
     },
@@ -48,15 +54,18 @@
       "questions": [
         {
           "name": "independence",
-          "message": "What supports independence from affected employers, manufacturers and vendors?"
+          "message": "What supports independence from affected employers, manufacturers and vendors?",
+          "follow_up": "Document independence from affected employers, manufacturers and vendors."
         },
         {
           "name": "reports",
-          "message": "How does the laboratory ensure objective findings and reports?"
+          "message": "How does the laboratory ensure objective findings and reports?",
+          "follow_up": "Request the procedure for objective, unbiased reporting."
         },
         {
           "name": "disputes",
-          "message": "How does the laboratory handle complaints and disputes fairly?"
+          "message": "How does the laboratory handle complaints and disputes fairly?",
+          "follow_up": "Request the complaint and dispute procedure."
         }
       ]
     },
@@ -65,7 +74,8 @@
       "questions": [
         {
           "name": "test_standard",
-          "message": "Which document and edition specify the safety requirements for this equipment or class?"
+          "message": "Which document and edition specify the safety requirements for this equipment or class?",
+          "follow_up": "Obtain the applicable test standard and edition."
         },
         {
           "name": "basis",
@@ -75,28 +85,32 @@
             "designation": "An ANSI safety-designated product standard or an ASTM test standard used for product or material evaluation under § 1910.7(c)(4)",
             "alternative": "An alternative under § 1910.7(d)",
             "unknown": "Unknown"
-          }
+          },
+          "follow_up": "Establish the basis for using the test standard."
         },
         {
           "name": "criteria_evidence",
           "message": "What supports adequate safety recognition in the United States, compatibility with current codes and consideration of diverse views in development?",
           "when": {
             "basis": "criteria"
-          }
+          },
+          "follow_up": "Gather evidence for all three criteria under § 1910.7(c)(1)–(3)."
         },
         {
           "name": "designation_evidence",
           "message": "What evidence establishes the current qualifying designation or use?",
           "when": {
             "basis": "designation"
-          }
+          },
+          "follow_up": "Verify current designation or qualifying use under § 1910.7(c)(4)."
         },
         {
           "name": "evaluation",
           "message": "What evidence shows that the Assistant Secretary evaluated the alternative for adequate safety before use?",
           "when": {
             "basis": "alternative"
-          }
+          },
+          "follow_up": "Confirm the Assistant Secretary’s evaluation before use under § 1910.7(d)."
         }
       ]
     },
@@ -105,25 +119,29 @@
       "questions": [
         {
           "name": "records",
-          "message": "What application, recognition letter or notice documents the requested or existing scope and its limitations?"
+          "message": "What application, recognition letter or notice documents the requested or existing scope and its limitations?",
+          "follow_up": "Verify the scope and limitations in the official records."
         },
         {
           "name": "revision",
           "message": "What changed in the standard? Identify the supporting data, notice and certification, or the applicable exception.",
           "when": {
             "stage": "changes"
-          }
+          },
+          "follow_up": "Check the revision, evidence, notice and any exception under Appendix A, II.A."
         },
         {
           "name": "expiration",
-          "message": "What expiration date and renewal terms appear in the recognition letter?",
+          "message": "What expiration date and renewal terms appear in the recognition letter? Begin with YYYY-MM-DD for a calculated filing window, or enter unknown.",
           "when": {
             "stage": "renewal"
-          }
+          },
+          "follow_up": "Confirm the expiration date and renewal terms in the recognition letter."
         },
         {
           "name": "milestones",
-          "message": "Which dates, notices, payments or pending actions are documented for the selected procedure?"
+          "message": "Which dates, notices, payments or pending actions are documented for this procedure? Include any exceptions and identify missing dates.",
+          "follow_up": "Confirm outstanding notices, dates and payments against the applicable records."
         }
       ]
     }

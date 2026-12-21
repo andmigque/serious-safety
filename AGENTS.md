@@ -252,3 +252,5 @@ uv build --wheel
 - [Surface Inspection Plan regulatory sources and template mapping](skills/surface-inspection-plan/templates/AGENTS.md)
 - [Standard implementation and verification](skills/standard/AGENTS.md)
 - [Standard source pages and template mapping](skills/standard/templates/AGENTS.md)
+- [Lab Testing implementation and verification](skills/lab-testing/AGENTS.md)
+- [Lab Testing source pages and template mapping](skills/lab-testing/templates/AGENTS.md)
