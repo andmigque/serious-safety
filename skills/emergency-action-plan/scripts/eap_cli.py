@@ -57,7 +57,18 @@ class StepRecord:
 
 
 @dataclass(frozen=True)
+class WelcomeRecord:
+    title: str
+    summary: str
+    prepare: str
+    display: str
+    write: str
+    menu: QuestionRecord
+
+
+@dataclass(frozen=True)
 class InterviewRecord:
+    welcome: WelcomeRecord
     steps: tuple[StepRecord, ...]
     output: QuestionRecord
     occupied: str
@@ -203,7 +214,7 @@ class Questionnaire:
         Args:
             No arguments.
         Returns:
-            The ordered steps, delivery prompts and Markdown template.
+            The welcome screen, ordered steps, delivery prompts and Markdown template.
         Raises:
             No expected exceptions after validation.
         """
@@ -211,7 +222,18 @@ class Questionnaire:
         for step in self._data["steps"]:
             questions = tuple(self._question(q) for q in step["questions"])
             steps.append(StepRecord(step["title"], questions))
+        welcome = self._data["welcome"]
         return InterviewRecord(
+            WelcomeRecord(
+                welcome["title"],
+                welcome["summary"],
+                welcome["prepare"],
+                welcome["display"],
+                welcome["write"],
+                QuestionRecord(
+                    "welcome", welcome["message"], tuple(welcome["choices"].items())
+                ),
+            ),
             tuple(steps),
             self._question(self._data["output"]),
             self._data["occupied"],
@@ -649,10 +671,27 @@ def main(
         questionnaire = Questionnaire(source)
         questionnaire.validate()
         interview = questionnaire.build()
-        prompts = Prompts(interview, get_terminal_size().columns)
+        columns = get_terminal_size().columns
+        prompts = Prompts(interview, columns)
         if stdin:
             answers = AnswerReader(sys.stdin).read()
         elif sys.stdin.isatty():
+            welcome = interview.welcome
+            width = max(20, min(76, columns - 2))
+            delivery = welcome.write if write else welcome.display
+            typer.secho(
+                f"\n{welcome.title}  ·  {len(interview.steps)} steps", bold=True
+            )
+            for text in (welcome.summary, welcome.prepare, delivery):
+                typer.echo("\n" + fill(text.replace("{draft}", str(DRAFT)), width))
+            typer.echo()
+            while (action := prompts.ask(welcome.menu)) == "preview":
+                typer.echo()
+                for number, step in enumerate(interview.steps, 1):
+                    typer.echo(f"{number:>2}. {step.title}")
+                typer.echo()
+            if action != "start":
+                return
             answers = prompts.collect()
         else:
             raise AnswerError(

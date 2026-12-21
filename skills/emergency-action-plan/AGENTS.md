@@ -21,7 +21,7 @@ Guide a user through the supplied ten-step interview for one workplace. Render o
 ## 3. Execution order
 
 1. Parse `--stdin` and `--write` with Typer. Load the resources relative to the CLI module in the skill directory and validate the questionnaire.
-2. Read a JSON answer object from standard input when requested. Otherwise, present the same questions in order with Questionary. Advance the step number once per group. A follow-up belongs to its parent step.
+2. With `--stdin`, read the JSON answer object directly. In the terminal, show the questionnaire’s welcome text and delivery mode. Preview lists the step titles and returns to the menu. Exit leaves without collecting answers or creating a file. Only Start begins the ten steps. Advance the step number once per group. A follow-up belongs to its parent step.
 3. Build the answer schema from the applicable questions. Require nonblank text, enforce single and multiple choices and reject unrecognized or inactive fields. Keep choices and branching in the questionnaire so that both input modes agree.
 4. Render the [Markdown template](templates/EAP.md) using Python's `string.Template`. Preserve the user's text and include only selected options. Treat inserted text as data.
 5. Offer the delivery choice in the terminal unless `--write` was specified. With `--stdin`, display by default. Create the draft only on request, with exclusive creation so a previous plan survives a second run.
