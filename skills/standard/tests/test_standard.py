@@ -99,7 +99,9 @@ class StandardTest(unittest.TestCase):
         self.assertIn("Check the broader rule.", review)
         self.assertIn("paperboard mills covered by § 1910.261", review)
         self.assertIn("§ 1910.95", review)
-        self.assertNotIn("Use the more specific rule where the two rules disagree", review)
+        self.assertNotIn(
+            "Use the more specific rule where the two rules disagree", review
+        )
         self.assertNotIn("ship repairmen", review)
         self.assertNotIn("What the narrower rule leaves out", review)
 
@@ -114,10 +116,22 @@ class StandardTest(unittest.TestCase):
             AssertionError: A finding contradicts the reported relationship.
         """
         paths = {
-            "other": ("Check the remaining risks separately", "Use the more specific rule where the two rules disagree"),
-            "both": ("Check the remaining risks separately", "Use the more specific rule where the two rules disagree"),
-            "identical": ("You found the same instructions in both rules", "Use the more specific rule where the two rules disagree"),
-            "unknown": ("Check which rules apply", "Use the more specific rule where the two rules disagree"),
+            "other": (
+                "Check the remaining risks separately",
+                "Use the more specific rule where the two rules disagree",
+            ),
+            "both": (
+                "Check the remaining risks separately",
+                "Use the more specific rule where the two rules disagree",
+            ),
+            "identical": (
+                "You found the same instructions in both rules",
+                "Use the more specific rule where the two rules disagree",
+            ),
+            "unknown": (
+                "Check which rules apply",
+                "Use the more specific rule where the two rules disagree",
+            ),
         }
         for relationship, (expected, other) in paths.items():
             with self.subTest(relationship=relationship):
@@ -153,9 +167,14 @@ class StandardTest(unittest.TestCase):
         Raises:
             AssertionError: The comparison ends prematurely.
         """
-        review = self._review({
-            **MILL, **EXCEPTION, "authority_scope": "partial", "authority_remainder": "Mill floor",
-        })
+        review = self._review(
+            {
+                **MILL,
+                **EXCEPTION,
+                "authority_scope": "partial",
+                "authority_remainder": "Mill floor",
+            }
+        )
         self.assertIn("Separate the risks", review)
         self.assertIn("Mill floor", review)
         self.assertIn("§ 1910.5(c)(2)", review)
@@ -178,13 +197,27 @@ class StandardTest(unittest.TestCase):
         Raises:
             AssertionError: A missing standard is treated as an exemption.
         """
-        facts = {**WORKPLACE, "authority": "no", "general": "no", "compliance": "Unknown"}
+        facts = {
+            **WORKPLACE,
+            "authority": "no",
+            "general": "no",
+            "compliance": "Unknown",
+        }
         review = self._review({**facts, "specific": "no"})
         self.assertIn("Keep looking for a rule", review)
-        self.assertIn("Check which rules apply", self._review({**facts, "specific": "unknown"}))
-        specific = {**facts, "specific": "yes", "specific_scope": "Rule X", "remaining": "Noise"}
+        self.assertIn(
+            "Check which rules apply", self._review({**facts, "specific": "unknown"})
+        )
+        specific = {
+            **facts,
+            "specific": "yes",
+            "specific_scope": "Rule X",
+            "remaining": "Noise",
+        }
         self.assertIn("Start with the rule for this job", self._review(specific))
-        self.assertIn("Check which rules apply", self._review({**specific, "general": "unknown"}))
+        self.assertIn(
+            "Check which rules apply", self._review({**specific, "general": "unknown"})
+        )
 
     def test_missing_evidence(self) -> None:
         """Reject an affirmative finding supported only by an unknown value.
@@ -198,17 +231,81 @@ class StandardTest(unittest.TestCase):
         """
         cases = [
             ({**EXCEPTION, "authority_basis": "unknown"}, "authority"),
-            ({**MILL, **EXCEPTION, "authority_scope": "partial",
-              "authority_remainder": "N/A"}, "authority_scope"),
+            ({**EXCEPTION, "authority_basis": "Pending"}, "authority"),
+            ({**EXCEPTION, "authority_basis": "  PENDING confirmation. "}, "authority"),
+            ({**EXCEPTION, "authority_basis": "Not yet verified"}, "authority"),
+            ({**EXCEPTION, "authority_basis": "Evidence pending"}, "authority"),
+            (
+                {
+                    **MILL,
+                    **EXCEPTION,
+                    "authority_scope": "partial",
+                    "authority_remainder": "N/A",
+                },
+                "authority_scope",
+            ),
             ({**SHIPYARD, "specific_scope": " Unknown. "}, "specific"),
             ({**SHIPYARD, "general_scope": "Not available"}, "general"),
         ]
         for answers, parent in cases:
             with self.subTest(parent=parent):
-                result = CliRunner().invoke(cli.app, ["--stdin"], input=json.dumps(answers))
+                result = CliRunner().invoke(
+                    cli.app, ["--stdin"], input=json.dumps(answers)
+                )
                 self.assertEqual(result.exit_code, 1, result.exception)
                 self.assertIn(f"select 'unknown' for {parent}", result.stderr)
                 self.assertEqual(result.stdout, "")
+
+    def test_agency_interview(self) -> None:
+        """Require an identified action and a confirmed scope before stopping.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing each interview to its JSON review.
+        Raises:
+            AssertionError: The review skips a comparison or asks an inactive question.
+        """
+        form = cli.Questionnaire(cli.Resources(Path(cli.__file__)).read())
+        stream = Mock(spec=StringIO)
+        stream.isatty.return_value = True
+        pending = {**MILL, "authority": "unknown"}
+        partial = {
+            **MILL,
+            **EXCEPTION,
+            "authority_scope": "partial",
+            "authority_remainder": "Mill floor noise",
+        }
+        for case, basis, expected in (
+            ("pending", "Pending", pending),
+            ("unknown", "unknown", pending),
+            ("scope pending", "", {**MILL, **EXCEPTION, "authority_scope": "unknown"}),
+            ("partial", "", partial),
+            ("full", "", EXCEPTION),
+        ):
+            with self.subTest(case=case):
+                values = [*WORKPLACE.values(), basis or expected["authority_basis"]]
+                choices = ["yes"]
+                if not basis:
+                    choices.append(expected["authority_scope"])
+                if "authority_remainder" in expected:
+                    values.append(expected["authority_remainder"])
+                if "specific" in expected:
+                    choices.extend([MILL["specific"], MILL["general"]])
+                    values.extend([MILL["general_scope"], MILL["compliance"]])
+                with (
+                    patch.object(cli.questionary, "text") as text,
+                    patch.object(cli.questionary, "select") as select,
+                ):
+                    text.return_value.unsafe_ask.side_effect = values
+                    select.return_value.unsafe_ask.side_effect = choices
+                    answers = cli.AnswerReader(stream).interview(form)
+                self.assertEqual(answers, expected)
+                report = self._review(answers)
+                self.assertEqual("§ 1910.5(c)(2)" in report, case != "full")
+                self.assertEqual(
+                    "Confirm what the other agency covers" in report, case == "full"
+                )
 
     def test_invalid_answers(self) -> None:
         """Reject missing, blank, unknown, inactive and malformed inputs.
@@ -221,12 +318,21 @@ class StandardTest(unittest.TestCase):
             AssertionError: An invalid submission produces a report.
         """
         invalid = [
-            {}, [], {**MILL, "location": "  "}, {**MILL, "other": "unexpected"},
-            {**MILL, "specific": "maybe"}, {**MILL, "workers": ["wrong type"]},
-            {**MILL, "specific_scope": "inactive"}, {**MILL, "relationship": "same"},
-            {**MILL, "authority": "yes"}, {**EXCEPTION, "compliance": "inactive"},
+            {},
+            [],
+            {**MILL, "location": "  "},
+            {**MILL, "other": "unexpected"},
+            {**MILL, "specific": "maybe"},
+            {**MILL, "workers": ["wrong type"]},
+            {**MILL, "specific_scope": "inactive"},
+            {**MILL, "relationship": "same"},
+            {**MILL, "authority": "yes"},
+            {**EXCEPTION, "compliance": "inactive"},
             {**MILL, **EXCEPTION, "authority_scope": "partial"},
             {**MILL, "authority_scope": "full"},
+            {**EXCEPTION, "authority_scope": "all"},
+            {**EXCEPTION, "authority_basis": ["unverified"]},
+            {**EXCEPTION, "unexpected": "inactive"},
         ]
         for raw in ["{", *(json.dumps(value) for value in invalid)]:
             with self.subTest(raw=raw):
@@ -258,8 +364,9 @@ class StandardTest(unittest.TestCase):
             for prompt, (_, question) in zip(prompts, active, strict=True):
                 prompt.unsafe_ask.return_value = submission[question.name]
             provider = Mock(side_effect=prompts)
-            with patch.object(cli.questionary, "text", provider), patch.object(
-                cli.questionary, "select", provider
+            with (
+                patch.object(cli.questionary, "text", provider),
+                patch.object(cli.questionary, "select", provider),
             ):
                 answers = cli.AnswerReader(stream).interview(questionnaire)
             self.assertEqual(answers, submission)
@@ -285,7 +392,13 @@ class StandardTest(unittest.TestCase):
             ):
                 terminal.stdin.isatty.return_value = True
                 terminal.stdout.isatty.return_value = False
-                text.return_value.unsafe_ask.side_effect = ["Ohio", "Heat Exposure", "Employees", "?", ""]
+                text.return_value.unsafe_ask.side_effect = [
+                    "Ohio",
+                    "Heat Exposure",
+                    "Employees",
+                    "?",
+                    "",
+                ]
                 select.return_value.unsafe_ask.return_value = "unknown"
                 result = CliRunner().invoke(cli.app, args, catch_exceptions=False)
                 self.assertEqual(result.exit_code, 0, result.output)
@@ -300,7 +413,9 @@ class StandardTest(unittest.TestCase):
                 self.assertIn("Ohio", result.stdout)
                 self.assertIn("Check which rules apply", result.stdout)
                 self.assertIn("Ask workers what protects them today", result.stdout)
-                self.assertIn("Current protections and records** — Unknown", result.stdout)
+                self.assertIn(
+                    "Current protections and records** — Unknown", result.stdout
+                )
                 self.assertNotIn("shaded area", result.stdout)
                 self.assertNotIn("— ?", result.stdout)
                 self.assertEqual("Atomic Energy Act" in result.stdout, bool(args))
@@ -323,15 +438,28 @@ class StandardTest(unittest.TestCase):
             patch.object(cli.questionary, "select") as select,
         ):
             text.return_value.unsafe_ask.side_effect = [
-                "Ohio", "Heat", "Crew", "unknown", "I don’t know", "No evidence", "Breaks",
+                "Ohio",
+                "Heat",
+                "Crew",
+                "unknown",
+                "I don’t know",
+                "No evidence",
+                "Breaks",
             ]
             select.return_value.unsafe_ask.side_effect = ["yes", "yes", "yes"]
             answers = cli.AnswerReader(stream).interview(form)
-        self.assertEqual(answers, {
-            "location": "Ohio", "condition": "Heat", "workers": "Crew",
-            "authority": "unknown", "specific": "unknown", "general": "unknown",
-            "compliance": "Breaks",
-        })
+        self.assertEqual(
+            answers,
+            {
+                "location": "Ohio",
+                "condition": "Heat",
+                "workers": "Crew",
+                "authority": "unknown",
+                "specific": "unknown",
+                "general": "unknown",
+                "compliance": "Breaks",
+            },
+        )
         self.assertIn("Check which rules apply", self._review(answers))
 
     def test_narrow_terminal(self) -> None:
@@ -353,16 +481,23 @@ class StandardTest(unittest.TestCase):
         for prompt, (_, field) in zip(prompts, active, strict=True):
             prompt.unsafe_ask.return_value = SHIPYARD[field.name]
         ask = Mock(side_effect=prompts)
-        with patch.object(cli.questionary, "text", ask), patch.object(cli.questionary, "select", ask):
+        with (
+            patch.object(cli.questionary, "text", ask),
+            patch.object(cli.questionary, "select", ask),
+        ):
             cli.AnswerReader(stream, width).interview(form)
         for call, (heading, field) in zip(ask.call_args_list, active, strict=True):
-            self.assertEqual(" ".join(call.args[0].removesuffix("\n>").split()), field.message)
+            self.assertEqual(
+                " ".join(call.args[0].removesuffix("\n>").split()), field.message
+            )
             content = [call.args[0], call.kwargs["qmark"]]
             if heading:
                 self.assertIn("Step ", call.kwargs["qmark"])
             content.extend(option.title for option in call.kwargs.get("choices", []))
             for value in content:
-                self.assertTrue(all(len(line) <= width for line in value.splitlines()), value)
+                self.assertTrue(
+                    all(len(line) <= width for line in value.splitlines()), value
+                )
 
     def test_cancel(self) -> None:
         """Cancel the interview before any report is produced.
@@ -374,16 +509,20 @@ class StandardTest(unittest.TestCase):
         Raises:
             AssertionError: The interrupt was mishandled.
         """
-        with patch.object(cli.AnswerReader, "interview", side_effect=cli.InterviewCancelled):
+        with patch.object(
+            cli.AnswerReader, "interview", side_effect=cli.InterviewCancelled
+        ):
             result = CliRunner().invoke(cli.app)
         self.assertEqual(result.exit_code, 130)
         self.assertEqual(result.stdout, "")
         stream = Mock(spec=StringIO)
         stream.isatty.return_value = True
         source = cli.Resources(Path(cli.__file__)).read()
-        with patch.object(cli.questionary, "text", side_effect=KeyboardInterrupt):
-            with self.assertRaises(cli.InterviewCancelled):
-                cli.AnswerReader(stream).interview(cli.Questionnaire(source))
+        with (
+            patch.object(cli.questionary, "text", side_effect=KeyboardInterrupt),
+            self.assertRaises(cli.InterviewCancelled),
+        ):
+            cli.AnswerReader(stream).interview(cli.Questionnaire(source))
 
     def test_questionnaire_validation(self) -> None:
         """Reject malformed schemas and unreachable follow-ups.
@@ -399,7 +538,8 @@ class StandardTest(unittest.TestCase):
         data = json.loads(source.questionnaire)
         data["steps"][1]["stop_when"] = {"authority_scope": "unrecognized"}
         for bad in (
-            replace(source, schema="{"), replace(source, questionnaire="{}"),
+            replace(source, schema="{"),
+            replace(source, questionnaire="{}"),
             replace(source, questionnaire=json.dumps(data)),
         ):
             with self.assertRaises(cli.ResourceError):
@@ -419,7 +559,10 @@ class StandardTest(unittest.TestCase):
             result = subprocess.run(
                 [sys.executable, str(PROJECT / "scripts/standard_cli.py"), "--stdin"],
                 input=json.dumps({**MILL, "condition": "$facts and $references"}),
-                cwd=directory, capture_output=True, text=True, check=False,
+                cwd=directory,
+                capture_output=True,
+                text=True,
+                check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("$facts and $references", result.stdout)

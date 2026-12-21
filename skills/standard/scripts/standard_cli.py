@@ -20,8 +20,11 @@ type Answers = dict[str, str]
 type Pairs = tuple[tuple[str, str], ...]
 UNRESOLVED = (
     r"(?i)^\s*(?:\?|unknown|unresolved|unclear|unsure|none|n/?a|tbd|no evidence|"
+    r"(?:evidence |confirmation |documentation )?pending(?:\s+.*)?|"
+    r"unconfirmed|unverified|awaiting (?:evidence|confirmation|documentation)|"
     r"i (?:do not|don['’]t) know|i['’]m not sure|"
-    r"not (?:known|provided|available|sure|identified|documented)|to be determined)[\s.!?]*$"
+    r"not (?:yet )?(?:known|provided|available|sure|identified|documented|confirmed|verified)|"
+    r"to be determined)[\s.!?]*$"
 )
 
 
@@ -108,7 +111,9 @@ class Resources:
         try:
             return ResourceRecord(
                 (self._root / "data/standard.json").read_text(encoding="utf-8"),
-                (self._root / "schema/standard.schema.json").read_text(encoding="utf-8"),
+                (self._root / "schema/standard.schema.json").read_text(
+                    encoding="utf-8"
+                ),
                 (templates / "STANDARD.md").read_text(encoding="utf-8"),
                 tuple(
                     (path.stem, path.read_text(encoding="utf-8").strip())
@@ -154,19 +159,23 @@ class Questionnaire:
                 choices = tuple(item.get("choices", {}).items())
                 self._choices[name] = choices
                 evidence = item.get("evidence", False)
-                questions.append(QuestionRecord(
-                    name=name,
-                    label=item["label"],
-                    message=item["message"],
-                    choices=choices,
-                    when=when,
-                    evidence=evidence,
-                    help=item.get("help", ""),
-                    empty=item.get("empty", ""),
-                    hint=data["evidence_hint"] if evidence else "",
-                ))
+                questions.append(
+                    QuestionRecord(
+                        name=name,
+                        label=item["label"],
+                        message=item["message"],
+                        choices=choices,
+                        when=when,
+                        evidence=evidence,
+                        help=item.get("help", ""),
+                        empty=item.get("empty", ""),
+                        hint=data["evidence_hint"] if evidence else "",
+                    )
+                )
             stop = self._conditions(step.get("stop_when", {}))
-            steps.append(StepRecord(step["title"], step["explanation"], tuple(questions), stop))
+            steps.append(
+                StepRecord(step["title"], step["explanation"], tuple(questions), stop)
+            )
         self._steps = tuple(steps)
 
     # Private because only the questionnaire builder resolves references to earlier choices.
@@ -195,7 +204,9 @@ class Questionnaire:
         Raises:
             ValueError: The width is not positive.
         """
-        return "\n\n".join(fill(part, width) for part in self._introduction.split("\n\n"))
+        return "\n\n".join(
+            fill(part, width) for part in self._introduction.split("\n\n")
+        )
 
     def active(self, answers: Answers) -> Iterator[tuple[str, QuestionRecord]]:
         """Yield applicable prompts, checking the answers as each step advances.
@@ -229,7 +240,10 @@ class Questionnaire:
         active = tuple(q for _, q in self.active(answers))
         properties = {}
         for question in active:
-            rule = {"type": "string", "pattern": r"\S"}
+            rule: dict[str, str | list[str] | dict[str, str]] = {
+                "type": "string",
+                "pattern": r"\S",
+            }
             if question.choices:
                 rule["enum"] = list(dict(question.choices))
             if question.evidence:
@@ -309,7 +323,9 @@ class AnswerReader:
             InterviewCancelled: An interruption ended the interview.
         """
         if not self._stream.isatty():
-            raise AnswerError("Run standard in a terminal or use --stdin with JSON answers.")
+            raise AnswerError(
+                "Run standard in a terminal or use --stdin with JSON answers."
+            )
         answers: Answers = {}
         try:
             for heading, question in questionnaire.active(answers):
@@ -341,11 +357,15 @@ class AnswerReader:
         """
         width = self._width
         message = fill(question.message, width)
-        context = "\n".join(fill(line, width) for line in (heading or question.hint).splitlines())
+        context = "\n".join(
+            fill(line, width) for line in (heading or question.hint).splitlines()
+        )
         prefix = f"\n{context}\n\n?" if context else "?"
         if question.choices:
             options = [
-                questionary.Choice(fill(label, width, subsequent_indent="   "), value=key)
+                questionary.Choice(
+                    fill(label, width, subsequent_indent="   "), value=key
+                )
                 for key, label in question.choices
             ]
             return questionary.select(
@@ -445,7 +465,9 @@ class Report:
         Raises:
             No expected exceptions.
         """
-        layout, *blocks = re.split(r"^<!-- ([a-z_]+) -->$", source.template, flags=re.M)
+        layout, *blocks = re.split(
+            r"^<!-- ([a-z_]+) -->$", source.template, flags=re.MULTILINE
+        )
         self._layout = Template(layout.rstrip())
         self._findings = dict(zip(blocks[::2], blocks[1::2], strict=True))
         self._references = dict(source.paragraphs)
@@ -480,31 +502,44 @@ class Report:
         try:
             references = self._findings["brief"].strip()
             if include_sources:
-                paragraphs = "\n\n".join(self._references[name] for name in assessment.references)
+                paragraphs = "\n\n".join(
+                    self._references[name] for name in assessment.references
+                )
                 references = self._findings["references"].strip() + "\n\n" + paragraphs
             markdown = self._layout.substitute(
                 condition=values["condition"],
                 location=values["location"],
                 facts="\n".join(facts),
-                findings="\n\n".join(self._findings[name].strip() for name in assessment.findings),
+                findings="\n\n".join(
+                    self._findings[name].strip() for name in assessment.findings
+                ),
                 references=references,
             ).rstrip()
         except (KeyError, ValueError) as error:
             raise ResourceError(f"Cannot render the assessment. {error}") from error
         if width > 0 and not include_sources:
             return "\n".join(
-                fill(line, width, break_long_words=False,
-                     subsequent_indent="  " if line.startswith("- ") else "")
+                fill(
+                    line,
+                    width,
+                    break_long_words=False,
+                    subsequent_indent="  " if line.startswith("- ") else "",
+                )
                 for line in markdown.splitlines()
             )
         return markdown
 
 
-@app.command(help="Compare workplace safety rules for one job and see what to check next.")
+@app.command(
+    help="Compare workplace safety rules for one job and see what to check next."
+)
 def main(
-    stdin: Annotated[bool, typer.Option("--stdin", help="Read a JSON answer object.")] = False,
+    stdin: Annotated[
+        bool, typer.Option("--stdin", help="Read a JSON answer object.")
+    ] = False,
     sources: Annotated[
-        bool, typer.Option("--sources", help="Show the full OSHA text after the interview.")
+        bool,
+        typer.Option("--sources", help="Show the full OSHA text after the interview."),
     ] = False,
 ) -> None:
     """Run the guided review and display its Markdown assessment.
@@ -528,7 +563,9 @@ def main(
         answers = questionnaire.validate(raw)
         assessment = Applicability(answers).assess()
         report = Report(source)
-        markdown = report.render(answers, assessment, stdin or sources, width if sys.stdout.isatty() else 0)
+        markdown = report.render(
+            answers, assessment, stdin or sources, width if sys.stdout.isatty() else 0
+        )
         typer.echo(markdown)
     except InterviewCancelled as error:
         typer.echo(str(error), err=True)

@@ -36,7 +36,7 @@ Preserve each example with its paragraph and the original cross-references. Keep
 
 The report layout ends at the first named HTML comment in [STANDARD.md](STANDARD.md). Each comment identifies the finding below it. The final index helps locate the source paragraphs. Keep it out of the rendered review.
 
-1. Fill `$findings` with the applicable paragraphs in assessment order. Use `authority_scope` if supplied, otherwise `authority`. Stop there for `full`.
+1. Fill `$findings` with the applicable paragraphs in assessment order. Use `authority_scope` if supplied, otherwise `authority`. Stop only for a confirmed agency action with a documented `authority_basis` and `full` scope. Keep pending evidence open and continue the comparison.
 2. If either standard or the relationship is unknown, use `unresolved`. When both apply, use the selected `relationship` block. For `both`, display `same` then `other`. When only one applies, use `specific` or `general` as appropriate. For two negative answers use `neither`. Close with `missing_records` for missing evidence, `protections` when the rules remain unknown or absent, and `compliance` when the user supplied a rule and described precautions.
 3. Place `$condition` and `$location` at the top. Fill `$facts` with the other active fields and their labels. Preserve literal input, including dollar signs.
 4. Use `brief` for the default terminal summary. With `--stdin` or `--sources`, use `references` followed by the relevant paragraphs in order. Include (a), (b) and (d) throughout. After step 2, include (c)(1) unless the particular standard was ruled out and (c)(2) unless the particular standard is possible and the general one was ruled out. Include (f) only when the interview reaches step 5.
