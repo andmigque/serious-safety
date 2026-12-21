@@ -16,8 +16,10 @@ from safety_cli import MENU, ROOT, SkillMenu, SkillRegistry, app
 from typer.testing import CliRunner
 
 SEARCHES = (
-    ("define", "define", "national consensus standard"),
-    ("hazard-communication", "hazcom", "flame over circle"),
+    ("define", "define", ("national consensus standard",)),
+    ("hazard-communication", "hazcom", ("flame over circle",)),
+    ("post-inspection", "rights", ("posting requirements",)),
+    ("rules-of-procedure", "oshrc", ("computing time", "2200.7(g)(4)")),
 )
 
 
@@ -220,21 +222,25 @@ class SafetyTest(unittest.TestCase):
         streams = self.enterContext(patch.object(safety_cli, "sys"))
         streams.stdin.isatty.return_value = streams.stdout.isatty.return_value = True
         select = self.enterContext(patch("questionary.select"))
-        for name, command, phrase in SEARCHES:
-            with self.subTest(command=command), patch("questionary.text") as text:
-                directory = self.project(name, command)
-                (directory / MENU).parent.mkdir()
-                shutil.copyfile(ROOT / "skills" / name / MENU, directory / MENU)
-                text.return_value.unsafe_ask.return_value = phrase
-                result = self.runner.invoke(app, [command])
-                self.assertEqual(result.exit_code, 0, result.output)
-                text.assert_called_once()
-                text.return_value.unsafe_ask.assert_called_once_with()
-                labels = SkillMenu().labels(directory, "query")
-                self.assertEqual(text.call_args.args[0], labels["query"])
-                self.assertFalse(text.call_args.kwargs["validate"]("   "))
-                self.assertTrue(text.call_args.kwargs["validate"](phrase))
-                self.assertEqual(self.execute.call_args.args[1][9:], ["--", phrase])
+        for name, command, queries in SEARCHES:
+            directory = self.project(name, command)
+            (directory / MENU).parent.mkdir()
+            shutil.copyfile(ROOT / "skills" / name / MENU, directory / MENU)
+            labels = SkillMenu().labels(directory, "query")
+            for query in queries:
+                with (
+                    self.subTest(command=command, query=query),
+                    patch("questionary.text") as text,
+                ):
+                    text.return_value.unsafe_ask.return_value = query
+                    result = self.runner.invoke(app, [command])
+                    self.assertEqual(result.exit_code, 0, result.output)
+                    text.assert_called_once()
+                    text.return_value.unsafe_ask.assert_called_once_with()
+                    self.assertEqual(text.call_args.args[0], labels["query"])
+                    self.assertFalse(text.call_args.kwargs["validate"]("   "))
+                    self.assertTrue(text.call_args.kwargs["validate"](query))
+                    self.assertEqual(self.execute.call_args.args[1][9:], ["--", query])
         select.assert_not_called()
 
     def test_search_prompt_bypass(self) -> None:
@@ -249,10 +255,10 @@ class SafetyTest(unittest.TestCase):
         """
         streams = self.enterContext(patch.object(safety_cli, "sys"))
         prompts = self.enterContext(patch.object(SkillMenu, "arguments"))
-        for name, command, phrase in SEARCHES:
+        for name, command, queries in SEARCHES:
             self.project(name, command)
             for stdin, stdout, args in (
-                (True, True, [phrase]),
+                *((True, True, [query]) for query in queries),
                 (True, True, ["--help"]),
                 (True, False, []),
                 (False, True, []),
@@ -399,7 +405,7 @@ class SkillExecutionTest(unittest.TestCase):
         Args:
             No arguments.
         Returns:
-            Completes after invoking both real search commands with redirected streams.
+            Completes after invoking all four searches with redirected streams.
         Raises:
             AssertionError: A child prompts, prints a result or loses its usage error.
         """
@@ -428,6 +434,11 @@ class SkillExecutionTest(unittest.TestCase):
         search = self.invoke("oshrc", "computing time")
         self.assertEqual(search.returncode, 0, search.stderr)
         self.assertEqual(search.stdout.splitlines()[1], "§ 2200.4 Computing time.")
+        citation = self.invoke("oshrc", "--", "2200.7(g)(4)")
+        self.assertEqual(citation.returncode, 0, citation.stderr)
+        self.assertEqual(
+            citation.stdout.splitlines()[1], "§ 2200.7 Service, notice, and posting."
+        )
         error = self.invoke("oshrc", "2200.999")
         self.assertEqual(error.returncode, 2)
         self.assertIn("2200.999", error.stderr)

@@ -161,7 +161,7 @@ Search runs locally against the bundled edition. If the results look unrelated, 
 
 After [installation](#on-linux), run `safety` from any directory. The menu shows the command for each skill and a description of the highlighted choice. Select a search to enter a phrase without quotes, or select an interview to open it immediately. Choose **Exit** to leave. With redirected input or output, `safety` alone prints the command list.
 
-In a terminal, run `safety define` or `safety hazcom` to go straight to the search prompt. Enter a phrase without quotes. When you supply the phrase on the command line, quote multiword phrases. If you redirect input or output, include the phrase on the command line.
+In a terminal, run `safety define`, `safety hazcom`, `safety oshrc` or `safety rights` to go straight to the search prompt. Enter a phrase or citation such as `2200.7(g)(4)` without quotes. When supplying a query on the command line, quote phrases and citations that contain spaces or parentheses. Include the query on the command line whenever you redirect input or output.
 
 ```bash
 safety --help
