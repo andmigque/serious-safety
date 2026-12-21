@@ -1,0 +1,16 @@
+{
+  "templates": [
+    "MANAGEMENT.md",
+    "WORKSITE_ANALYSIS.md",
+    "HAZARD_PREVENTION.md",
+    "TRAINING.md",
+    "PROGRAM_EVALUATION.md",
+    "CHECKLISTS.md"
+  ],
+  "question": {
+    "message": "View or Write Plan?",
+    "view": "View",
+    "write": "Write"
+  },
+  "output": "plan/wvpp_plan.md"
+}
