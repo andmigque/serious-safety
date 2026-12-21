@@ -1,7 +1,7 @@
 [project]
 name = "post-inspection"
 version = "0.1.0"
-description = "Search employer rights following a federal OSHA inspection."
+description = "[Fuzzy search] Employer rights after a federal OSHA inspection."
 requires-python = ">=3.13"
 
 dependencies = [

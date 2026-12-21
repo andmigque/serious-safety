@@ -1,7 +1,7 @@
 [project]
 name = "emergency-action-plan"
 version = "0.1.0"
-description = "Guide a workplace through a ten-step emergency action plan."
+description = "[Plan output] Draft a ten-step workplace emergency action plan."
 requires-python = ">=3.13"
 dependencies = [
     "typer",

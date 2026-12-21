@@ -21,6 +21,12 @@ SEARCHES = (
     ("post-inspection", "rights", ("posting requirements",)),
     ("rules-of-procedure", "oshrc", ("computing time", "2200.7(g)(4)")),
 )
+INTERVIEWS = (
+    ("emergency-action-plan", "eap", "Plan output"),
+    ("lab-testing", "lab-testing", "Review only"),
+    ("standard", "standard", "Review only"),
+    ("surface-inspection-plan", "sip", "Plan output"),
+)
 
 
 class SafetyTest(unittest.TestCase):
@@ -399,6 +405,30 @@ class SkillExecutionTest(unittest.TestCase):
             timeout=90,
         )
 
+    def test_list_capabilities(self) -> None:
+        """Show what each shipped command can do before the user launches it.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the listing and redirected default output.
+        Raises:
+            OSError: A skill cannot be copied or the launcher cannot start.
+            subprocess.TimeoutExpired: The launcher waits for input.
+            AssertionError: A command lacks its capability or description.
+        """
+        searches = [(name, command, "Fuzzy search") for name, command, _ in SEARCHES]
+        projects = [*searches, *INTERVIEWS]
+        for name, _, _ in projects:
+            self.copy_project(name)
+        result = self.invoke("list")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.invoke().stdout, result.stdout)
+        rows = dict(line.split(maxsplit=1) for line in result.stdout.splitlines())
+        for _, command, capability in projects:
+            with self.subTest(command=command):
+                self.assertRegex(rows[command], rf"^\[{capability}\] \S")
+
     def test_redirected_search_usage(self) -> None:
         """Preserve each child's usage error when the caller supplies no query.
 
@@ -539,12 +569,7 @@ class SkillExecutionTest(unittest.TestCase):
             OSError: The terminal or process could not be opened.
             subprocess.TimeoutExpired: A command waits for an invisible prompt.
         """
-        for name, command in (
-            ("emergency-action-plan", "eap"),
-            ("lab-testing", "lab-testing"),
-            ("standard", "standard"),
-            ("surface-inspection-plan", "sip"),
-        ):
+        for name, command, _ in INTERVIEWS:
             with self.subTest(command=command):
                 self.copy_project(name)
                 master, slave = os.openpty()

@@ -1,7 +1,7 @@
 [project]
 name = "define"
 version = "0.1.0"
-description = "Look up the eight terms defined in 29 CFR § 1910.2."
+description = "[Fuzzy search] Look up the eight terms defined in 29 CFR § 1910.2."
 requires-python = ">=3.13"
 dependencies = [
     "typer",

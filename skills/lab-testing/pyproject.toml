@@ -1,7 +1,7 @@
 [project]
 name = "lab-testing"
 version = "0.1.0"
-description = "Review Nationally Recognized Testing Laboratory requirements and recognition procedures under 29 CFR § 1910.7."
+description = "[Review only] Check NRTL recognition rules under 29 CFR § 1910.7."
 requires-python = ">=3.13"
 dependencies = [
     "typer",

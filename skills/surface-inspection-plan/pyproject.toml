@@ -1,7 +1,7 @@
 [project]
 name = "surface-inspection-plan"
 version = "0.1.0"
-description = "Draft a workplace inspection plan for walking-working surfaces under 29 CFR Part 1910, Subpart D."
+description = "[Plan output] Plan surface inspections (29 CFR 1910, Subpart D)."
 requires-python = ">=3.13"
 dependencies = [
     "typer",

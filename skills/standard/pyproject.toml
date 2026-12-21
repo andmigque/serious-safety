@@ -1,7 +1,7 @@
 [project]
 name = "standard"
 version = "0.1.0"
-description = "Review the applicability and precedence of standards under 29 CFR § 1910.5."
+description = "[Review only] Check which standards apply under 29 CFR § 1910.5."
 requires-python = ">=3.13"
 dependencies = [
     "typer",

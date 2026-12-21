@@ -175,6 +175,14 @@ Search runs locally against the bundled edition. If the results look unrelated, 
 
 ### 1. Using safety
 
+Run `safety list` to see what each command does. The same labels appear in the interactive menu.
+
+| Label | What you can do |
+|---|---|
+| `[Plan output]` | Complete an interview and display or save a Markdown plan. |
+| `[Fuzzy search]` | Enter a term, phrase or citation to find close matches. |
+| `[Review only]` | Complete an interview to display a review. These commands offer neither plan output nor fuzzy search. |
+
 After [installation](#on-linux), run `safety` from any directory. The menu shows the command for each skill and a description of the highlighted choice. Select a search to enter a phrase without quotes, or select an interview to open it immediately. Choose **Exit** to leave. With redirected input or output, `safety` alone prints the command list.
 
 In a terminal, run `safety define`, `safety hazcom`, `safety oshrc` or `safety rights` to go straight to the search prompt. Enter a phrase or citation such as `2200.7(g)(4)` without quotes. When supplying a query on the command line, quote phrases and citations that contain spaces or parentheses. Include the query on the command line whenever you redirect input or output.
@@ -242,13 +250,13 @@ Each skill already declares its command. For example, [rules-of-procedure/pyproj
 ```toml
 [project]
 name = "rules-of-procedure"
-description = "Search the OSHRC Rules of Procedure in 29 CFR Part 2200."
+description = "[Fuzzy search] Find OSHRC rules of procedure in 29 CFR Part 2200."
 
 [project.scripts]
 oshrc = "oshrc_cli:app"
 ```
 
-The launcher reads each `skills/*/pyproject.toml` with `tomllib` on every invocation. It builds an immutable `Skill` record for each console script without importing any skill code. The project name and description supply the menu text. The keys in `[project.scripts]` supply the command names.
+The launcher reads each `skills/*/pyproject.toml` with `tomllib` on every invocation. It builds an immutable `Skill` record for each console script without importing any skill code. The project name and description supply the menu text. Start `project.description` with the [capability label](#1-using-safety) so it appears in both `safety list` and the menu. The keys in `[project.scripts]` supply the command names.
 
 | Registration | `safety list` | Menu and direct invocation |
 |---|---|---|

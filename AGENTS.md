@@ -164,7 +164,7 @@ Set `project.name` to the skill directory name. Register the command in `[projec
 [project]
 name = "hazard-communication"
 version = "0.1.0"
-description = "Search OSHA 3636 for chemical labels and pictograms."
+description = "[Fuzzy search] Find chemical labels and pictograms in OSHA 3636."
 requires-python = ">=3.13"
 
 dependencies = [
