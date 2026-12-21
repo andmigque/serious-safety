@@ -215,7 +215,7 @@ class RulesOfProcedureTest(unittest.TestCase):
                 self.assertIn(number, [rule.number for rule in matches])
 
     def test_noninteractive_menu(self) -> None:
-        """Display the choices without prompting outside the checkout.
+        """Show choices outside the checkout when either stream is redirected.
 
         Args:
             No arguments.
@@ -224,21 +224,27 @@ class RulesOfProcedureTest(unittest.TestCase):
         Raises:
             AssertionError: The command prompts or emits an incorrect menu.
         """
-        with (
-            TemporaryDirectory() as folder,
-            chdir(folder),
-            patch("questionary.select") as select,
-        ):
-            result = self.runner.invoke(app, ["2200.1"])
-        select.assert_not_called()
-        self.assertEqual(result.exit_code, 0, result.output)
-        lines = result.stdout.splitlines()
-        self.assertEqual(len(lines), 5)
-        self.assertEqual(lines[0], self.question["message"])
-        self.assertEqual(lines[1], "§ 2200.1 Definitions.")
-        self.assertEqual(lines[-1], self.question["exit"])
-        self.assertEqual(len(set(lines[1:4])), 3)
-        self.assertTrue(set(lines[1:4]).issubset(rule.title for rule in self.rules))
+        expected = [
+            self.question["message"],
+            "§ 2200.1 Definitions.",
+            "§ 2200.22 Representation of parties and intervenors.",
+            "§ 2200.40 Motions and requests.",
+            self.question["exit"],
+        ]
+        for stdin, stdout in ((False, False), (False, True), (True, False)):
+            with (
+                self.subTest(stdin=stdin, stdout=stdout),
+                TemporaryDirectory() as folder,
+                chdir(folder),
+                patch("oshrc_cli.sys") as terminal,
+                patch("questionary.select") as select,
+            ):
+                terminal.stdin.isatty.return_value = stdin
+                terminal.stdout.isatty.return_value = stdout
+                result = self.runner.invoke(app, ["2200.1"])
+                select.assert_not_called()
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(result.stdout.splitlines(), expected)
 
     def test_terminal_selection(self) -> None:
         """Open the chosen section even when it is the second result.
@@ -258,6 +264,7 @@ class RulesOfProcedureTest(unittest.TestCase):
             patch("questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.return_value = matches[1].title
             result = self.runner.invoke(app, [query])
         select.assert_called_once_with(self.question["message"], choices=choices)
@@ -279,6 +286,7 @@ class RulesOfProcedureTest(unittest.TestCase):
             patch("questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.side_effect = [self.question["exit"], None]
             for action in ("exit", "cancel"):
                 with self.subTest(action=action):

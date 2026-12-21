@@ -153,7 +153,7 @@ def main(query: str) -> None:
     matches = {doc.title: doc for doc in documents[:3]}
     choices = [*matches, question.exit]
 
-    if not sys.stdin.isatty():
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
         typer.echo("\n".join([question.message, *choices]))
         return
 

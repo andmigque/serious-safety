@@ -1,4 +1,5 @@
 {
+  "reason_prompt": "Why does this item not apply? Identify the record or condition. Enter unknown if you still need to check.",
   "steps": [
     {
       "title": "Scope of review",
@@ -15,7 +16,7 @@
         },
         {
           "name": "provision",
-          "message": "Which Part 1910 provision uses the term nationally recognized testing laboratory for this item? Enter unknown if you have not identified one.",
+          "message": "Which OSHA rule calls for an NRTL for this item?\n\nSearch 29 CFR Part 1910 for “nationally recognized testing laboratory” at\nhttps://www.ecfr.gov/current/title-29/subtitle-B/chapter-XVII/part-1910\nCheck the rule’s scope, the item’s use and any referenced definitions. Section 1910.7 defines an NRTL but cannot establish coverage by itself.\n\nExample only — Under § 1910.178(a)(7), an approved industrial truck needs NRTL listing or approval for fire safety in its intended use. Check your item separately.\n\nEnter the section and paragraph you verified, or unknown for follow-up.",
           "follow_up": "Identify the Part 1910 provision that calls for an NRTL for this item."
         },
         {
@@ -132,7 +133,7 @@
         },
         {
           "name": "expiration",
-          "message": "What expiration date and renewal terms appear in the recognition letter? Begin with YYYY-MM-DD for a calculated filing window, or enter unknown.",
+          "message": "What expiration date and renewal terms does the recognition letter confirm? Start with YYYY-MM-DD. If the date is tentative, mark it unconfirmed or enter unknown.",
           "when": {
             "stage": "renewal"
           },

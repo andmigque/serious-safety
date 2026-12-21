@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+project="$(dirname -- "$(realpath -- "${BASH_SOURCE[0]}")")"
 pipx_bin="${PIPX_BIN_DIR:-$HOME/.local/bin}"
 
 if ! command -v uv >/dev/null && [[ ! -x "$pipx_bin/uv" ]]; then
@@ -32,15 +32,9 @@ if ! command -v uv >/dev/null; then
     export PATH="$pipx_bin:$PATH"
 fi
 
-hazcom="$(uv tool dir --bin)/hazcom"
-if [[ ! -x "$hazcom" || pyproject.toml -nt "$hazcom" ]]; then
-    uv tool install --editable .
-    if ! command -v hazcom >/dev/null; then
-        uv tool update-shell
-    fi
-fi >&2
-
 if (( $# == 0 )); then
     set -- --help
 fi
-exec "$hazcom" "$@"
+export UV_PROJECT_ENVIRONMENT="$project/.venv"
+exec uv run --quiet --project "$project" --locked --no-dev -- \
+    "$UV_PROJECT_ENVIRONMENT/bin/hazcom" "$@"

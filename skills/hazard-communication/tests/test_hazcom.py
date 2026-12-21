@@ -167,27 +167,48 @@ class HazcomTest(unittest.TestCase):
         """
         self.assertEqual(self.choices("cOrRoSiOn"), self.choices("corrosion"))
 
-    def test_tie_breakers(self) -> None:
-        """Prioritize a heading over repetition and repetition over a single hit.
+    def test_ranked_menu(self) -> None:
+        """Break score ties by heading, then phrase count, then filename.
 
         Args:
             No arguments.
         Returns:
-            Completes on success.
+            Completes after checking the three visible results for each query.
         Raises:
-            AssertionError: Either tie breaker is ignored.
+            OSError: The temporary publication cannot be created.
+            AssertionError: The menu order, exclusions or result limit changes.
         """
-        heading = Document("Labels", "# Labels")
-        repeated = Document("Sample", "# Sample\nLabels and more labels")
-        single = Document("Example", "# Example\nLabels")
-        self.assertGreater(
-            DocumentSearch.rank("labels", heading),
-            DocumentSearch.rank("labels", repeated),
-        )
-        self.assertGreater(
-            DocumentSearch.rank("labels", repeated),
-            DocumentSearch.rank("labels", single),
-        )
+        sections = {
+            "E.md": ("Labels", "Overview"),
+            "D.md": ("Sample", "Labels and more LABELS"),
+            "C.md": ("Alpha", "Labels"),
+            "B.md": ("Zulu", "Labels"),
+            "A.md": ("Local rules", "Overview"),
+        }
+        with TemporaryDirectory() as directory:
+            templates = Path(directory)
+            links = ["# Labels index", "[Labels setup](AGENTS.md)"]
+            for name, (title, body) in sections.items():
+                (templates / name).write_text(f"# {title}\n{body}\n", encoding="utf-8")
+                links.append(f"[{title}]({name})")
+            (templates / "AGENTS.md").write_text("# Labels setup\n", encoding="utf-8")
+            (templates / "HAZCOM.md").write_text("\n".join(links), encoding="utf-8")
+
+            # B and C tie at the cutoff. A typo also removes D's count advantage.
+            for query, expected in (
+                ("labels", ["Labels", "Sample", "Zulu"]),
+                ("LaBeLs", ["Labels", "Sample", "Zulu"]),
+                ("labls", ["Labels", "Zulu", "Alpha"]),
+            ):
+                with (
+                    self.subTest(query=query),
+                    patch("hazcom_cli.DocumentSearch.templates", templates),
+                ):
+                    result = self.runner.invoke(app, [query])
+                    self.assertEqual(result.exit_code, 0, result.output)
+                    self.assertEqual(
+                        result.stdout.splitlines()[1:], [*expected, "Exit"]
+                    )
 
     def test_pictogram_and_hazard_pairs(self) -> None:
         """Find each Figure 1 symbol by name and an associated hazard.
@@ -302,6 +323,30 @@ class HazcomTest(unittest.TestCase):
         with TemporaryDirectory() as directory, chdir(directory):
             self.assertEqual(self.choices("85L6543")[0], "Example 1 — HS85")
 
+    def test_redirected_menu(self) -> None:
+        """Skip prompts and image viewing when either stream is redirected.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking all redirected stream combinations.
+        Raises:
+            AssertionError: The command prompts, opens an image or changes the menu.
+        """
+        expected = ["Pictograms", "Example 2 — OXI252", "Label Elements"]
+        for stdin, stdout in ((False, False), (False, True), (True, False)):
+            with (
+                self.subTest(stdin=stdin, stdout=stdout),
+                patch("hazcom_cli.sys") as terminal,
+                patch("hazcom_cli.questionary.select") as select,
+                patch.object(Image, "open") as view,
+            ):
+                terminal.stdin.isatty.return_value = stdin
+                terminal.stdout.isatty.return_value = stdout
+                self.assertEqual(self.choices("oxidizers"), expected)
+                select.assert_not_called()
+                view.assert_not_called()
+
     def test_interactive_selection(self) -> None:
         """Use the same menu in a terminal and display the entire chosen section.
 
@@ -319,6 +364,7 @@ class HazcomTest(unittest.TestCase):
             patch("hazcom_cli.questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.return_value = "Label Requirements"
             result = self.runner.invoke(app, ["signal words"])
         select.assert_called_once_with(menu[0], choices=menu[1:])
@@ -345,6 +391,7 @@ class HazcomTest(unittest.TestCase):
             patch("hazcom_cli.sys") as terminal,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             keyboard.send_text(keys)
             keyboard.close()
             return self.runner.invoke(app, [query])
@@ -492,6 +539,7 @@ class HazcomTest(unittest.TestCase):
             patch("hazcom_cli.questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.return_value = "Exit"
             result = self.runner.invoke(app, ["oxidizers"])
         select.return_value.ask.assert_called_once_with()
