@@ -5,6 +5,13 @@
 - **Do not commit directly to main.** Use a separate branch for review.
 - Keep the Python implementation in one file until it exceeds 1,000 lines.
 
+### 1.1 Pull request check
+
+Before submitting a pull request through GitHub or its API, compare the final description with the [pull request template](.github/PULL_REQUEST_TEMPLATE.md). Keep both headings in order and replace each placeholder.
+
+1. In **Summary**, explain the change, the checks you ran and their results. Identify any behavior you could not verify. Check that every changed file belongs to the same task.
+2. In **Related issues**, link the issues the change addresses. If there is no linked issue, write “No related issue.”
+
 ## 2. Fuzzy search skills
 
 - [Post-inspection skill layout and implementation](skills/post-inspection/AGENTS.md)
@@ -254,3 +261,41 @@ uv build --wheel
 - [Standard source pages and template mapping](skills/standard/templates/AGENTS.md)
 - [Lab Testing implementation and verification](skills/lab-testing/AGENTS.md)
 - [Lab Testing source pages and template mapping](skills/lab-testing/templates/AGENTS.md)
+
+### 4.1 Interview welcome and step preview
+
+Use `safety sip` as the reference for interactive interviews. Before asking the first question, show the interview name and step count. Explain what the user will produce, what to have ready, how to handle missing information and where the result will go.
+
+Offer **Start interview**, **Preview steps** and **Exit**. Build the preview from the questionnaire’s step titles and return to the menu afterward. Only **Start interview** begins collecting answers.
+
+```text
+safety sip
+
+Surface Inspection Plan  ·  10 steps
+
+Build an inspection schedule and blank checklists for the floors, stairs,
+ladders and other walking-working surfaces at your workplace.
+
+Have the site contact’s details and a list of equipment handy. Enter
+“unknown” for dates or measurements you still need to check.
+
+At the end, display the plan or save it to drafts/sip.md.
+
+? What would you like to do? Preview steps
+
+ 1. Company Information
+ 2. Inspection Scope
+ 3. Walking-Working Surfaces
+ 4. Ladders and Access Equipment
+ 5. Stairways
+ 6. Specialized Equipment
+ 7. Fall Hazards
+ 8. Protection Systems
+ 9. Inspection and Corrective Action
+10. Training and Administration
+
+? What would you like to do? (Use arrow keys)
+   Start interview
+ » Preview steps
+   Exit
+```

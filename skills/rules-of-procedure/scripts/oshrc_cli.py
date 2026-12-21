@@ -128,7 +128,7 @@ class RuleSearch:
 
     @staticmethod
     def read(templates: Path, excluded: list[str]) -> list[Rule]:
-        """Load each numbered Markdown file with its original title and text.
+        """Read every rule linked from the index, preserving its title and text.
 
         Args:
             templates: Directory holding the Part 2200 templates.
@@ -136,12 +136,13 @@ class RuleSearch:
         Returns:
             Searchable rules in a stable order.
         Raises:
-            ResourceError: A rule is unreadable, incomplete or missing.
+            ResourceError: The index or a linked rule is missing or invalid.
         """
+        index = Resources.text(templates / "OSHRC.md")
+        indexed = set(re.findall(r"\]\((?:\./)?([\w.-]+\.md)\)", index))
         rules = []
-        for path in sorted(templates.glob("*.md")):
-            if path.name in excluded:
-                continue
+        for name in sorted(indexed.difference(excluded)):
+            path = templates / name
             text = Resources.text(path)
             heading, _, body = text.partition("\n")
             if not heading.startswith(f"# § {path.stem} ") or not body.strip():
@@ -231,7 +232,7 @@ def main(query: str) -> None:
 
     matches = {rule.title: rule for rule in results}
     choices = [*matches, question.exit]
-    if not sys.stdin.isatty():
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
         typer.echo("\n".join([question.message, *choices]))
         return
 

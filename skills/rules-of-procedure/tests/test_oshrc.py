@@ -7,6 +7,7 @@ import unittest
 from contextlib import chdir
 from io import StringIO
 from pathlib import Path
+from shutil import copytree
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -33,7 +34,7 @@ class RulesOfProcedureTest(unittest.TestCase):
         Raises:
             OSError: A required file cannot be read.
             ValueError: The bundled data cannot be decoded.
-            ResourceError: A rule has no heading or body.
+            ResourceError: The index or a linked rule is missing or invalid.
         """
         cls.runner = CliRunner()
         cls.menu = json.loads((ROOT / "data/oshrc.json").read_text(encoding="utf-8"))
@@ -90,6 +91,40 @@ class RulesOfProcedureTest(unittest.TestCase):
                 self.assertIn(f"29 CFR § {rule.number}", source)
                 self.assertIn("December 17, 2026", source)
                 self.assertRegex(source, r"PDF pp?\. \d+(?:–\d+)?\s*$")
+
+    def test_missing_indexed_rule(self) -> None:
+        """Distinguish missing text from a section absent from the edition.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after restoring the missing rule in a temporary copy.
+        Raises:
+            OSError: The temporary rules cannot be prepared.
+            AssertionError: Missing text produces choices or the wrong exit status.
+        """
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            copytree(ROOT / "data", root / "data")
+            templates = copytree(TEMPLATES, root / "templates")
+            rule = templates / "2200.4.md"
+            saved = rule.rename(root / rule.name)
+            with patch("oshrc_cli.ROOT", root):
+                for query in ("2200.4", "computing time", "2200.1"):
+                    with self.subTest(missing=rule.name, query=query):
+                        result = self.runner.invoke(app, [query])
+                        self.assertEqual(result.exit_code, 1, result.output)
+                        self.assertEqual(result.stdout, "")
+                        self.assertIn(rule.name, result.stderr)
+                saved.rename(rule)
+                for query in ("2200.4", "computing tiem"):
+                    with self.subTest(restored=rule.name, query=query):
+                        result = self.runner.invoke(app, [query])
+                        self.assertEqual(result.exit_code, 0, result.output)
+                        self.assertEqual(
+                            result.stdout.splitlines()[1], "§ 2200.4 Computing time."
+                        )
+                self.assertEqual(self.runner.invoke(app, ["2200.11"]).exit_code, 2)
 
     def test_exact_citations(self) -> None:
         """Prefer each exact section over longer numbers and cross-references.
@@ -182,6 +217,9 @@ class RulesOfProcedureTest(unittest.TestCase):
             ("data/oshrc.json", b"", FileNotFoundError),
             ("data/oshrc.json", b"{", json.JSONDecodeError),
             ("data/template_exclude.json", b"\xff", UnicodeDecodeError),
+            ("templates/OSHRC.md", b"", FileNotFoundError),
+            ("templates/OSHRC.md", b"\xff", UnicodeDecodeError),
+            ("templates/2200.4.md", b"", FileNotFoundError),
             ("templates/2200.4.md", b"\xff", UnicodeDecodeError),
         ):
             with (
@@ -192,9 +230,10 @@ class RulesOfProcedureTest(unittest.TestCase):
                 root = Path(folder)
                 (root / "data").mkdir()
                 (root / "templates").mkdir()
-                (root / "templates/OSHRC.md").write_text(
-                    "[Time](2200.4.md)", encoding="utf-8"
-                )
+                if name != "templates/OSHRC.md":
+                    (root / "templates/OSHRC.md").write_text(
+                        "[Time](2200.4.md)", encoding="utf-8"
+                    )
                 for source in (
                     "data/oshrc.json",
                     "data/template_exclude.json",
@@ -298,7 +337,7 @@ class RulesOfProcedureTest(unittest.TestCase):
                 self.assertIn(number, [rule.number for rule in matches])
 
     def test_noninteractive_menu(self) -> None:
-        """Display the choices without prompting outside the checkout.
+        """Show choices outside the checkout when either stream is redirected.
 
         Args:
             No arguments.
@@ -307,21 +346,27 @@ class RulesOfProcedureTest(unittest.TestCase):
         Raises:
             AssertionError: The command prompts or emits an incorrect menu.
         """
-        with (
-            TemporaryDirectory() as folder,
-            chdir(folder),
-            patch("questionary.select") as select,
-        ):
-            result = self.runner.invoke(app, ["2200.1"])
-        select.assert_not_called()
-        self.assertEqual(result.exit_code, 0, result.output)
-        lines = result.stdout.splitlines()
-        self.assertEqual(len(lines), 5)
-        self.assertEqual(lines[0], self.question["message"])
-        self.assertEqual(lines[1], "§ 2200.1 Definitions.")
-        self.assertEqual(lines[-1], self.question["exit"])
-        self.assertEqual(len(set(lines[1:4])), 3)
-        self.assertTrue(set(lines[1:4]).issubset(rule.title for rule in self.rules))
+        expected = [
+            self.question["message"],
+            "§ 2200.1 Definitions.",
+            "§ 2200.22 Representation of parties and intervenors.",
+            "§ 2200.40 Motions and requests.",
+            self.question["exit"],
+        ]
+        for stdin, stdout in ((False, False), (False, True), (True, False)):
+            with (
+                self.subTest(stdin=stdin, stdout=stdout),
+                TemporaryDirectory() as folder,
+                chdir(folder),
+                patch("oshrc_cli.sys") as terminal,
+                patch("questionary.select") as select,
+            ):
+                terminal.stdin.isatty.return_value = stdin
+                terminal.stdout.isatty.return_value = stdout
+                result = self.runner.invoke(app, ["2200.1"])
+                select.assert_not_called()
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertEqual(result.stdout.splitlines(), expected)
 
     def test_terminal_selection(self) -> None:
         """Open the chosen section even when it is the second result.
@@ -341,6 +386,7 @@ class RulesOfProcedureTest(unittest.TestCase):
             patch("questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.return_value = matches[1].title
             result = self.runner.invoke(app, [query])
         select.assert_called_once_with(self.question["message"], choices=choices)
@@ -362,6 +408,7 @@ class RulesOfProcedureTest(unittest.TestCase):
             patch("questionary.select") as select,
         ):
             terminal.stdin.isatty.return_value = True
+            terminal.stdout.isatty.return_value = True
             select.return_value.ask.side_effect = [self.question["exit"], None]
             for action in ("exit", "cancel"):
                 with self.subTest(action=action):

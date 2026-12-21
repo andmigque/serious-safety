@@ -152,6 +152,7 @@
       "properties": {
         "name": {"$ref": "#/$defs/name"},
         "label": {"$ref": "#/$defs/text"},
+        "review": {"enum": ["general", "equipment", "falls", "protection"]},
         "message": {"$ref": "#/$defs/text"},
         "optional": {"type": "boolean"},
         "kind": {"enum": ["number", "positive", "integer", "date"]},
