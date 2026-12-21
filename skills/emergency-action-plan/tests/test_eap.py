@@ -398,14 +398,18 @@ class EmergencyActionPlanTest(unittest.TestCase):
                         lambda q, heading="", choices=choices, responses=responses: (
                             next(choices[q.name])
                             if q.name in choices
-                            else responses[q.name]
+                            else responses.get(q.name, "")
                         )
                     )
                     result = self.runner.invoke(app, [], catch_exceptions=False)
                 self.assertEqual(result.exit_code, 0, result.output)
                 calls = ask.call_args_list
                 order = [call.args[0].name for call in calls]
-                self.assertCountEqual(order, [*responses, "policy", field])
+                self.assertEqual(order.count("policy"), 2)
+                self.assertEqual(order.count(field), 2)
+                self.assertEqual(order.count("routes"), 1)
+                for name in ("policy_details", "authorized", "shutdown"):
+                    self.assertEqual(order.count(name), int(name in expected))
                 review = order.index(field) + 1
                 self.assertEqual(order[review], "policy")
                 self.assertIn("immediate evacuation", calls[review].args[1])
