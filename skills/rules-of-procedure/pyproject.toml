@@ -20,3 +20,10 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 package-dir = {"" = "scripts"}
 py-modules = ["oshrc_cli"]
+
+[tool.setuptools.data-files]
+"share/rules-of-procedure/data" = ["data/*.json"]
+"share/rules-of-procedure/templates" = ["templates/*.md"]
+
+[dependency-groups]
+dev = ["jsonschema"]
