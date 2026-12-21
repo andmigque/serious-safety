@@ -12,6 +12,77 @@ from scripts.lab_testing_cli import app
 from typer.testing import CliRunner
 
 
+class WelcomeTest(unittest.TestCase):
+    """Check navigation before the first laboratory question."""
+
+    def test_preview_and_exit(self) -> None:
+        """Repeat the preview and exit without collecting evidence.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the configured choices and five topics.
+        Raises:
+            AssertionError: The menu differs from the interview or collects an answer.
+            OSError: The questionnaire cannot be read.
+        """
+        path = Path(__file__).resolve().parents[1] / "data/lab_testing.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        with (
+            patch("scripts.lab_testing_cli.sys") as terminal,
+            patch("questionary.select") as select,
+            patch("questionary.text") as text,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.unsafe_ask.side_effect = ["preview", "preview", "exit"]
+            result = CliRunner().invoke(app, [], catch_exceptions=False)
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertEqual(result.stdout, "")
+        text.assert_not_called()
+        self.assertEqual(select.call_count, 3)
+        self.assertEqual(select.call_args.args[0], data["welcome"]["message"])
+        self.assertIn("NRTL readiness review  ·  5 steps", result.stderr)
+        self.assertIn("unknown", result.stderr)
+        self.assertIn("No file is saved", " ".join(result.stderr.split()))
+        self.assertEqual(
+            [choice.title for choice in select.call_args.kwargs["choices"]],
+            ["Start interview", "Preview steps", "Exit"],
+        )
+        topics = "\n".join(
+            f"{index:>2}. {step['title']}"
+            for index, step in enumerate(data["steps"], 1)
+        )
+        self.assertEqual(result.stderr.count(topics), 2)
+
+    def test_start_and_cancel(self) -> None:
+        """Collect the first answer only after Start and honor cancellation.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after cancelling at the menu and at the first question.
+        Raises:
+            AssertionError: The review starts too early or returns the wrong status.
+        """
+        for actions in ([KeyboardInterrupt], ["preview", "start"]):
+            with (
+                self.subTest(actions=actions),
+                patch("scripts.lab_testing_cli.sys") as terminal,
+                patch("questionary.select") as select,
+                patch("questionary.text") as text,
+            ):
+                terminal.stdin.isatty.return_value = True
+                select.return_value.unsafe_ask.side_effect = actions
+                text.return_value.unsafe_ask.side_effect = KeyboardInterrupt
+                result = CliRunner().invoke(app, [], catch_exceptions=False)
+                self.assertEqual(result.exit_code, 130)
+                if "start" in actions:
+                    text.assert_called_once()
+                    self.assertIn("Which laboratory", text.call_args.args[0])
+                else:
+                    text.assert_not_called()
+
+
 class LabTestingTest(unittest.TestCase):
     """Check observable behavior through the same entry point in both modes."""
 
@@ -29,6 +100,9 @@ class LabTestingTest(unittest.TestCase):
         directory = self.enterContext(TemporaryDirectory())
         self.enterContext(chdir(directory))
         self.runner = CliRunner()
+        self.menu = self.enterContext(
+            patch("scripts.lab_testing_cli.Prompts.choose", return_value="start")
+        )
         self.answers = {
             "laboratory": "Dayton Testing Center",
             "item": "Portable work lights",
@@ -73,6 +147,7 @@ class LabTestingTest(unittest.TestCase):
             AssertionError: The output loses evidence or creates a file.
         """
         report = self.review()
+        self.menu.assert_not_called()
         self.assertTrue(report.startswith("# "))
         for field, value in self.answers.items():
             if field not in {"basis", "stage"}:
@@ -464,7 +539,11 @@ class LabTestingTest(unittest.TestCase):
                 patch("questionary.select") as select,
             ):
                 size.return_value.columns = 44
-                item = "Electron Microscope" if provision == "unknown" else "Fire extinguishers"
+                item = (
+                    "Electron Microscope"
+                    if provision == "unknown"
+                    else "Fire extinguishers"
+                )
                 changes = {"laboratory": "Qubit Corner", "item": item}
                 answers = self.answers | changes | {"provision": provision}
                 expected = self.review(**answers)

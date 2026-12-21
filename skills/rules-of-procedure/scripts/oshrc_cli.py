@@ -33,6 +33,96 @@ class Question:
     exit: str
 
 
+class QueryError(Exception):
+    """The search phrase is blank or the cited section is unavailable."""
+
+
+class ResourceError(Exception):
+    """The bundled rules or their search configuration are unusable."""
+
+
+class Resources:
+    """Load the rule text and search configuration from the same edition."""
+
+    @staticmethod
+    def text(path: Path) -> str:
+        """Read one bundled file as UTF-8.
+
+        Args:
+            path: Rule, index or configuration file.
+        Returns:
+            The original text.
+        Raises:
+            ResourceError: The file is missing, unreadable or invalid UTF-8.
+        """
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as error:
+            raise ResourceError(f"Cannot read {path.name}. {error}") from error
+
+    # Keep unvalidated JSON inside the two configuration readers.
+    @classmethod
+    def _json(cls, path: Path) -> object:
+        """Decode a bundled JSON document.
+
+        Args:
+            path: Menu or list of exclusions.
+        Returns:
+            The decoded value.
+        Raises:
+            ResourceError: The file cannot be read or decoded.
+        """
+        try:
+            return json.loads(cls.text(path))
+        except json.JSONDecodeError as error:
+            raise ResourceError(f"Invalid JSON in {path.name}. {error}") from error
+
+    @classmethod
+    def question(cls, path: Path) -> Question:
+        """Require both nonblank menu labels before searching.
+
+        Args:
+            path: Menu configuration.
+        Returns:
+            The prompt and Exit label.
+        Raises:
+            ResourceError: The menu cannot be read or has invalid labels.
+        """
+        menu = cls._json(path)
+        if not isinstance(menu, dict) or menu.keys() != {"question"}:
+            raise ResourceError(f"Invalid menu in {path.name}.")
+        labels = menu["question"]
+        if (
+            not isinstance(labels, dict)
+            or labels.keys() != {"message", "exit"}
+            or not all(
+                isinstance(label, str) and label.strip() for label in labels.values()
+            )
+        ):
+            raise ResourceError(f"Invalid question in {path.name}.")
+        return Question(**labels)
+
+    @classmethod
+    def exclusions(cls, path: Path) -> list[str]:
+        """Check that only the index and extraction instructions are excluded.
+
+        Args:
+            path: Template exclusions file.
+        Returns:
+            The two reserved filenames in their original order.
+        Raises:
+            ResourceError: The file cannot be read or excludes the wrong text.
+        """
+        names = cls._json(path)
+        if (
+            not isinstance(names, list)
+            or len(names) != 2
+            or not all(name in names for name in ("AGENTS.md", "OSHRC.md"))
+        ):
+            raise ResourceError(f"Invalid exclusions in {path.name}.")
+        return names
+
+
 class RuleSearch:
     citation = re.compile(r"(?<![\w.])2200\.\d+\b")
 
@@ -46,21 +136,20 @@ class RuleSearch:
         Returns:
             Searchable rules in a stable order.
         Raises:
-            OSError: The index or a linked rule cannot be read.
-            ValueError: A rule is missing its heading or body, or no rules exist.
+            ResourceError: The index or a linked rule is missing or invalid.
         """
-        index = (templates / "OSHRC.md").read_text(encoding="utf-8")
+        index = Resources.text(templates / "OSHRC.md")
         indexed = set(re.findall(r"\]\((?:\./)?([\w.-]+\.md)\)", index))
         rules = []
         for name in sorted(indexed.difference(excluded)):
             path = templates / name
-            text = path.read_text(encoding="utf-8")
+            text = Resources.text(path)
             heading, _, body = text.partition("\n")
             if not heading.startswith(f"# § {path.stem} ") or not body.strip():
-                raise ValueError(f"Incomplete rule in {path.name}")
+                raise ResourceError(f"Incomplete rule in {path.name}")
             rules.append(Rule(path.stem, heading.removeprefix("# "), text))
         if not rules:
-            raise ValueError(f"No rules found in {templates}")
+            raise ResourceError(f"No rules found in {templates}")
         return rules
 
     @classmethod
@@ -106,14 +195,14 @@ class RuleSearch:
         Returns:
             The closest rules in descending order of relevance.
         Raises:
-            ValueError: The query is blank or cites an unavailable section.
+            QueryError: The query is blank or cites an unavailable section.
         """
         phrase = query.strip().casefold()
         if not phrase:
-            raise ValueError("Enter a rule number or search phrase.")
+            raise QueryError("Enter a rule number or search phrase.")
         number = next(iter(cls.citation.findall(phrase)), "")
         if number and not any(rule.number == number for rule in rules):
-            raise ValueError(f"No searchable rule for § {number} in this edition.")
+            raise QueryError(f"No searchable rule for § {number} in this edition.")
         rank = partial(cls.rank, phrase, number)
         return sorted(rules, key=rank, reverse=True)[:3]
 
@@ -131,20 +220,15 @@ def main(query: str) -> None:
         typer.BadParameter: The query is blank or cites an unavailable section.
     """
     try:
-        menu = json.loads((ROOT / "data/oshrc.json").read_text(encoding="utf-8"))
-        question = Question(**menu["question"])
-        excluded = json.loads(
-            (ROOT / "data/template_exclude.json").read_text(encoding="utf-8")
-        )
+        question = Resources.question(ROOT / "data/oshrc.json")
+        excluded = Resources.exclusions(ROOT / "data/template_exclude.json")
         rules = RuleSearch.read(ROOT / "templates", excluded)
-    except (OSError, ValueError, TypeError, KeyError) as error:
+        results = RuleSearch.search(query, rules)
+    except QueryError as error:
+        raise typer.BadParameter(str(error), param_hint="QUERY") from error
+    except ResourceError as error:
         typer.echo(f"Could not load the OSHRC rules. {error}", err=True)
         raise typer.Exit(code=1) from error
-
-    try:
-        results = RuleSearch.search(query, rules)
-    except ValueError as error:
-        raise typer.BadParameter(str(error), param_hint="QUERY") from error
 
     matches = {rule.title: rule for rule in results}
     choices = [*matches, question.exit]

@@ -5,7 +5,8 @@
   "additionalProperties": false,
   "required": [
     "reason_prompt",
-    "steps"
+    "steps",
+    "welcome"
   ],
   "properties": {
     "reason_prompt": {"$ref": "#/$defs/text"},
@@ -31,6 +32,24 @@
               "$ref": "#/$defs/question"
             }
           }
+        }
+      }
+    },
+    "welcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "summary", "prepare", "display", "message", "choices"],
+      "properties": {
+        "title": {"$ref": "#/$defs/text"},
+        "summary": {"$ref": "#/$defs/text"},
+        "prepare": {"$ref": "#/$defs/text"},
+        "display": {"$ref": "#/$defs/text"},
+        "message": {"$ref": "#/$defs/text"},
+        "choices": {
+          "type": "object",
+          "required": ["start", "preview", "exit"],
+          "maxProperties": 3,
+          "additionalProperties": {"$ref": "#/$defs/text"}
         }
       }
     }

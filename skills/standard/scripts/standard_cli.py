@@ -58,6 +58,14 @@ class StepRecord:
 
 
 @dataclass(frozen=True)
+class WelcomeRecord:
+    title: str
+    message: str
+    choices: Pairs
+    titles: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class AnswerRecord:
     question: QuestionRecord
     value: str
@@ -177,6 +185,13 @@ class Questionnaire:
                 StepRecord(step["title"], step["explanation"], tuple(questions), stop)
             )
         self._steps = tuple(steps)
+        menu = data["welcome"]
+        self.welcome = WelcomeRecord(
+            menu["title"],
+            menu["message"],
+            tuple(menu["choices"].items()),
+            tuple(step.title for step in self._steps),
+        )
 
     # Private because only the questionnaire builder resolves references to earlier choices.
     def _conditions(self, conditions: Answers) -> Pairs:
@@ -310,6 +325,27 @@ class AnswerReader:
         if not isinstance(answers, dict):
             raise AnswerError("Supply one JSON object of answers.")
         return answers
+
+    def choose(self, welcome: WelcomeRecord) -> str:
+        """Ask whether to start the review, preview its steps or leave.
+
+        Args:
+            welcome: Validated menu and step titles.
+        Returns:
+            The selected action key.
+        Raises:
+            InterviewCancelled: The user interrupted the menu.
+            AnswerError: The terminal could not be read.
+        """
+        options = [
+            questionary.Choice(label, value=key) for key, label in welcome.choices
+        ]
+        try:
+            return questionary.select(welcome.message, choices=options).unsafe_ask()
+        except (KeyboardInterrupt, EOFError) as error:
+            raise InterviewCancelled("Interview cancelled.") from error
+        except OSError as error:
+            raise AnswerError(f"Cannot read the response. {error}") from error
 
     def interview(self, questionnaire: Questionnaire) -> Answers:
         """Ask each active question in order and store choice keys.
@@ -557,8 +593,22 @@ def main(
         questionnaire = Questionnaire(source)
         width = max(12, min(80, get_terminal_size().columns - 6))
         reader = AnswerReader(sys.stdin, width)
+        if not stdin and sys.stdin.isatty() and not sys.stdout.isatty():
+            raise AnswerError("To redirect the review, use --stdin with JSON answers.")
         if not stdin and sys.stdin.isatty():
+            welcome = questionnaire.welcome
+            typer.secho(
+                f"\n{welcome.title}  ·  {len(welcome.titles)} steps\n", bold=True
+            )
             typer.echo(questionnaire.introduction(width))
+            typer.echo()
+            while (action := reader.choose(welcome)) == "preview":
+                typer.echo()
+                for number, title in enumerate(welcome.titles, 1):
+                    typer.echo(f"{number:>2}. {title}")
+                typer.echo()
+            if action != "start":
+                return
         raw = reader.read_json() if stdin else reader.interview(questionnaire)
         answers = questionnaire.validate(raw)
         assessment = Applicability(answers).assess()

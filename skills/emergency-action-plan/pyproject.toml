@@ -17,5 +17,14 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-package-dir = {"" = "scripts"}
+include-package-data = false
+package-dir = {"" = "scripts", eap_resources = "."}
+packages = ["eap_resources"]
 py-modules = ["eap_cli"]
+
+[tool.setuptools.package-data]
+eap_resources = [
+    "data/eap.json",
+    "schema/eap.schema.json",
+    "templates/EAP.md",
+]

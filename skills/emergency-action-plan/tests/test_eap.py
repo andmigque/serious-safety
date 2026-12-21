@@ -11,8 +11,6 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from unittest.mock import patch
 
-from typer.testing import CliRunner, Result
-
 from scripts.eap_cli import (
     AnswerError,
     AnswerReader,
@@ -29,6 +27,7 @@ from scripts.eap_cli import (
     Resources,
     app,
 )
+from typer.testing import CliRunner, Result
 
 
 class EmergencyActionPlanTest(unittest.TestCase):

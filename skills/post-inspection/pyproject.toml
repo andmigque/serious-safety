@@ -18,8 +18,25 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-package-dir = {"" = "scripts"}
+include-package-data = false
+package-dir = {"" = "scripts", rights_resources = "."}
+packages = ["rights_resources"]
 py-modules = ["rights_cli"]
+
+[tool.setuptools.package-data]
+rights_resources = [
+    "data/rights.json",
+    "data/template_exclude.json",
+    "schema/rights.schema.json",
+    "templates/*.md",
+]
+
+[tool.setuptools.exclude-package-data]
+rights_resources = ["templates/AGENTS.md"]
+
+[tool.pyright]
+# Resolve the CLI directly. Setuptools uses an import hook for this editable layout.
+extraPaths = ["scripts"]
 
 [dependency-groups]
 dev = ["jsonschema"]

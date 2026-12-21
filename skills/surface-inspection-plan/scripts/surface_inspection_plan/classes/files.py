@@ -15,7 +15,7 @@ class Resources:
         """Locate the bundled interview files.
 
         Args:
-            root: Directory of the skill checkout.
+            root: Directory with the questionnaire, schema and templates.
         Returns:
             Stores the supplied skill directory.
         Raises:
@@ -24,7 +24,7 @@ class Resources:
         self.root = root
 
     def load(self) -> tuple[dict, dict, dict[str, str]]:
-        """Read the interview, definition schema and Markdown from the checkout.
+        """Read the questionnaire, schema and Markdown from the checkout or wheel.
 
         Args:
             No arguments.

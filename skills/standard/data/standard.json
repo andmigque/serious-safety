@@ -1,5 +1,14 @@
 {
-  "introduction": "Which safety rules fit this job?\n\nWe’ll compare any workplace rules you have and list what to check next. You can start without a rule number. This interview does not search for new rules.\n\nUse the arrow keys and Enter to choose. At a text question, type ? for an example.",
+  "welcome": {
+    "title": "Applicability of standards",
+    "message": "What would you like to do?",
+    "choices": {
+      "start": "Start interview",
+      "preview": "Preview steps",
+      "exit": "Exit"
+    }
+  },
+  "introduction": "Which safety rules fit this job?\n\nWe’ll compare any workplace rules you have and list what to check next. You can start without a rule number. This interview does not search for new rules.\n\nHave the job location, task and employer details ready. Choose “I’m not sure” for rules you haven’t verified. The review appears here without creating a file.\n\nUse the arrow keys and Enter to choose. At a text question, type ? for an example.",
   "steps": [
     {
       "title": "Describe the job",
