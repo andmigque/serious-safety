@@ -7,7 +7,6 @@ import math
 import os
 import re
 import shutil
-import subprocess
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -196,15 +195,14 @@ class Figure:
             Completes when the operating system accepts the request.
         Raises:
             OSError: Image or opener unavailable.
-            subprocess.CalledProcessError: The opener failed.
         """
         if not self.path.is_file() or self.path.is_symlink():
             raise FileNotFoundError(self.path)
         if sys.platform == "win32":
             os.startfile(self.path)
-        else:
-            opener = shutil.which("open") or "xdg-open"
-            subprocess.run([opener, self.path], check=True, capture_output=True)
+        # On macOS, waiting would keep the menu blocked until the app quits.
+        elif typer.launch(str(self.path), wait=sys.platform != "darwin"):
+            raise OSError(f"Could not open {self.path}")
 
 
 @dataclass(frozen=True)
@@ -983,7 +981,7 @@ def main(
                 remaining.remove(selected)
                 try:
                     selected.open()
-                except (OSError, subprocess.CalledProcessError):
+                except OSError:
                     typer.echo(f"{config['messages']['figure_error']} {selected.path}", err=True)
     except (EOFError, KeyboardInterrupt) as error:
         typer.echo("Interview cancelled.", err=True)

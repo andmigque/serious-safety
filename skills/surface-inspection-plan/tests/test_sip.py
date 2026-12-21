@@ -818,7 +818,7 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             if options.call_count == 1
             else "Done"
         )
-        viewer = self.enterContext(patch("sip_cli.Figure.open", autospec=True))
+        viewer = self.enterContext(patch("sip_cli.typer.launch", return_value=3))
         result = self.runner.invoke(app, [], catch_exceptions=False)
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(ask.call_args_list[0].args[0].name, "welcome")
@@ -835,8 +835,9 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         self.assertEqual(ask.call_args.args[0].name, "output")
         self.assertEqual(menu.call_count, 2)
         self.assertEqual(len(menu.call_args.kwargs["choices"]), 2)
-        viewer.assert_called_once()
-        self.assertEqual(viewer.call_args.args[0].path.name, "figure_d_11.svg")
+        path = ROOT / "templates/figure_d_11.svg"
+        viewer.assert_called_once_with(str(path), wait=True)
+        self.assertIn(f"Could not open {path}", result.stderr)
         self.assertFalse(self.draft.exists())
 
     def test_preview_then_exit(self) -> None:

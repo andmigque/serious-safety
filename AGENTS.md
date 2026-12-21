@@ -33,6 +33,12 @@ On December 21, 2026, GitHub reported `main` as unprotected. Anyone with write a
 - [Define implementation and verification](skills/define/AGENTS.md)
 - [Define source pages and template mapping](skills/define/templates/AGENTS.md)
 
+### 2.1 Desktop image viewers
+
+HazCom and Surface Inspection Plan may open one selected, local illustration at a time. Use Typer's file launcher on Linux and macOS and the native file association on Windows. Check for a regular file and reject symlinks first. On failure, show the path on standard error and keep the remaining choices available.
+
+Keep Exemplar Python's no-text-pipeline check enabled. Neither viewer needs a direct subprocess call or a shell command. Test the opener with a mock and run the skill folder checks on tracked files so local builds stay out of the results.
+
 ## 3. Fuzzy Search Skill — Scaffolding Plan
 
 ### 3.1 Objective

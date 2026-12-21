@@ -1,9 +1,8 @@
 import json
 import os
 import re
-import shutil
-import subprocess
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -20,49 +19,11 @@ class Image:
     title: str
     path: Path
 
-    def open(self) -> None:
-        """Ask the desktop to display this bundled image.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes when the desktop accepts the request.
-        Raises:
-            OSError: The image or desktop opener is unavailable.
-            subprocess.CalledProcessError: The opener reports failure.
-        """
-        if not self.path.is_file() or self.path.is_symlink():
-            raise FileNotFoundError(f"Missing bundled image: {self.path}")
-        if sys.platform == "win32":
-            os.startfile(self.path)
-        else:
-            opener = shutil.which("open") or "xdg-open"
-            subprocess.run([opener, self.path], check=True, capture_output=True)
-
 
 @dataclass(frozen=True)
 class Document:
     title: str
     text: str
-
-    def images(self, directory: Path, labels: dict[str, str]) -> list[Image]:
-        """Collect the section's local PNG references in reading order.
-
-        Args:
-            directory: Absolute directory containing the Markdown and images.
-            labels: Display names keyed by image filename.
-        Returns:
-            One choice for each distinct image beside the template.
-        Raises:
-            No expected exceptions.
-        """
-        names: list[str] = re.findall(
-            r"!\[[^\]\n]*\]\(([^/\\()\n:]+\.png)\)", self.text, re.IGNORECASE
-        )
-        return [
-            Image(labels.get(name, name), directory / name)
-            for name in dict.fromkeys(names)
-        ]
 
 
 @dataclass(frozen=True)
@@ -81,6 +42,58 @@ class ImageMenu:
 
 class ResourceError(Exception):
     """A search configuration file is unavailable or invalid."""
+
+
+class ImageOpenError(Exception):
+    """A bundled image is unavailable or the desktop cannot display it."""
+
+
+class ImageReferences:
+    @staticmethod
+    def find(text: str, directory: Path, labels: Mapping[str, str]) -> list[Image]:
+        """Collect the section's local PNG references in reading order.
+
+        Args:
+            text: The selected section's Markdown.
+            directory: Absolute directory containing the Markdown and images.
+            labels: Display names keyed by image filename.
+        Returns:
+            One choice for each distinct image beside the template.
+        Raises:
+            No expected exceptions.
+        """
+        names: list[str] = re.findall(
+            r"!\[[^\]\n]*\]\(([^/\\()\r\n:]+\.png)\)", text, re.IGNORECASE
+        )
+        return [
+            Image(labels.get(name, name), directory / name)
+            for name in dict.fromkeys(names)
+        ]
+
+
+class ImageViewer:
+    @staticmethod
+    def open(image: Image) -> None:
+        """Ask the desktop to display one bundled image.
+
+        Args:
+            image: The user's selection from the current section.
+        Returns:
+            Completes when the desktop accepts the request.
+        Raises:
+            ImageOpenError: The file is missing, is a link or cannot be opened.
+        """
+        path = image.path
+        try:
+            if not path.is_file() or path.is_symlink():
+                raise FileNotFoundError(path)
+            if sys.platform == "win32":
+                os.startfile(path)
+            # On macOS, waiting would keep the menu blocked until the app quits.
+            elif typer.launch(str(path), wait=sys.platform != "darwin"):
+                raise OSError("The desktop rejected the image.")
+        except OSError as error:
+            raise ImageOpenError(f"Could not open {path}") from error
 
 
 class Resources:
@@ -271,7 +284,9 @@ def main(query: str) -> None:
 
     document = matches[selected]
     typer.echo(document.text, nl=False)
-    images = document.images(DocumentSearch.templates, dict(prompt.choices))
+    images = ImageReferences.find(
+        document.text, DocumentSearch.templates, dict(prompt.choices)
+    )
     while images:
         options = [questionary.Choice(item.title, value=item) for item in images]
         image = questionary.select(
@@ -283,9 +298,9 @@ def main(query: str) -> None:
             break
         images.remove(image)
         try:
-            image.open()
-        except (OSError, subprocess.CalledProcessError):
-            typer.echo(f"Could not open {image.path}", err=True)
+            ImageViewer.open(image)
+        except ImageOpenError as error:
+            typer.echo(str(error), err=True)
 
 
 if __name__ == "__main__":
