@@ -4,7 +4,7 @@
 
 Build a Workplace Violence Prevention Plan from the five program elements and two checklists in OSHA 3148-06R 2016. Keep the plan editable and identify it as a draft for healthcare and social service workplaces.
 
-The publication supplies the content. Assemble the same six Markdown files for every user. Leave site-specific details such as the reporting contact and local emergency procedure as editable placeholders. The only prompt is **View or Write Plan?**
+The publication supplies the content. Assemble the same six Markdown files for every user. Preserve site details such as `$reporting_contact` and `$emergency_procedure` as [plan template variables](../../AGENTS.md#14-plan-template-variables). The only prompt is **View or Write Plan?**
 
 ## 2. Files
 
@@ -21,7 +21,7 @@ The publication supplies the content. Assemble the same six Markdown files for e
 
 ## 3. Assembly and delivery
 
-1. Keep plan text, headings, placeholders, source credit and blank forms in Markdown. Check revisions against the [template map](templates/AGENTS.md).
+1. Keep plan text, headings, variables, source credit and blank forms in Markdown. Check revisions against the [template map](templates/AGENTS.md).
 2. Load and validate the configuration before reading templates. Resolve files relative to the checkout or the installed wheel. Report missing or empty sections before offering a plan.
 3. Assemble the sections in configured order with one blank line between sections. Preserve table rows and internal Markdown spacing. Keep assembly independent of the terminal and filesystem.
 4. In a terminal, offer the configured choice once. Disable Write if a file exists. With either stream redirected, use View without prompting.

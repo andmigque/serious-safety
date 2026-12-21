@@ -7,7 +7,7 @@ description: View or save a Workplace Violence Prevention Plan for healthcare an
 
 ## 1. In chat
 
-For a plan request, offer **View** or **Write** unless the user already chose. Skip the workplace interview. The draft contains editable site fields and two blank checklists. Leave local decisions and all inspection results open.
+For a plan request, offer **View** or **Write** unless the user already chose. Skip the workplace interview. Preserve variables such as `$company` and `$reporting_contact` exactly as written in both outputs. Leave both checklists blank.
 
 1. Run `safety wvpp` with captured standard output, or use the standalone command in section 2. Check for successful completion before displaying or saving anything.
 2. If the command is unavailable, read the [configuration](data/wvpp.json) and each file in its `templates` list from [the template directory](templates/). Join the six sections in order with a blank line between them and a final newline. Preserve the tables, site fields and source credit. Report a missing or empty section and stop if the draft is incomplete.

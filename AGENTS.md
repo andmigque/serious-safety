@@ -71,6 +71,16 @@ Reserve the two [pull request headings](#11-pull-request-check) for the PR descr
 
 This written convention requires no Git template or local configuration. Leave existing history intact.
 
+### 1.4 Plan template variables
+
+Use Python’s `string.Template` syntax for every variable in a Markdown plan. Follow the [Emergency Action Plan](skills/emergency-action-plan/templates/EAP.md) and [Surface Inspection Plan](skills/surface-inspection-plan/templates/SIP.md).
+
+- Write `$lower_snake_case` names such as `$company` and `$reporting_contact`. Reuse the same name for the same value. Match the input key when one exists.
+- Use `${name}` when adjacent text would extend the name. Escape a literal dollar sign as `$$` in the template.
+- Never use square brackets for variables. Preserve Markdown links, checkboxes and blank spaces for handwritten responses.
+- In an editable draft, keep each unfilled variable intact in both View and Write. Substitute only supplied values.
+- Test the assembled plan with `string.Template` and sample values. Check that the expected variables resolve and that no bracketed fields remain.
+
 ## 2. Fuzzy search skills
 
 - [Post-inspection skill layout and implementation](skills/post-inspection/AGENTS.md)

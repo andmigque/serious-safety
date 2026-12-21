@@ -4,7 +4,7 @@
 
 ### 5.1 Records and confidentiality
 
-[site records coordinator] maintains a consistent reporting process across shifts and locations. Explain where to file reports, who may review them and how the reporting worker will receive follow-up. Keep completed reports and personal information out of this plan.
+$records_coordinator maintains a consistent reporting process across shifts and locations. Explain where to file reports, who may review them and how the reporting worker will receive follow-up. Keep completed reports and personal information out of this plan.
 
 | Record | What to capture and protect |
 |---|---|
@@ -14,11 +14,11 @@
 | Worksite reviews | Retain inspection findings, meeting minutes, worker recommendations, hazard analyses, control decisions, maintenance results and verification dates. |
 | Training | Record the date, topics, participants, instructor qualifications, practice results and any follow-up training. |
 
-Document access, secure storage and retention arrangements in [site records procedure]. Keep patient-specific care information in authorized clinical systems. Use aggregate figures or remove identifying details before sharing evaluation results.
+Document access, secure storage and retention arrangements in $records_procedure. Keep patient-specific care information in authorized clinical systems. Use aggregate figures or remove identifying details before sharing evaluation results.
 
 ### 5.2 Review the program
 
-Management and worker representatives review the program at [site review interval] and after each incident. Use the assessment checklist in section 6.2 and the investigation findings in section 3.6.
+Management and worker representatives review the program every $review_interval and after each incident. Use the assessment checklist in section 6.2 and the investigation findings in section 3.6.
 
 1. Compare the frequency and severity of incidents with a baseline period. Use consistent measures of exposure, such as hours worked, when comparing units or shifts.
 2. Examine near misses, response delays, injuries, lost work time and worker feedback together. Check whether a change in reporting could explain an apparent improvement or increase.

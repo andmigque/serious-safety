@@ -6,6 +6,7 @@ import shutil
 import unittest
 from contextlib import chdir
 from pathlib import Path
+from string import Template
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -32,7 +33,6 @@ class PlanTest(unittest.TestCase):
         text = result.stdout
         self.assertTrue(text.startswith("# Workplace Violence Prevention Plan\n"))
         self.assertIn("OSHA 3148-06R 2016", text)
-        self.assertIn("[site reporting contact and method]", text)
         self.assertEqual(re.findall(r"^## (\d+)\.", text, re.MULTILINE), list("123456"))
         self.assertEqual(len(re.findall(r"^# ", text, re.MULTILINE)), 1)
         self.assertNotIn("Template Map", text)
@@ -54,6 +54,37 @@ class PlanTest(unittest.TestCase):
                     self.assertTrue(all(cell in {"", "☐"} for cell in cells))
                 rows.extend(body)
             self.assertEqual(len(rows), row_count)
+
+    def test_plan_variables(self) -> None:
+        """Render the draft with sample site details and preserve the blank forms.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the editable and rendered plans.
+        Raises:
+            AssertionError: A variable is malformed or a site field uses brackets.
+            ValueError: The draft contains invalid template syntax.
+        """
+        result = CliRunner().invoke(app)
+        self.assertEqual(result.exit_code, 0, result.output)
+        draft = Template(result.stdout)
+        self.assertTrue(draft.is_valid())
+        self.assertNotRegex(draft.template, r"\[[A-Za-z][\w ,/-]+\](?![\[(:])")
+        values = dict.fromkeys(draft.get_identifiers(), "Example")
+        for name in values:
+            self.assertRegex(name, r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
+        values.update(
+            company="Example Clinic",
+            reporting_contact="the shift lead",
+            reporting_channel="the incident portal",
+        )
+        rendered = draft.substitute(values)
+        self.assertIn("Example Clinic", rendered)
+        self.assertIn("to the shift lead through the incident portal", rendered)
+        self.assertEqual(
+            rendered.partition("## 6. ")[2], draft.template.partition("## 6. ")[2]
+        )
 
     def test_spacing(self) -> None:
         """Preserve Markdown line breaks and whitespace within each template.

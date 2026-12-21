@@ -179,7 +179,7 @@ Enter each area and its equipment configurations. The plan includes applicable i
 
 Run `safety wvpp` in the directory where you want the plan. Choose **View** to read the Markdown or **Write** to create `plan/wvpp_plan.md`. The [Violence Prevention skill](skills/violence-prevention/SKILL.md) assembles the plan directly from six templates. It asks no intake questions and preserves an existing plan.
 
-The draft follows OSHA 3148 for healthcare and social service workers. Fill in the bracketed site details and review the procedures with workers before adoption. Keep the two blank forms for inspections and program reviews.
+The draft follows OSHA 3148 for healthcare and social service workers. Replace variables such as `$company` and `$reporting_contact` with your site details and review the procedures with workers before adoption. Keep the two blank forms for inspections and program reviews.
 
 ## How the search skills work
 

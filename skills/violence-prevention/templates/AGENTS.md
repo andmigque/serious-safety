@@ -16,7 +16,7 @@ Use [OSHA 3148-06R 2016](https://www.osha.gov/sites/default/files/publications/o
 ## 2. Extraction
 
 1. Begin the first template with the single plan title, draft status, scope and source credit. Use PDF page 4 for the advisory notice and printed pages 1–5 for context. Use a second-level heading for each program element and the checklist appendix.
-2. Turn the guidance into actions a workplace can adopt. Keep examples and suggested controls distinguishable from site decisions. Leave unconfirmed names, contacts and procedures editable.
+2. Turn the guidance into actions a workplace can adopt. Keep examples and suggested controls distinguishable from site decisions. Use [plan template variables](../../../AGENTS.md#14-plan-template-variables) for unconfirmed names, contacts and procedures.
 3. Follow the section headings on shared pages. For example, printed page 24 finishes incident investigation and begins training. Include each passage once.
 4. Check the records example on printed page 10 and the control tables on pages 14–22 visually. Preserve merged column meanings, qualifications and footnotes for hospitals, residential treatment, non-residential services, community care and field work. Present these as labeled options in the plan.
 5. Keep the source edition visible. Flag time-sensitive legal references for current review. Exclude the bibliography and directory of regional offices from the plan.

@@ -10,7 +10,7 @@ Record each decision below. Test the control with workers on affected shifts, as
 
 | Area, task and hazard | Selected control | Responsible role and due date | How and when to verify effectiveness |
 |---|---|---|---|
-| [site hazard] | [site decision] | [site role and date] | [site test and review date] |
+| $hazard | $selected_control | $responsible_role · $due_date | $verification_method · $verification_date |
 
 ### 3.2 Options by setting
 
@@ -30,20 +30,20 @@ Use these examples to choose measures that fit the hazard, preserve privacy and 
 - **Work areas.** Keep exits clear. Check lighting indoors, along walkways and in parking areas. Replace failed lights promptly. Remove loose objects that could cause injury and secure sharp items.
 - **Staffing and care.** Limit lone work in emergency areas and walk-in clinics, especially at night. Arrange backup for high-risk tasks. Share relevant behavior changes, triggers and effective de-escalation approaches confidentially with the care team. Use trauma-informed care.
 - **Worker identification and clothing.** Consider badges that omit surnames. Avoid loose chains and other items that could be grabbed during a confrontation.
-- **Visits and transport.** Agree on a travel schedule, a reliable way to contact the office and a distress signal. Check in after each visit and report changes. If a check-in is missed, [site designated contact] follows [site escalation procedure]. Keep trip details in a protected log.
+- **Visits and transport.** Agree on a travel schedule, a reliable way to contact the office and a distress signal. Check in after each visit and report changes. If a check-in is missed, $check_in_contact follows $escalation_procedure. Keep trip details in a protected log.
 
 ### 3.4 Respond to threats and assaults
 
-1. Move to safety and warn others when safe to do so. Call for emergency help as described in section 1.2. Request trained assistance and follow [site evacuation procedure].
+1. Move to safety and warn others when safe to do so. Call for emergency help as described in section 1.2. Request trained assistance and follow $evacuation_procedure.
 2. Protect others from further injury. Arrange first aid and emergency care as soon as it is safe. Provide transport to medical care when treatment is unavailable on site.
 3. Use the reporting routes in section 1.2. Help affected workers request police assistance or file charges if they choose.
 
 ### 3.5 Support affected workers
 
-Offer injured workers prompt treatment and psychological evaluation at no cost, regardless of assault severity. Offer confidential, trauma-informed support to affected workers and witnesses through [site qualified counseling service]. Arrange follow-up to address ongoing distress and concerns about returning to work.
+Offer injured workers prompt treatment and psychological evaluation at no cost, regardless of assault severity. Offer confidential, trauma-informed support to affected workers and witnesses through $counseling_service. Arrange follow-up to address ongoing distress and concerns about returning to work.
 
 ### 3.6 Investigate incidents and near misses
 
-Once immediate needs are addressed, [site investigation lead] begins a prompt review. Check current internal and external reporting duties, deadlines and any additional requirements for hazardous materials.
+Once immediate needs are addressed, $investigation_lead begins a prompt review. Check current internal and external reporting duties, deadlines and any additional requirements for hazardous materials.
 
 Involve workers familiar with the task. Reconstruct what happened and review relevant training, maintenance, inspections and earlier reports. Identify root causes by asking what made the exposure possible and why safeguards failed. Assign corrective actions using the table in section 3.1 and verify their effectiveness with workers.

@@ -4,7 +4,7 @@
 
 ### 2.1 Assessment team and schedule
 
-The program lead brings together management, supervisors and workers from each affected unit or field team. Include security, occupational health or other specialists when their expertise is needed. Review each work area at [site assessment interval] and reassess affected tasks after an incident, a near miss or a change in staffing, layout or services.
+The program lead brings together management, supervisors and workers from each affected unit or field team. Include security, occupational health or other specialists when their expertise is needed. Review each work area every $assessment_interval and reassess affected tasks after an incident, a near miss or a change in staffing, layout or services.
 
 ### 2.2 Records review
 

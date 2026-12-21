@@ -4,9 +4,9 @@
 
 ### 4.1 Who receives training and when
 
-[site training coordinator] arranges training with qualified instructors. Use the languages and formats workers understand. Give new and reassigned workers an orientation before their first assignment. Include contract and visiting staff. Cover worker safety explicitly in any training shared with patient care.
+$training_coordinator arranges training with qualified instructors. Use the languages and formats workers understand. Give new and reassigned workers an orientation before their first assignment. Include contract and visiting staff. Cover worker safety explicitly in any training shared with patient care.
 
-Use an annual refresher as the starting schedule. Review the need for more frequent practice in high-risk areas, after an incident and when work changes. Record the schedule for each group at [site training schedule location].
+Use an annual refresher as the starting schedule. Review the need for more frequent practice in high-risk areas, after an incident and when work changes. Record the schedule for each group at $training_schedule_location.
 
 | Group | What to practice | How to check learning |
 |---|---|---|
