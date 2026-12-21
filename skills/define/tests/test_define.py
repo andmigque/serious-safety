@@ -136,7 +136,17 @@ class DefineTest(unittest.TestCase):
             parent = entry.text.split()[0]
             queries = [parent, f"1910.2{parent}", f"29 CFR § 1910.2{parent}"]
             if parent == "(g)":
-                queries.extend(["(g)(1)", "1910.2(g)(2)", "29 CFR 1910.2 (g) (3)"])
+                queries.extend(
+                    [
+                        "(g)(1)",
+                        "1910.2(g)(2)",
+                        "(g)(3)",
+                        "( G ) ( 3 )",
+                        "Paragraph (G)(3)",
+                        "1910.2(g)(3)",
+                        "29 CFR 1910.2 (g) (3)",
+                    ]
+                )
             for query in queries:
                 for terminal in (False, True):
                     with self.subTest(query=query, terminal=terminal):
@@ -164,6 +174,9 @@ class DefineTest(unittest.TestCase):
             "30 CFR § 1910.2(c)",
             "(i)",
             "(g)(0)",
+            "(g)(4)",
+            "( G ) ( 4 )",
+            "(g)(3)(i)",
             "1910.3",
         ):
             for terminal in (False, True):
@@ -218,6 +231,50 @@ class DefineTest(unittest.TestCase):
                 self.assertEqual(matches[0].term, term)
                 self.assertEqual(len(matches), 3)
                 self.assertEqual(len(set(matches)), 3)
+
+    def test_parenthesized_phrases(self) -> None:
+        """Treat parenthetical glossary text as a phrase in both output modes.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing menu order and the full first definition.
+        Raises:
+            AssertionError: Parentheses change the choices or the displayed term.
+        """
+        for phrase, term in (
+            ("84 Stat. 1590", "Act"),
+            ("other than the Trust Territory of the Pacific Islands", "Commerce"),
+        ):
+            matches = cli.Search(phrase).closest(self.catalog)
+            self.assertEqual(matches[0].term, term)
+            self.assertIn(f"({phrase})", matches[0].text)
+            expected = self.runner.invoke(cli.app, [phrase])
+            self.assertEqual(expected.exit_code, 0, expected.output)
+            self.assertIn(matches[0].text, expected.stdout)
+            spaced = "   ".join(phrase.swapcase().split())
+            for query in (phrase, f"({phrase})", f"  (  {spaced}  )  "):
+                with (
+                    self.subTest(query=query),
+                    patch.object(cli, "sys") as streams,
+                    patch.object(cli.questionary, "select") as select,
+                ):
+                    streams.stdin.isatty.return_value = True
+                    streams.stdout.isatty.return_value = True
+                    select.return_value.unsafe_ask.return_value = matches[0]
+                    interactive = self.runner.invoke(cli.app, [query])
+                    self.assertEqual(interactive.exit_code, 0, interactive.output)
+                    choices = select.call_args.kwargs["choices"]
+                    self.assertEqual(
+                        [item.value for item in choices[:-1]], list(matches)
+                    )
+                    self.assertEqual(choices[-1], self.catalog.exit_label)
+                    self.assertEqual(interactive.stdout, expected.stdout)
+                    streams.stdout.isatty.return_value = False
+                    redirected = self.runner.invoke(cli.app, [query])
+                    self.assertEqual(redirected.exit_code, 0, redirected.output)
+                    self.assertEqual(redirected.stdout, expected.stdout)
+                    select.assert_called_once()
 
     def test_redirected_lookup(self) -> None:
         """Run the script outside the checkout with redirected input and output.

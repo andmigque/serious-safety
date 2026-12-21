@@ -18,10 +18,11 @@ Run the launcher from this skill directory with [uv](https://docs.astral.sh/uv/g
 ```bash
 ./define.sh employer
 ./define.sh "national consensus standard"
+./define.sh "(84 Stat. 1590)"
 ./define.sh "1910.2(g)(3)"
 ```
 
-For a term or phrase, use the arrow keys to choose one of the three closest terms. Press Enter to display the definition or select **Exit** to leave. Redirecting input or output displays the best match immediately. Check its heading before relying on a fuzzy match.
+For a term or phrase, use the arrow keys to choose one of the three closest terms. You can keep the parentheses around a phrase copied from the glossary, such as `(84 Stat. 1590)` in [Act](templates/ACT.md). Press Enter to display the definition or select **Exit** to leave. Redirecting input or output displays the best match immediately. Check its heading before relying on a fuzzy match.
 
 For a paragraph citation, the command skips the menu and displays the full definition. For example, `(g)(3)` returns all of paragraph (g). If a citation is unavailable, as with `1910.2(g)(4)`, the command identifies it on standard error and exits with status 2.
 
