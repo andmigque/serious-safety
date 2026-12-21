@@ -1,0 +1,154 @@
+"""Collect answers and display requested illustrations in a terminal session."""
+
+from __future__ import annotations
+
+import os
+import sys
+
+import questionary
+import typer
+
+from ..exceptions import AnswerError
+from ..records import Answers, Figure, Question, Response
+from .interview import QuestionRules
+
+
+class FigureViewer:
+    @staticmethod
+    def open(figure: Figure) -> None:
+        """Open a bundled illustration in the desktop viewer.
+
+        Args:
+            figure: Selected illustration.
+        Returns:
+            Completes when the operating system accepts the request.
+        Raises:
+            OSError: Image or opener unavailable.
+        """
+        if not figure.path.is_file() or figure.path.is_symlink():
+            raise FileNotFoundError(figure.path)
+        if sys.platform == "win32":
+            os.startfile(figure.path)
+        # On macOS, waiting would keep the menu blocked until the app quits.
+        elif typer.launch(str(figure.path), wait=sys.platform != "darwin"):
+            raise OSError(f"Could not open {figure.path}")
+
+
+class Prompts:
+    def __init__(self, config: dict) -> None:
+        """Use the questionnaire labels for terminal interaction.
+
+        Args:
+            config: Bundled interview definition.
+        Returns:
+            Stores the supplied prompts.
+        Raises:
+            No expected exceptions.
+        """
+        self.config = config
+
+    def ask(self, question: Question) -> Response:
+        """Collect a validated scalar or multiple selection.
+
+        Args:
+            question: Active prompt.
+        Returns:
+            The selected key, text, measurement or list.
+        Raises:
+            KeyboardInterrupt: User cancelled.
+            EOFError: Input ended during the interview.
+        """
+        rules = QuestionRules(question)
+        options = [
+            questionary.Choice(label, value=key) for key, label in question.choices
+        ]
+        message = question.message
+        if question.kind != "text":
+            hint = self.config["hints"]
+            message += (
+                " "
+                + (hint["date"] + ". " if question.kind == "date" else "")
+                + hint["unknown"]
+            )
+        while True:
+            if question.multiple:
+                value = questionary.checkbox(message, choices=options).unsafe_ask()
+            elif options:
+                value = questionary.select(message, choices=options).unsafe_ask()
+            else:
+                value = questionary.text(message).unsafe_ask()
+            try:
+                if not options:
+                    value = rules.convert(value)
+                rules.validate(value, question.name)
+                return value
+            except (ValueError, AnswerError):
+                message = (
+                    self.config["messages"]["exclusive"]
+                    if question.multiple
+                    else self.config["hints"]["invalid"]
+                )
+                message += " " + question.message
+
+    def collect(self, questions: tuple[Question, ...], row: Answers) -> None:
+        """Ask applicable questions and repeat equipment groups on request.
+
+        Args:
+            questions: Current step or group.
+            row: Record receiving answers.
+        Returns:
+            Updates the current record.
+        Raises:
+            KeyboardInterrupt: User cancelled.
+            EOFError: Terminal input ended.
+        """
+        for question in questions:
+            if not QuestionRules(question).applies(row):
+                continue
+            if not question.questions:
+                row[question.name] = self.ask(question)
+                continue
+            records: list[Answers] = []
+            while True:
+                record: Answers = {}
+                self.collect(question.questions, record)
+                records.append(record)
+                if not questionary.confirm(
+                    question.another, default=False, auto_enter=False
+                ).unsafe_ask():
+                    break
+            row[question.name] = records
+
+    def display(self) -> bool:
+        """Offer display if the selected draft already exists.
+
+        Args:
+            No arguments.
+        Returns:
+            Whether the user requested display instead.
+        Raises:
+            KeyboardInterrupt: User cancelled.
+            EOFError: Terminal input ended.
+        """
+        return questionary.confirm(
+            self.config["occupied"], default=False, auto_enter=False
+        ).unsafe_ask()
+
+    def figure(self, remaining: list[Figure]) -> Figure | str:
+        """Offer the applicable illustrations in order with an explicit exit.
+
+        Args:
+            remaining: Figures not yet opened.
+        Returns:
+            The highlighted figure or the Done label.
+        Raises:
+            KeyboardInterrupt: User cancelled.
+            EOFError: Terminal input ended.
+        """
+        menu = self.config["images"]
+        options = [questionary.Choice(f.title, value=f) for f in remaining]
+        return questionary.select(
+            menu["message"],
+            choices=[*options, menu["done"]],
+            instruction=menu["instruction"],
+        ).unsafe_ask()

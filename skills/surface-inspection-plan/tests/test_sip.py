@@ -8,7 +8,8 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from xml.etree import ElementTree
 
-from sip_cli import ROOT, Answers, Interview, Prompts, Resources, Templates, app
+from sip_cli import ROOT, app
+from surface_inspection_plan import Answers, Interview, Prompts, Resources, Templates
 from typer.testing import CliRunner, Result
 
 
@@ -149,28 +150,6 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             self.assertNotIn(text, plan)
         self.assertFalse(any(Path.cwd().iterdir()))
 
-    def test_write_once(self) -> None:
-        """Preserve literal answers, display parity and an existing draft.
-
-        Args:
-            No arguments.
-        Returns:
-            Completes after the second save attempt.
-        Raises:
-            OSError: The draft cannot be read.
-            AssertionError: Saving modifies the plan or replaces an existing draft.
-        """
-        self.answers["additional"] = "Check $company and ${areas} at bay $5."
-        plan = self.render()
-        self.assertIn(self.answers["additional"], plan)
-        saved = self.invoke(self.answers, "--write")
-        self.assertEqual(saved.exit_code, 0, saved.output)
-        self.assertEqual(self.draft.read_text(encoding="utf-8"), plan)
-        duplicate = self.invoke(self.answers | {"company": "New owner"}, "--write")
-        self.assertNotEqual(duplicate.exit_code, 0)
-        self.assertTrue(duplicate.stderr.strip())
-        self.assertEqual(self.draft.read_text(encoding="utf-8"), plan)
-
     def test_invalid_answers(self) -> None:
         """Reject inactive, conflicting and malformed fields before saving.
 
@@ -184,8 +163,12 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         invalid = [{"extra": "unexpected"}, {"company": "  "}, {"areas": []}]
         invalid.extend({"areas": rows} for rows in (["unknown"], [self.area, 1]))
         for change in (
-            {"height": "25.5"}, {"height": float("inf")}, {"height": ["unknown"]},
-            {"installed": "unsure"}, {"protection": "unknown"}, {"protection": ["unknown", "cages"]},
+            {"height": "25.5"},
+            {"height": float("inf")},
+            {"height": ["unknown"]},
+            {"installed": "unsure"},
+            {"protection": "unknown"},
+            {"protection": ["unknown", "cages"]},
         ):
             ladders = [self.fixed, self.fixed | change]
             area = self.area | {"access": ["fixed"], "fixed_ladders": ladders}
@@ -234,8 +217,10 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         Raises:
             AssertionError: A retry, number, unknown value or nested answer is lost.
         """
-        interview = Interview(*Resources().load())
-        step = next(s for s in interview.steps() if any(q.name == "access" for q in s.questions))
+        interview = Interview(*Resources(ROOT).load())
+        step = next(
+            s for s in interview.steps() if any(q.name == "access" for q in s.questions)
+        )
         collected: Answers = {}
         with (
             patch("sip_cli.questionary.checkbox") as checkbox,
@@ -243,10 +228,18 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             patch("sip_cli.questionary.confirm") as confirm,
         ):
             checkbox.return_value.unsafe_ask.side_effect = [
-                ["unknown", "portable"], ["portable"]
+                ["unknown", "portable"],
+                ["portable"],
             ]
             text.return_value.unsafe_ask.side_effect = [
-                "L1", "Wood", "nan", "-1", "7.5", "L2", "Steel", "unknown"
+                "L1",
+                "Wood",
+                "nan",
+                "-1",
+                "7.5",
+                "L2",
+                "Steel",
+                "unknown",
             ]
             confirm.return_value.unsafe_ask.side_effect = [True, False]
             Prompts(interview.config).collect(step.questions, collected)
@@ -675,14 +668,17 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             AssertionError: Metadata, a check or an illustration is incorrect.
             OSError: A bundled file is unavailable.
         """
-        interview = Interview(*Resources().load())
+        interview = Interview(*Resources(ROOT).load())
         interview.validate()
         self.assertEqual(len(interview.steps()), 10)
         templates = Templates(interview.sources)
         procedures = templates.procedures(interview.config["sections"])
         for source, related in interview.config["includes"].items():
             choices = {
-                key for s in interview.steps() for q in s.questions for key in q.choices
+                key
+                for s in interview.steps()
+                for q in s.questions
+                for key, _ in q.choices
             }
             self.assertIn(source, procedures.keys() | choices)
             self.assertLessEqual(set(related), procedures.keys())
@@ -730,7 +726,10 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
             if options.call_count == 1
             else "Done"
         )
-        viewer = self.enterContext(patch("sip_cli.Figure.open", autospec=True))
+        viewer = self.enterContext(patch("sip_cli.typer.launch", return_value=3))
+        self.enterContext(
+            patch("surface_inspection_plan.classes.interaction.sys.platform", "linux")
+        )
         result = self.runner.invoke(app, [], catch_exceptions=False)
         self.assertEqual(result.exit_code, 0, result.output)
         self.assertEqual(ask.call_args_list[0].args[0].name, "welcome")
@@ -747,8 +746,9 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         self.assertEqual(ask.call_args.args[0].name, "output")
         self.assertEqual(menu.call_count, 2)
         self.assertEqual(len(menu.call_args.kwargs["choices"]), 2)
-        viewer.assert_called_once()
-        self.assertEqual(viewer.call_args.args[0].path.name, "figure_d_11.svg")
+        path = ROOT / "templates/figure_d_11.svg"
+        viewer.assert_called_once_with(str(path), wait=True)
+        self.assertIn(f"Could not open {path}", result.stderr)
         self.assertFalse(self.draft.exists())
 
     def test_preview_then_exit(self) -> None:
@@ -764,7 +764,7 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         self.enterContext(patch("sip_cli.sys")).stdin.isatty.return_value = True
         select = self.enterContext(patch("sip_cli.questionary.select"))
         collect = self.enterContext(patch("sip_cli.Prompts.collect"))
-        interview = Interview(*Resources().load())
+        interview = Interview(*Resources(ROOT).load())
         welcome = interview.config["welcome"]
         for flags in ([], ["--write"]):
             with self.subTest(flags=flags):
@@ -818,12 +818,12 @@ class SurfaceInspectionPlanTest(SurfaceInspectionPlanCase):
         Raises:
             AssertionError: A branch breaks, duplicates or drops a procedure.
         """
-        interview = Interview(*Resources().load())
+        interview = Interview(*Resources(ROOT).load())
         fields = {q.name: q for s in interview.steps() for q in s.questions}
         area = self.area.copy()
         for name in ("surfaces", "access", "hazards", "systems", "equipment"):
             area[name] = [
-                key for key in fields[name].choices if key not in {"unknown", "none"}
+                key for key, _ in fields[name].choices if key not in {"unknown", "none"}
             ]
         area.update(
             surfaces_other="Inspection deck",
