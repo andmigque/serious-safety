@@ -1,0 +1,392 @@
+"""Exercise the emergency action plan CLI from outside the skill directory."""
+
+import json
+import unittest
+from contextlib import chdir
+from dataclasses import FrozenInstanceError
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from typer.testing import CliRunner, Result
+
+from scripts.eap_cli import (
+    AnswerError,
+    AnswerReader,
+    AnswerValidator,
+    DraftExistsError,
+    DraftWriteError,
+    DraftWriter,
+    PlanRecord,
+    PlanRenderer,
+    Prompts,
+    Questionnaire,
+    RenderError,
+    ResourceError,
+    Resources,
+    app,
+)
+
+
+class EmergencyActionPlanTest(unittest.TestCase):
+    draft = Path("drafts/eap.md")
+
+    def setUp(self) -> None:
+        """Prepare a complete interview in an empty working directory.
+
+        Args:
+            No arguments.
+        Returns:
+            Initializes the test directory and answers.
+        Raises:
+            OSError: The temporary directory cannot be created or entered.
+        """
+        directory = self.enterContext(TemporaryDirectory())
+        self.enterContext(chdir(directory))
+        self.runner = CliRunner()
+        self.answers = {
+            "company": "Maple Works",
+            "street": "18 Lake Street",
+            "city": "Boston",
+            "state": "MA",
+            "zip": "02108",
+            "contact": "Ana Pérez",
+            "title": "Site Manager",
+            "phone": "617-555-0123",
+            "email": "ana@example.org",
+            "alerts": ["alarm", "verbal"],
+            "signals": "Fire uses a steady tone. Evacuation uses three pulses.",
+            "policy": "immediate",
+            "routes": "nearest",
+            "extinguishers": "none",
+            "operations": "none",
+            "duties": "none",
+            "assembly": "North parking lot",
+            "accounting": "Supervisors check the shift roster.",
+        }
+
+    def invoke(self, payload: str, *flags: str) -> Result:
+        """Send one interview to the CLI without hiding unexpected exceptions.
+
+        Args:
+            payload: Text supplied on standard input.
+            flags: Additional CLI options.
+        Returns:
+            The exit code and captured output.
+        Raises:
+            Exception: An unexpected failure escapes the CLI.
+        """
+        return self.runner.invoke(
+            app, ["--stdin", *flags], input=payload, catch_exceptions=False
+        )
+
+    def test_display(self) -> None:
+        """Display the selected plan without requiring extra procedures or saving files.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after verifying the Markdown and working directory.
+        Raises:
+            AssertionError: An answer is missing or the CLI writes a file.
+        """
+        result = self.invoke(json.dumps(self.answers))
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertTrue(result.stdout.startswith("# "))
+        for name in (
+            "company",
+            "street",
+            "city",
+            "state",
+            "zip",
+            "contact",
+            "title",
+            "phone",
+            "email",
+            "signals",
+            "assembly",
+            "accounting",
+        ):
+            self.assertIn(self.answers[name], result.stdout)
+        plan = result.stdout.lower()
+        for phrase in ("alarm", "verbal", "immediately", "nearest", "extinguisher"):
+            self.assertIn(phrase, plan)
+        self.assertNotIn("public address", plan)
+        self.assertNotIn("any employee may", plan)
+        self.assertFalse(any(Path.cwd().iterdir()))
+
+    def test_immutable_answers(self) -> None:
+        """Keep a validated plan independent of changes to the original inputs.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the records and rendered plans.
+        Raises:
+            AssertionError: Records cannot be compared by value or the plan changes.
+        """
+        questionnaire = Questionnaire(Resources().read())
+        questionnaire.validate()
+        interview = questionnaire.build()
+        self.assertIn(questionnaire.build(), {interview})
+        responses = AnswerValidator(interview).validate(self.answers)
+        renderer = PlanRenderer(interview.template)
+        original = renderer.render(responses)
+        self.answers["alerts"].clear()
+        self.answers["company"] = "Another workplace"
+        self.assertEqual(renderer.render(responses), original)
+        with self.assertRaises(FrozenInstanceError):
+            original.markdown = "Revised plan"
+
+    def test_failure_causes(self) -> None:
+        """Preserve the original cause of each expected interview failure.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the public errors and their causes.
+        Raises:
+            AssertionError: A class drops or misidentifies the original exception.
+        """
+        with self.assertRaises(ResourceError) as missing:
+            Resources(Path.cwd()).read()
+        self.assertIsInstance(missing.exception.__cause__, FileNotFoundError)
+        with self.assertRaises(AnswerError) as invalid:
+            AnswerReader(StringIO("{")).read()
+        self.assertIsInstance(invalid.exception.__cause__, json.JSONDecodeError)
+        with self.assertRaises(RenderError) as placeholder:
+            PlanRenderer("$unknown").render(())
+        self.assertIsInstance(placeholder.exception.__cause__, KeyError)
+
+    def test_draft_errors(self) -> None:
+        """Distinguish an occupied draft from an unusable parent directory.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both paths and the preserved draft.
+        Raises:
+            AssertionError: The writer reports the wrong type of failure.
+            OSError: The test file cannot be read.
+        """
+        writer = DraftWriter(self.draft)
+        writer.write(PlanRecord("Original"))
+        with self.assertRaises(DraftExistsError) as occupied:
+            writer.write(PlanRecord("Replacement"))
+        self.assertIsInstance(occupied.exception.__cause__, FileExistsError)
+        with self.assertRaises(DraftWriteError) as blocked:
+            DraftWriter(self.draft / "another.md").write(PlanRecord("New"))
+        self.assertNotIsInstance(blocked.exception, DraftExistsError)
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original")
+
+    def test_interview(self) -> None:
+        """Follow ten numbered steps and ask only for selected details before saving.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing terminal and JSON output.
+        Raises:
+            AssertionError: Prompts are out of order or the plans differ.
+            OSError: The draft cannot be read.
+        """
+        answers = self.answers | {
+            "alerts": ["verbal", "other"],
+            "other_alerts": "Flashing strobes",
+            "routes": "custom",
+            "route_details": "Use stairwell B.",
+            "additional": "",
+        }
+        responses = answers | {"output": "write"}
+        with (
+            patch("scripts.eap_cli.sys") as terminal,
+            patch.object(Prompts, "ask") as ask,
+        ):
+            terminal.stdin.isatty.return_value = True
+            ask.side_effect = lambda question, heading="": responses[question.name]
+            result = self.runner.invoke(app, [], catch_exceptions=False)
+        self.assertEqual(result.exit_code, 0, result.output)
+        order = [call.args[0].name for call in ask.call_args_list]
+        self.assertEqual(
+            order[9:16],
+            [
+                "alerts",
+                "other_alerts",
+                "signals",
+                "policy",
+                "routes",
+                "route_details",
+                "extinguishers",
+            ],
+        )
+        self.assertEqual(order[-2:], ["additional", "output"])
+        self.assertCountEqual(order, responses.keys())
+        headings = [call.args[1] for call in ask.call_args_list[:-1] if call.args[1]]
+        self.assertEqual(len(headings), 10)
+        for number, heading in enumerate(headings, start=1):
+            self.assertTrue(heading.startswith(f"Step {number} of 10 "))
+        displayed = self.invoke(json.dumps(answers))
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), displayed.stdout)
+
+    def test_cancellation(self) -> None:
+        """Stop a cancelled interview without writing any partial plan.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the exit status and directory.
+        Raises:
+            AssertionError: Cancellation creates a file or reports success.
+        """
+        with (
+            patch("scripts.eap_cli.sys") as terminal,
+            patch("scripts.eap_cli.questionary.text") as prompt,
+        ):
+            terminal.stdin.isatty.return_value = True
+            prompt.return_value.unsafe_ask.side_effect = KeyboardInterrupt
+            result = self.runner.invoke(app, ["--write"])
+        self.assertEqual(result.exit_code, 130)
+        self.assertFalse(any(Path.cwd().iterdir()))
+
+    def test_custom_plan(self) -> None:
+        """Use the selected alerts, procedures and assigned personnel in the draft.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the file against the displayed plan.
+        Raises:
+            AssertionError: The two outputs differ or contain incorrect selections.
+            OSError: The draft cannot be read.
+        """
+        details = {
+            "other_alerts": "Flashing beacons",
+            "policy_details": "Evacuate the affected wing first.",
+            "route_details": "Use the east stairwell.",
+            "authorized": "Trained fire wardens",
+            "shutdown": "Lee stops the press before leaving.",
+            "rescue": "Sam provides first aid at the assembly point.",
+            "additional": "Wait for clearance before returning.",
+        }
+        answers = {
+            **self.answers,
+            **details,
+            "alerts": ["pa", "other"],
+            "policy": "custom",
+            "routes": "custom",
+            "extinguishers": "designated",
+            "operations": "assigned",
+            "duties": "assigned",
+        }
+        payload = json.dumps(answers)
+        display = self.invoke(payload)
+        saved = self.invoke(payload, "--write")
+        self.assertEqual(display.exit_code, 0, display.output)
+        self.assertEqual(saved.exit_code, 0, saved.output)
+        plan = self.draft.read_text(encoding="utf-8")
+        self.assertEqual(plan, display.stdout)
+        self.assertNotIn(answers["contact"], saved.stdout)
+        for answer in details.values():
+            self.assertIn(answer, plan)
+        self.assertIn("public address", plan.lower())
+        for phrase in ("nearest", "any employee may", "no employees are assigned"):
+            self.assertNotIn(phrase, plan.lower())
+
+    def test_any_employee(self) -> None:
+        """Allow the third extinguisher policy with an empty final response.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the selected policy.
+        Raises:
+            AssertionError: The CLI rejects the choice or omits the policy.
+        """
+        answers = self.answers | {"extinguishers": "any", "additional": ""}
+        result = self.invoke(json.dumps(answers))
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn("any employee", result.stdout.lower())
+
+    def test_invalid_interviews(self) -> None:
+        """Reject malformed answers and incomplete follow-ups before writing.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking each failure independently.
+        Raises:
+            AssertionError: Invalid input succeeds, fails silently or leaves a file.
+        """
+        changes = (
+            {"company": "  "},
+            {"zip": "1234"},
+            {"email": "no-address"},
+            {"alerts": []},
+            {"alerts": ["alarm", "alarm"]},
+            {"alerts": ["unknown"]},
+            {"alerts": ["other"]},
+            {"other_alerts": "Unselected method"},
+            {"signals": ""},
+            {"policy": "custom"},
+            {"routes": "custom"},
+            {"extinguishers": "designated"},
+            {"operations": "assigned"},
+            {"duties": "assigned"},
+            {"assembly": ""},
+            {"accounting": "  "},
+            {"policy": "unknown"},
+            {"output": "write"},
+        )
+        payloads = ["{", "[]", "{}"]
+        payloads.extend(json.dumps(self.answers | change) for change in changes)
+        for payload in payloads:
+            with self.subTest(payload=payload):
+                result = self.invoke(payload, "--write")
+                self.assertNotEqual(result.exit_code, 0)
+                self.assertTrue(result.stderr.strip())
+                self.assertFalse(any(Path.cwd().iterdir()))
+
+    def test_existing_draft(self) -> None:
+        """Preserve the existing draft when the target is occupied.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the original file.
+        Raises:
+            OSError: The original file cannot be created or read.
+            AssertionError: The CLI reports success or replaces the draft.
+        """
+        self.draft.parent.mkdir()
+        self.draft.write_text("Original plan", encoding="utf-8")
+        result = self.invoke(json.dumps(self.answers), "--write")
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertTrue(result.stderr.strip())
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original plan")
+
+    def test_offer_display_when_occupied(self) -> None:
+        """Let the user keep a completed interview when saving would overwrite a file.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the displayed plan and existing draft.
+        Raises:
+            OSError: The original file cannot be created or read.
+            AssertionError: Display is skipped or the original file changes.
+        """
+        self.draft.parent.mkdir()
+        self.draft.write_text("Original plan", encoding="utf-8")
+        with (
+            patch("scripts.eap_cli.sys") as terminal,
+            patch.object(Prompts, "collect", return_value=self.answers),
+            patch("scripts.eap_cli.questionary.confirm") as confirm,
+        ):
+            terminal.stdin.isatty.return_value = True
+            confirm.return_value.unsafe_ask.return_value = True
+            result = self.runner.invoke(app, ["--write"], catch_exceptions=False)
+        confirm.assert_called_once()
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertIn(self.answers["company"], result.stdout)
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original plan")

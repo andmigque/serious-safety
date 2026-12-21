@@ -1,0 +1,167 @@
+{
+  "steps": [
+    {
+      "title": "Company and company contact",
+      "questions": [
+        {"name": "company", "message": "Company name"},
+        {"name": "street", "message": "Street address"},
+        {"name": "city", "message": "City"},
+        {"name": "state", "message": "State"},
+        {"name": "zip", "message": "ZIP code", "pattern": "^[0-9]{5}(-[0-9]{4})?$", "hint": "Enter a five-digit ZIP code or ZIP+4."},
+        {"name": "contact", "message": "Company contact name"},
+        {"name": "title", "message": "Contact's job title"},
+        {"name": "phone", "message": "Telephone or cell number"},
+        {"name": "email", "message": "Email address", "pattern": "^[^\\s@]+@[^\\s@]+$", "hint": "Enter an email address such as name@example.org."}
+      ]
+    },
+    {
+      "title": "Alerts",
+      "questions": [
+        {
+          "name": "alerts",
+          "message": "How are employees alerted in an emergency? Choose one or more methods.",
+          "hint": "Select at least one alert method.",
+          "multiple": true,
+          "choices": {
+            "alarm": "Sounding of an alarm",
+            "pa": "Public address system announcement",
+            "verbal": "Verbal announcement",
+            "other": "Other"
+          }
+        },
+        {
+          "name": "other_alerts",
+          "when": {"alerts": "other"},
+          "message": "Describe the other alert methods."
+        },
+        {
+          "name": "signals",
+          "message": "Identify the signal for each emergency situation, such as a fire, earthquake or general evacuation."
+        }
+      ]
+    },
+    {
+      "title": "Policy",
+      "questions": [
+        {
+          "name": "policy",
+          "message": "What is the evacuation policy for a fire or other emergency?",
+          "choices": {
+            "immediate": "In the event of fire or other emergency, all employees shall evacuate immediately.",
+            "custom": "The following site policy applies in the event of fire or other emergency."
+          }
+        },
+        {
+          "name": "policy_details",
+          "when": {"policy": "custom"},
+          "message": "Describe the site's evacuation policy."
+        }
+      ]
+    },
+    {
+      "title": "Routes",
+      "questions": [
+        {
+          "name": "routes",
+          "message": "How shall employees evacuate in an emergency?",
+          "choices": {
+            "nearest": "Employees shall evacuate by the nearest available marked exit.",
+            "custom": "Employees shall follow the evacuation routes described below."
+          }
+        },
+        {
+          "name": "route_details",
+          "when": {"routes": "custom"},
+          "message": "Describe the evacuation routes employees shall use."
+        }
+      ]
+    },
+    {
+      "title": "Extinguishers",
+      "questions": [
+        {
+          "name": "extinguishers",
+          "message": "Who is authorized to use portable fire extinguishers?",
+          "choices": {
+            "none": "Employees are not authorized to fight fires with portable fire extinguishers. In the event of fire, employees shall evacuate immediately.",
+            "any": "Portable fire extinguishers are provided for employee use. Any employee may use an extinguisher to attempt to put out a fire before evacuating.",
+            "designated": "Only the following individuals are authorized to use portable fire extinguishers to attempt to put out a fire before evacuating."
+          }
+        },
+        {
+          "name": "authorized",
+          "when": {"extinguishers": "designated"},
+          "message": "Identify the individuals authorized to use extinguishers."
+        }
+      ]
+    },
+    {
+      "title": "Operations",
+      "questions": [
+        {
+          "name": "operations",
+          "message": "May anyone delay evacuation to shut down or monitor critical operations?",
+          "choices": {
+            "none": "No employees are authorized to delay evacuation for critical operations. Shutdown procedures are therefore not required.",
+            "assigned": "The following employees shall remain to shut down or monitor critical operations before evacuating."
+          }
+        },
+        {
+          "name": "shutdown",
+          "when": {"operations": "assigned"},
+          "message": "Identify those employees and describe their shutdown or monitoring procedures before evacuation."
+        }
+      ]
+    },
+    {
+      "title": "Duties",
+      "questions": [
+        {
+          "name": "duties",
+          "message": "Who has rescue or medical duties during an emergency?",
+          "choices": {
+            "none": "No employees are assigned to perform medical or rescue duties during an emergency evacuation.",
+            "assigned": "The following employees are assigned rescue or medical duties during an emergency."
+          }
+        },
+        {
+          "name": "rescue",
+          "when": {"duties": "assigned"},
+          "message": "Identify the employees and describe each person's rescue or medical duties."
+        }
+      ]
+    },
+    {
+      "title": "Assembly",
+      "questions": [
+        {"name": "assembly", "message": "Where shall employees gather after an emergency evacuation? Describe each assembly location."}
+      ]
+    },
+    {
+      "title": "Accounting",
+      "questions": [
+        {"name": "accounting", "message": "What is the procedure for accounting for all employees after evacuation?"}
+      ]
+    },
+    {
+      "title": "More",
+      "questions": [
+        {
+          "name": "additional",
+          "message": "Enter any additional evacuation plans and procedures, or leave blank to finish.",
+          "optional": true,
+          "empty": "No additional procedures were provided."
+        }
+      ]
+    }
+  ],
+  "occupied": "An existing draft prevents saving. Display this plan in the terminal instead?",
+  "output": {
+    "name": "output",
+    "message": "How would you like to receive the emergency action plan?",
+    "choices": {
+      "display": "Display the Markdown plan",
+      "write": "Write the plan to drafts/eap.md"
+    }
+  }
+}

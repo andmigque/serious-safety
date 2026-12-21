@@ -6,10 +6,11 @@
 
 Serious Safety is a ChatGPT plugin for occupational safety. You can also run its skills from a terminal.
 
-| Skill | Command | What you can look up |
+| Skill | Command | Purpose |
 |---|---|---|
 | [Post-Inspection](skills/post-inspection/SKILL.md) | `rights` | Employer rights and responsibilities after a federal OSHA inspection, including citations, contests and abatement (OSHA 3000-07R 2026) |
 | [Hazard Communication](skills/hazard-communication/SKILL.md) | `hazcom` | Chemical labels, pictograms, associated hazards and sample labels (OSHA 3636, February 2013) |
+| [Emergency Action Plan](skills/emergency-action-plan/SKILL.md) | `eap` | Draft a workplace emergency action plan in ten steps. Display the Markdown or save it to `drafts/eap.md`. |
 
 HazCom searches a historical brief. For current compliance questions, check the [current Hazard Communication Standard](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.1200) and applicable interpretations.
 
@@ -22,6 +23,8 @@ With Serious Safety enabled, ask a question in plain language.
 > Where can I find the posting requirements for an OSHA citation?
 
 > Which pictogram does OSHA 3636 show for oxidizers?
+
+> Walk me through an emergency action plan for my workplace.
 
 ### On Linux
 
@@ -75,7 +78,17 @@ rights --help
 
 Each launcher uses `pipx` to install `uv` if needed. Then `uv` installs the command in an isolated Python 3.13+ environment. Keep the checkout in place because each command reads its files on every search. For manual installation, see [Hazard Communication](skills/hazard-communication/SKILL.md#manual-installation) or [Post-Inspection](skills/post-inspection/SKILL.md#manual-installation).
 
-## How it works
+### Draft an emergency action plan
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, start the interview from the repository root.
+
+```bash
+./skills/emergency-action-plan/eap.sh
+```
+
+Use Space to select each alert method and Enter to continue. After step 10, choose whether to display the plan or save it. The launcher saves relative to your working directory and preserves any existing draft.
+
+## How the search skills work
 
 1. [HazCom](skills/hazard-communication/scripts/hazcom_cli.py) searches 11 Markdown sections, including the names and hazards of all nine [pictograms](skills/hazard-communication/templates/PICTOGRAMS.md). [Post-Inspection](skills/post-inspection/scripts/rights_cli.py) searches 18 sections. Each skill excludes its table of contents and extraction instructions.
 2. RapidFuzz scores each section against your phrase, ignoring case and allowing for typos. When scores tie, a matching heading takes priority, followed by the number of exact matches in the text.

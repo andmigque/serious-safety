@@ -239,3 +239,8 @@ uv build --wheel
 - [ ] The Hazard Communication scaffold contains 23 tracked files, including 8 populated files and 15 empty placeholders.
 - [ ] All checks in §3.9 pass.
 - [ ] The review branch excludes local environments, build artifacts, and unrelated changes.
+
+## 4. Guided interviews
+
+- [Emergency Action Plan implementation and verification](skills/emergency-action-plan/AGENTS.md)
+- [Emergency Action Plan question and template mapping](skills/emergency-action-plan/templates/AGENTS.md)
