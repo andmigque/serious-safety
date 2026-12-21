@@ -4,9 +4,10 @@ import unittest
 from contextlib import chdir
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
-from hazcom_cli import Document, DocumentSearch, app
+import typer
+from hazcom_cli import Document, DocumentSearch, Image, app
 from jsonschema import Draft202012Validator
 from typer.testing import CliRunner
 
@@ -55,13 +56,14 @@ class HazcomTest(unittest.TestCase):
         validator = Draft202012Validator(contract)
         menu = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))
         validator.validate(menu)
-        for field in ("message", "exit"):
-            with self.subTest(field=field):
-                question = menu["question"].copy()
-                del question[field]
-                self.assertFalse(validator.is_valid({"question": question}))
-                question[field] = " "
-                self.assertFalse(validator.is_valid({"question": question}))
+        for section, fields in menu.items():
+            for field in fields:
+                with self.subTest(section=section, field=field):
+                    invalid = {**menu, section: fields.copy()}
+                    del invalid[section][field]
+                    self.assertFalse(validator.is_valid(invalid))
+                    invalid[section][field] = " "
+                    self.assertFalse(validator.is_valid(invalid))
 
     def test_contents_and_exclusions(self) -> None:
         """Match all 11 menu titles to the contents, including HS85 and OXI252.
@@ -206,10 +208,20 @@ class HazcomTest(unittest.TestCase):
             "HS85.md": ["hs85-pictogram.png", "hs85-label.png"],
             "OXI252.md": ["oxi252-pictograms.png", "oxi252-2a.png", "oxi252-2b.png"],
         }
+        menu = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))
+        labels = menu["images"]["choices"]
+        self.assertCountEqual(
+            labels, [name for group in files.values() for name in group]
+        )
         for filename, images in files.items():
             with self.subTest(filename=filename):
                 section = (self.templates / filename).read_text(encoding="utf-8")
                 self.assertEqual(re.findall(r"!\[[^\]]+\]\(([^)]+)\)", section), images)
+                document = Document(filename, section)
+                self.assertEqual(
+                    document.images(self.templates, labels),
+                    [Image(labels[name], self.templates / name) for name in images],
+                )
                 for image in images:
                     data = (self.templates / image).read_bytes()
                     self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
@@ -267,16 +279,147 @@ class HazcomTest(unittest.TestCase):
         with (
             patch("hazcom_cli.sys") as terminal,
             patch("hazcom_cli.questionary.select") as select,
+            patch("hazcom_cli.questionary.checkbox") as checkbox,
         ):
             terminal.stdin.isatty.return_value = True
             select.return_value.ask.return_value = "Label Requirements"
             result = self.runner.invoke(app, ["signal words"])
         select.assert_called_once_with(menu[0], choices=menu[1:])
+        checkbox.assert_not_called()
         self.assertEqual(result.exit_code, 0)
         self.assertEqual(
             result.stdout,
             (self.templates / "REQUIREMENTS.md").read_text(encoding="utf-8"),
         )
+
+    def test_image_prompt_after_document(self) -> None:
+        """Show the complete document before offering its image and allow skipping.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            OSError: The selected section cannot be read.
+            AssertionError: The prompt appears early or opens an unselected image.
+        """
+        section = (self.templates / "PICTOGRAMS.md").read_text(encoding="utf-8")
+        events = Mock()
+        with (
+            patch("hazcom_cli.sys") as terminal,
+            patch("hazcom_cli.questionary.select") as select,
+            patch("hazcom_cli.typer.echo", wraps=typer.echo) as display,
+            patch("hazcom_cli.questionary.checkbox") as checkbox,
+            patch.object(Image, "open") as view,
+        ):
+            events.attach_mock(display, "display")
+            events.attach_mock(checkbox, "checkbox")
+            terminal.stdin.isatty.return_value = True
+            select.return_value.ask.return_value = "Pictograms"
+            checkbox.return_value.ask.return_value = []
+            result = self.runner.invoke(app, ["oxidizers"])
+        self.assertEqual(result.exit_code, 0, result.exception)
+        self.assertEqual(result.stdout, section)
+        self.assertEqual(events.mock_calls[0], call.display(section, nl=False))
+        checkbox.assert_called_once()
+        checkbox.return_value.ask.assert_called_once_with()
+        choices = checkbox.call_args.kwargs["choices"]
+        self.assertEqual(
+            [choice.value.path.name for choice in choices], ["pictograms.png"]
+        )
+        self.assertFalse(choices[0].checked)
+        view.assert_not_called()
+
+    def test_selected_images_only(self) -> None:
+        """Offer the three OXI252 images and open only the selected labels.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            OSError: The menu or temporary directory is unavailable.
+            AssertionError: The viewer receives a wrong image, path or selection.
+        """
+        prompt = json.loads(DocumentSearch.menu.read_text(encoding="utf-8"))["images"]
+        names = ["oxi252-pictograms.png", "oxi252-2a.png", "oxi252-2b.png"]
+        images = [
+            Image(prompt["choices"][name], self.templates / name) for name in names
+        ]
+        with (
+            TemporaryDirectory() as directory,
+            chdir(directory),
+            patch("hazcom_cli.sys") as terminal,
+            patch("hazcom_cli.questionary.select") as select,
+            patch("hazcom_cli.questionary.checkbox") as checkbox,
+            patch.object(Image, "open", autospec=True) as view,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.ask.return_value = "Example 2 — OXI252"
+            checkbox.return_value.ask.return_value = images[1:]
+            result = self.runner.invoke(app, ["OXI252"])
+        self.assertEqual(result.exit_code, 0, result.exception)
+        self.assertEqual(checkbox.call_args.args, (prompt["message"],))
+        options = checkbox.call_args.kwargs
+        self.assertEqual(options["instruction"], prompt["instruction"])
+        self.assertEqual([c.value for c in options["choices"]], images)
+        self.assertEqual(
+            [c.title for c in options["choices"]], [i.title for i in images]
+        )
+        self.assertEqual(view.call_args_list, [call(images[1]), call(images[2])])
+
+    def test_image_path_with_spaces(self) -> None:
+        """Give the desktop opener a single path argument even when it contains spaces.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            OSError: A temporary path cannot be created.
+            AssertionError: The image is opened through a shell or split into arguments.
+        """
+        with (
+            TemporaryDirectory(prefix="hazcom test ") as directory,
+            patch("hazcom_cli.sys.platform", "linux"),
+            patch("hazcom_cli.shutil.which", return_value="/usr/bin/open"),
+            patch("hazcom_cli.subprocess.run") as run,
+        ):
+            path = Path(directory) / "sample label.png"
+            path.touch()
+            Image("Sample label", path).open()
+        run.assert_called_once_with(
+            ["/usr/bin/open", path], check=True, capture_output=True
+        )
+
+    def test_viewer_failure(self) -> None:
+        """Report an unavailable viewer and still try the next chosen image.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The failure hides the path or skips the remaining selection.
+        """
+        images = [
+            Image("Pictogram", self.templates / "hs85-pictogram.png"),
+            Image("Label", self.templates / "hs85-label.png"),
+        ]
+        with (
+            patch("hazcom_cli.sys") as terminal,
+            patch("hazcom_cli.questionary.select") as select,
+            patch("hazcom_cli.questionary.checkbox") as checkbox,
+            patch.object(Image, "open", autospec=True) as view,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.ask.return_value = "Example 1 — HS85"
+            checkbox.return_value.ask.return_value = images
+            view.side_effect = [OSError("No viewer"), True]
+            result = self.runner.invoke(app, ["HS85"])
+        self.assertEqual(result.exit_code, 0, result.exception)
+        self.assertIn(str(images[0].path), result.stderr)
+        self.assertEqual(view.call_args_list, [call(images[0]), call(images[1])])
 
     def test_exit(self) -> None:
         """End a terminal search without opening a section.

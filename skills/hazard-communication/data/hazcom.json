@@ -2,5 +2,17 @@
   "question": {
     "message": "Which document would you like to review?",
     "exit": "Exit"
+  },
+  "images": {
+    "message": "Which images would you like to view?",
+    "instruction": "(Space to select, Enter to open or skip)",
+    "choices": {
+      "pictograms.png": "Figure 1 — Pictograms and hazards",
+      "hs85-pictogram.png": "HS85 — Exclamation Mark pictogram",
+      "hs85-label.png": "HS85 — Sample label",
+      "oxi252-pictograms.png": "OXI252 — Corrosion and Flame Over Circle pictograms",
+      "oxi252-2a.png": "Example 2A — OSHA inner package label",
+      "oxi252-2b.png": "Example 2B — DOT shipping label"
+    }
   }
 }

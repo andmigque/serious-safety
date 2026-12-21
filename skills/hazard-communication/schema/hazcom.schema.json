@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["question"],
+  "required": ["question", "images"],
   "additionalProperties": false,
   "properties": {
     "question": {
@@ -11,6 +11,20 @@
       "properties": {
         "message": { "$ref": "#/$defs/label" },
         "exit": { "$ref": "#/$defs/label" }
+      }
+    },
+    "images": {
+      "type": "object",
+      "required": ["message", "instruction", "choices"],
+      "additionalProperties": false,
+      "properties": {
+        "message": { "$ref": "#/$defs/label" },
+        "instruction": { "$ref": "#/$defs/label" },
+        "choices": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "$ref": "#/$defs/label" }
+        }
       }
     }
   },
