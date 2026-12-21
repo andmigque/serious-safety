@@ -439,10 +439,12 @@ class SkillExecutionTest(unittest.TestCase):
         self.assertEqual(
             citation.stdout.splitlines()[1], "§ 2200.7 Service, notice, and posting."
         )
-        error = self.invoke("oshrc", "2200.999")
-        self.assertEqual(error.returncode, 2)
-        self.assertIn("2200.999", error.stderr)
-        self.assertEqual(error.stdout, "")
+        for query in ("2200.999", "29 CFR § 1910.38", "30 CFR § 2200.7(g)(4)"):
+            with self.subTest(query=query):
+                error = self.invoke("oshrc", query)
+                self.assertEqual(error.returncode, 2)
+                self.assertIn(query, " ".join(error.stderr.split()))
+                self.assertEqual(error.stdout, "")
 
     def run_search(
         self, launcher: Path, *arguments: str

@@ -169,7 +169,7 @@ class RulesOfProcedureTest(unittest.TestCase):
         Raises:
             AssertionError: A missing rule silently redirects to another section.
         """
-        for query in ("  ", "2200.11", "§ 2200.999(a)"):
+        for query in ("  ", "2200.11", "29 CFR § 2200.11", "§ 2200.999(a)"):
             with self.subTest(query=query):
                 with self.assertRaises(QueryError) as caught:
                     RuleSearch.search(query, self.rules)
@@ -181,6 +181,72 @@ class RulesOfProcedureTest(unittest.TestCase):
                 with self.assertRaises(BadParameter) as usage:
                     main(query)
                 self.assertIsInstance(usage.exception.__cause__, QueryError)
+
+    def test_citation_scope(self) -> None:
+        """Check the cited title and part before ranking or opening either menu.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking full, abbreviated and unsupported references.
+        Raises:
+            AssertionError: A citation is misread or an invalid one reaches ranking.
+        """
+        for query in (
+            "2200.7(g)(4)",
+            "§ 2200.7(g)(4)",
+            "29 CFR § 2200.7(g)(4)",
+            "  29 c.F.r.  2200.7 (g) (4)  ",
+        ):
+            with self.subTest(query=query):
+                self.assertEqual(
+                    RuleSearch.search(query, self.rules)[0].number, "2200.7"
+                )
+        for query in (
+            "30 CFR § 2200.7(g)(4)",
+            " 30 c.F.r. 2200.7 (g) (4) ",
+            "29 CFR § 1910.38",
+            "29 CFR 1926.501(b)(1)",
+            "29 CFR Part 1910",
+            "30 CFR Part 2200",
+            "part 1926",
+            "§ 1910.38",
+            "1910.38",
+        ):
+            for interactive in (True, False):
+                with (
+                    self.subTest(query=query, interactive=interactive),
+                    patch("oshrc_cli.sys") as streams,
+                    patch("questionary.select") as select,
+                    patch.object(RuleSearch, "rank", wraps=RuleSearch.rank) as rank,
+                ):
+                    streams.stdin.isatty.return_value = interactive
+                    streams.stdout.isatty.return_value = interactive
+                    result = self.runner.invoke(app, [query], catch_exceptions=False)
+                    self.assertEqual(result.exit_code, 2, result.output)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("29 CFR Part 2200", " ".join(result.stderr.split()))
+                    self.assertNotIn(self.question["message"], result.output)
+                    rank.assert_not_called()
+                    select.assert_not_called()
+
+    def test_citations_inside_phrases(self) -> None:
+        """Keep cross-references in a longer phrase searchable.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking a title, a phrase and an embedded citation.
+        Raises:
+            AssertionError: Text mentioning a citation is rejected as a direct lookup.
+        """
+        for query in ("computing time", "see § 2200.4 for computing time"):
+            with self.subTest(query=query):
+                matches = RuleSearch.search(query, self.rules)
+                self.assertEqual(matches[0].number, "2200.4")
+        for phrase in ("references to 29 CFR § 1910.38", "29 CFR Part 2200", "15"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(len(RuleSearch.search(phrase, self.rules)), 3)
 
     def test_incomplete_rule(self) -> None:
         """Distinguish damaged rule text from an unavailable citation.
