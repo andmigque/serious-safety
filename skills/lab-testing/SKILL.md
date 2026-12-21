@@ -11,6 +11,8 @@ For a question about a requirement, open the matching source in section 2 and an
 
 For a readiness review, use one site and item at a time.
 
+Before asking for the applicable provision, show the lookup instructions and example from the [provision question](data/lab_testing.json). Check the scope and referenced definitions for the actual use. A product name alone cannot establish applicability. Keep the example out of the answers unless the user independently confirms it.
+
 1. Read the [questionnaire](data/lab_testing.json). Ask one step at a time. Keep facts the user has already provided. Ask only for missing active fields and offer the configured choices. Use `unknown` for information the user cannot establish.
 2. Record the provision invoking the NRTL requirement, laboratory, site, item and procedure. Keep an unidentified provision unresolved. Collect the capability, controls, independence, reporting and dispute evidence separately.
 3. Ask for the test standard and the evidence for its selected basis. Distinguish an alternative under paragraph (d) from changing a standard under Appendix A, II.A.
@@ -74,4 +76,6 @@ A completed review returns 0. Invalid answers or unreadable resources return 1, 
 
 ## 5. Sources
 
-[29 CFR § 1910.7 and Appendix A (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.7).
+- [29 CFR § 1910.7 and Appendix A (eCFR, December 17, 2026)](https://www.ecfr.gov/on/2026-12-17/title-29/section-1910.7)
+- [29 CFR Part 1910](https://www.ecfr.gov/current/title-29/subtitle-B/chapter-XVII/part-1910)
+- [29 CFR § 1910.178(a)(7)](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.178#1910.178(a)(7))

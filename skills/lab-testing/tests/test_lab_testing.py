@@ -301,6 +301,62 @@ class LabTestingTest(unittest.TestCase):
         self.assertNotIn("# ", result.stdout)
         self.assertFalse(any(Path.cwd().iterdir()))
 
+    def test_provision_guidance(self) -> None:
+        """Explain the lookup at the provision prompt and preserve the actual answer.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing a verified citation and an unknown in both modes.
+        Raises:
+            AssertionError: Guidance is missing, enters the report or changes the answer.
+        """
+        link = "https://www.ecfr.gov/current/title-29/subtitle-B/chapter-XVII/part-1910"
+        example = "1910.178(a)(7)"
+        for provision in ("unknown", "29 CFR 1910.155(c)(3)(i)"):
+            with (
+                self.subTest(provision=provision),
+                patch("scripts.lab_testing_cli.get_terminal_size") as size,
+                patch("questionary.text") as text,
+                patch("questionary.select") as select,
+            ):
+                size.return_value.columns = 44
+                item = "Electron Microscope" if provision == "unknown" else "Fire extinguishers"
+                changes = {"laboratory": "Qubit Corner", "item": item}
+                answers = self.answers | changes | {"provision": provision}
+                expected = self.review(**answers)
+                text.assert_not_called()
+                select.assert_not_called()
+                self.assertNotIn(link, expected)
+                self.assertNotIn(example, expected)
+                self.assertIn(f"**Reported provision** — {provision}", expected)
+                gaps = expected.partition("## 5. Open items")[2]
+                self.assertEqual("Part 1910 provision" in gaps, provision == "unknown")
+                fields = [v for k, v in answers.items() if k not in {"stage", "basis"}]
+                text.return_value.unsafe_ask.side_effect = fields
+                select.return_value.unsafe_ask.side_effect = ["initial", "unknown"]
+                with patch("scripts.lab_testing_cli.sys") as terminal:
+                    terminal.stdin.isatty.return_value = True
+                    result = self.runner.invoke(app, [], catch_exceptions=False)
+                self.assertEqual(result.exit_code, 0, result.output)
+                self.assertIn(expected, result.stdout)
+                prompt = text.call_args_list[2].args[0]
+                self.assertIn(link, prompt.replace("\n", ""))
+                self.assertTrue(all(len(line) <= 39 for line in prompt.splitlines()))
+                guidance = " ".join(prompt.split())
+                for phrase in (
+                    "nationally recognized testing laboratory",
+                    "definitions",
+                    "1910.7",
+                    "Example only",
+                    example,
+                    "industrial truck",
+                    "fire safety",
+                    "section and paragraph",
+                    "unknown",
+                ):
+                    self.assertIn(phrase, guidance)
+
     def test_source_sections(self) -> None:
         """Check the section map and the fee table's cross-page continuation.
 
