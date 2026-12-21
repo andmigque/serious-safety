@@ -13,10 +13,10 @@ Follow the [Emergency Action Plan interview](../emergency-action-plan/AGENTS.md)
 | File | Responsibility |
 |---|---|
 | [SKILL.md](SKILL.md) | Describe the readiness review in chat and in a terminal |
-| [lab-testing.sh](lab-testing.sh) | Run the locked project from any working directory |
+| [lab_testing.sh](lab_testing.sh) | Run the locked project from any working directory |
 | [pyproject.toml](pyproject.toml) and [uv.lock](uv.lock) | Package `lab-testing = lab_testing_cli:app` for Python 3.13 or later |
-| [data/lab-testing.json](data/lab-testing.json) | Define the five steps, choices and procedure-specific follow-ups |
-| [schema/lab-testing.schema.json](schema/lab-testing.schema.json) | Validate the questionnaire against JSON Schema Draft 2020-12 |
+| [data/lab_testing.json](data/lab_testing.json) | Define the five steps, choices and procedure-specific follow-ups |
+| [schema/lab_testing.schema.json](schema/lab_testing.schema.json) | Validate the questionnaire against JSON Schema Draft 2020-12 |
 | [scripts/lab_testing_cli.py](scripts/lab_testing_cli.py) | Collect answers, associate evidence with criteria and display the review |
 | [Template map](templates/AGENTS.md) | Map the ten PDF pages and interview fields to Markdown |
 | [tests/test_lab_testing.py](tests/test_lab_testing.py) | Test the interview, references and review output with unittest |

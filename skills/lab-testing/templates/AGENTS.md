@@ -30,7 +30,7 @@
 
 ## 3. Interview to report
 
-Use the active fields from [lab-testing.json](../data/lab-testing.json) in [LAB_TESTING.md](LAB_TESTING.md). Cite the applicable provisions next to each observation.
+Use the active fields from [lab_testing.json](../data/lab_testing.json) in [LAB_TESTING.md](LAB_TESTING.md). Cite the applicable provisions next to each observation.
 
 | Step | Fields | Source |
 |---|---|---|
