@@ -3,13 +3,29 @@
 import json
 import unittest
 from contextlib import chdir
+from dataclasses import FrozenInstanceError
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from typer.testing import CliRunner, Result
 
-from scripts.eap_cli import Prompts, app
+from scripts.eap_cli import (
+    AnswerError,
+    AnswerReader,
+    AnswerValidator,
+    DraftExistsError,
+    DraftWriteError,
+    DraftWriter,
+    PlanRecord,
+    PlanRenderer,
+    Prompts,
+    RenderError,
+    ResourceError,
+    Resources,
+    app,
+)
 
 
 class EmergencyActionPlanTest(unittest.TestCase):
@@ -98,6 +114,68 @@ class EmergencyActionPlanTest(unittest.TestCase):
         self.assertNotIn("public address", plan)
         self.assertNotIn("any employee may", plan)
         self.assertFalse(any(Path.cwd().iterdir()))
+
+    def test_immutable_answers(self) -> None:
+        """Keep a validated plan independent of changes to the original inputs.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the records and rendered plans.
+        Raises:
+            AssertionError: Records cannot be compared by value or the plan changes.
+        """
+        interview = Resources().read()
+        self.assertIn(Resources().read(), {interview})
+        responses = AnswerValidator(interview).validate(self.answers)
+        renderer = PlanRenderer(interview.template)
+        original = renderer.render(responses)
+        self.answers["alerts"].clear()
+        self.answers["company"] = "Another workplace"
+        self.assertEqual(renderer.render(responses), original)
+        with self.assertRaises(FrozenInstanceError):
+            original.markdown = "Revised plan"
+
+    def test_failure_causes(self) -> None:
+        """Preserve the original cause of each expected interview failure.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking the public errors and their causes.
+        Raises:
+            AssertionError: A class drops or misidentifies the original exception.
+        """
+        with self.assertRaises(ResourceError) as missing:
+            Resources(Path.cwd()).read()
+        self.assertIsInstance(missing.exception.__cause__, FileNotFoundError)
+        with self.assertRaises(AnswerError) as invalid:
+            AnswerReader(StringIO("{")).read()
+        self.assertIsInstance(invalid.exception.__cause__, json.JSONDecodeError)
+        with self.assertRaises(RenderError) as placeholder:
+            PlanRenderer("$unknown").render(())
+        self.assertIsInstance(placeholder.exception.__cause__, KeyError)
+
+    def test_draft_errors(self) -> None:
+        """Distinguish an occupied draft from an unusable parent directory.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking both paths and the preserved draft.
+        Raises:
+            AssertionError: The writer reports the wrong type of failure.
+            OSError: The test file cannot be read.
+        """
+        writer = DraftWriter(self.draft)
+        writer.write(PlanRecord("Original"))
+        with self.assertRaises(DraftExistsError) as occupied:
+            writer.write(PlanRecord("Replacement"))
+        self.assertIsInstance(occupied.exception.__cause__, FileExistsError)
+        with self.assertRaises(DraftWriteError) as blocked:
+            DraftWriter(self.draft / "another.md").write(PlanRecord("New"))
+        self.assertNotIsInstance(blocked.exception, DraftExistsError)
+        self.assertEqual(self.draft.read_text(encoding="utf-8"), "Original")
 
     def test_interview(self) -> None:
         """Follow ten numbered steps and ask only for selected details before saving.
