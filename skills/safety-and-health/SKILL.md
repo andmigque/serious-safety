@@ -23,7 +23,7 @@ With the [root command installed](../../README.md#on-linux), run this command fr
 safety shp
 ```
 
-Use the arrow keys and Enter to choose **View** or **Write**. View displays the Markdown. Write creates `plan/shp_plan.md` under the current directory. An existing file stays intact. Ctrl+C cancels. Redirecting either input or output selects View and sends only the draft to standard output.
+Use the arrow keys and Enter to choose **View** or **Write**. View displays the Markdown. Write creates `plan/shp_plan.md` under the current directory. An existing file stays intact. Ctrl+C cancels. Redirecting either input or output selects View and sends only the draft to standard output. Redirected Markdown uses UTF-8 so site names retain their spelling.
 
 To run the skill directly from the repository root with Python 3.13 or later and uv, use the launcher.
 

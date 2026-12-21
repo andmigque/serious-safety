@@ -1,8 +1,11 @@
 """Check the document, its resources and the one-choice delivery workflow."""
 
 import json
+import os
 import re
 import shutil
+import subprocess
+import sys
 import unittest
 from contextlib import chdir
 from pathlib import Path
@@ -252,6 +255,37 @@ class DeliveryTest(unittest.TestCase):
             )
             self.assertEqual(result.stderr, "")
         self.menu.assert_not_called()
+        self.assertFalse(list(self.caller.iterdir()))
+
+    def test_redirected_utf8(self) -> None:
+        """Verify the redirected draft bytes under UTF-8 and legacy console settings.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the two subprocess outputs with the draft.
+        Raises:
+            AssertionError: The command loses text, emits diagnostics or creates a file.
+            OSError: The command cannot start.
+            subprocess.TimeoutExpired: The command does not finish.
+        """
+        self.ask.return_value = "view"
+        expected = self.runner.invoke(app, [])
+        self.assertIn("☐", expected.stdout)
+        self.assertEqual(expected.exit_code, 0, expected.output)
+        for encoding in ("utf-8", "cp1252", "cp1252:replace"):
+            with self.subTest(encoding=encoding):
+                result = subprocess.run(
+                    [sys.executable, ROOT / "scripts/wvpp_cli.py"],
+                    input=b"",
+                    env=os.environ | {"PYTHONIOENCODING": encoding},
+                    capture_output=True,
+                    timeout=30,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, b"")
+                self.assertEqual(result.stdout, expected.stdout.encode("utf-8"))
         self.assertFalse(list(self.caller.iterdir()))
 
     def test_failed_save(self) -> None:

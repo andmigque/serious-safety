@@ -27,7 +27,7 @@ Run `safety wvpp` from your working directory. To use the skill independently, r
 
 Use the arrow keys and Enter. **View** displays the draft. **Write** creates `plan/wvpp_plan.md` under your working directory. If that file exists, Write is disabled. Choose View to read a fresh draft or press Ctrl+C to leave.
 
-When either input or output is redirected, the command prints only the Markdown to standard output and creates no plan file.
+When either input or output is redirected, the command prints only the Markdown to standard output and creates no plan file. Redirected Markdown uses UTF-8 to preserve the checklist boxes.
 
 ## 3. Dependencies and exit status
 

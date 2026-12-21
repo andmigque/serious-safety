@@ -1,8 +1,10 @@
 """Check the complete OSHA 3885 draft and the single output decision."""
 
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import unittest
 from contextlib import chdir
@@ -209,6 +211,38 @@ class PlanTest(unittest.TestCase):
         self.assertEqual(self.destination.read_bytes(), b"Reviewed plan")
         self.assertEqual(list(self.destination.parent.iterdir()), [self.destination])
         self.choice.assert_called_once_with()
+
+    def test_redirected_utf8(self) -> None:
+        """Verify the redirected draft bytes under UTF-8 and legacy console settings.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after comparing the two subprocess outputs with the draft.
+        Raises:
+            AssertionError: The command loses text, emits diagnostics or creates a file.
+            OSError: The command cannot start.
+            subprocess.TimeoutExpired: The command does not finish.
+        """
+        values = json.dumps({"company": "山口"}).encode("ascii")
+        with patch.object(shp_cli, "sys", sys):
+            expected = self.runner.invoke(app, ["--stdin"], input=values)
+        self.assertIn("山口", expected.stdout)
+        self.assertEqual(expected.exit_code, 0, expected.output)
+        for encoding in ("utf-8", "cp1252", "cp1252:replace"):
+            with self.subTest(encoding=encoding):
+                result = subprocess.run(
+                    [sys.executable, ROOT / "scripts/shp_cli.py", "--stdin"],
+                    input=values,
+                    env=os.environ | {"PYTHONIOENCODING": encoding},
+                    capture_output=True,
+                    timeout=30,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, b"")
+                self.assertEqual(result.stdout, expected.stdout.encode("utf-8"))
+        self.assertFalse(list(self.caller.iterdir()))
 
     def test_write_failure(self) -> None:
         """Verify that a failed publication leaves no partial plan.

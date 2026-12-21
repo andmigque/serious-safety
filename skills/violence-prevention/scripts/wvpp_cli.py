@@ -188,7 +188,17 @@ def main() -> None:
             path = Delivery.write(settings.output, markdown)
             typer.echo(f"Plan saved to {path}")
         else:
-            typer.echo(markdown, nl=False)
+            redirected = not sys.stdout.isatty() and hasattr(sys.stdout, "buffer")
+            typer.echo(
+                markdown.encode("utf-8") if redirected else markdown,
+                nl=False,
+            )
+    except UnicodeEncodeError as error:
+        typer.echo(
+            "Cannot display the plan. Use a UTF-8 terminal or redirect output to a file.",
+            err=True,
+        )
+        raise typer.Exit(1) from error
     except (KeyboardInterrupt, EOFError) as error:
         typer.echo("Cancelled.", err=True)
         raise typer.Exit(130) from error

@@ -31,3 +31,7 @@ shp_resources = [
 
 [tool.setuptools.exclude-package-data]
 shp_resources = ["templates/AGENTS.md"]
+
+[tool.pyright]
+# Editable installs use an import hook. Resolve the same module from its source.
+extraPaths = ["scripts"]
