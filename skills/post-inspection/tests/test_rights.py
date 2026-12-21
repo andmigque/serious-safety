@@ -3,6 +3,7 @@ import unittest
 from contextlib import chdir
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from rights_cli import app
 from typer.testing import CliRunner
@@ -13,7 +14,7 @@ class RightsTest(unittest.TestCase):
     templates = Path(__file__).resolve().parents[1] / "templates"
 
     def test_exact_match(self) -> None:
-        """Check the score and original text of an exact match.
+        """Rank the document containing an exact reference first.
 
         Args:
             No arguments.
@@ -24,7 +25,7 @@ class RightsTest(unittest.TestCase):
         """
         result = self.runner.invoke(app, ["1903.19"])
         self.assertEqual(result.exit_code, 0)
-        self.assertEqual(result.stdout.splitlines(), ["100.0", "1903.19"])
+        self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
 
     def test_misspelled_query(self) -> None:
         """Find the posting phrase despite a missing letter.
@@ -34,14 +35,11 @@ class RightsTest(unittest.TestCase):
         Returns:
             Completes on success.
         Raises:
-            AssertionError: The search misses the phrase or scores it as exact.
+            AssertionError: The correct document is not first.
         """
         result = self.runner.invoke(app, ["posting requirments"])
         self.assertEqual(result.exit_code, 0)
-        score, text = result.stdout.splitlines()
-        self.assertGreater(float(score), 90)
-        self.assertLess(float(score), 100)
-        self.assertIn(text.lower(), ("posting requirement", "posting requirements"))
+        self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
 
     def test_case_insensitive(self) -> None:
         """Preserve source capitalization regardless of query case.
@@ -57,9 +55,7 @@ class RightsTest(unittest.TestCase):
             with self.subTest(query=query):
                 result = self.runner.invoke(app, [query])
                 self.assertEqual(result.exit_code, 0)
-                self.assertEqual(
-                    result.stdout.splitlines(), ["100.0", "# Posting Requirements"]
-                )
+                self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
 
     def test_template_discovery(self) -> None:
         """Search the heading of every section linked from the contents.
@@ -82,7 +78,9 @@ class RightsTest(unittest.TestCase):
                 )
                 result = self.runner.invoke(app, [heading])
                 self.assertEqual(result.exit_code, 0)
-                self.assertEqual(result.stdout.splitlines(), ["100.0", heading])
+                self.assertEqual(
+                    result.stdout.splitlines()[1], heading.removeprefix("# ")
+                )
 
     def test_template_exclusion(self) -> None:
         """Reject exact matches unique to the two excluded documents.
@@ -103,7 +101,7 @@ class RightsTest(unittest.TestCase):
                 )
                 result = self.runner.invoke(app, [heading])
                 self.assertEqual(result.exit_code, 0)
-                self.assertLess(float(result.stdout.splitlines()[0]), 100)
+                self.assertNotIn(heading.removeprefix("# "), result.stdout.splitlines())
 
     def test_working_directory(self) -> None:
         """Search from an unrelated empty directory.
@@ -119,7 +117,77 @@ class RightsTest(unittest.TestCase):
         with TemporaryDirectory() as directory, chdir(directory):
             result = self.runner.invoke(app, ["1903.19"])
         self.assertEqual(result.exit_code, 0)
-        self.assertEqual(result.stdout.splitlines(), ["100.0", "1903.19"])
+        self.assertEqual(result.stdout.splitlines()[1], "Posting Requirements")
+
+    def test_menu(self) -> None:
+        """Show the same ranked choices without a terminal.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: The question, document order, or exit choice differs.
+        """
+        result = self.runner.invoke(app, ["violations"])
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(
+            result.stdout.splitlines(),
+            [
+                "Which document would you like to review?",
+                "Types of Violations",
+                "How to Comply",
+                "Informal Conference and Settlement",
+                "Exit",
+            ],
+        )
+
+    def test_review_document(self) -> None:
+        """Display only the complete document selected in Questionary.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            OSError: The selected template cannot be read.
+            AssertionError: The menu or displayed document differs.
+        """
+        menu = self.runner.invoke(app, ["violations"]).stdout.splitlines()
+        with (
+            patch("rights_cli.sys") as terminal,
+            patch("rights_cli.questionary.select") as select,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.ask.return_value = "How to Comply"
+            result = self.runner.invoke(app, ["violations"])
+        select.assert_called_once_with(menu[0], choices=menu[1:])
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(
+            result.stdout,
+            (self.templates / "COMPLIANCE.md").read_text(encoding="utf-8"),
+        )
+
+    def test_exit(self) -> None:
+        """Exit the menu without displaying a document.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes on success.
+        Raises:
+            AssertionError: Exit fails or prints document text.
+        """
+        with (
+            patch("rights_cli.sys") as terminal,
+            patch("rights_cli.questionary.select") as select,
+        ):
+            terminal.stdin.isatty.return_value = True
+            select.return_value.ask.return_value = "Exit"
+            result = self.runner.invoke(app, ["violations"])
+        select.return_value.ask.assert_called_once_with()
+        self.assertEqual(result.exit_code, 0)
+        self.assertEqual(result.stdout, "")
 
     def test_help(self) -> None:
         """Check that Typer describes the query argument.

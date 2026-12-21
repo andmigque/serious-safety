@@ -33,7 +33,7 @@ if ! command -v uv >/dev/null; then
 fi
 
 rights="$(uv tool dir --bin)/rights"
-if [[ ! -x "$rights" ]]; then
+if [[ ! -x "$rights" || pyproject.toml -nt "$rights" ]]; then
     uv tool install --editable .
     if ! command -v rights >/dev/null; then
         uv tool update-shell

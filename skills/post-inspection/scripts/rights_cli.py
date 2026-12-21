@@ -1,45 +1,90 @@
+import json
+import sys
+from dataclasses import dataclass
 from pathlib import Path
 
+import questionary
 import typer
 from rapidfuzz import fuzz
 
 app = typer.Typer()
 
 
+@dataclass(frozen=True)
+class Document:
+    title: str
+    text: str
+
+
+class DocumentSearch:
+    @staticmethod
+    def read(templates: Path) -> list[Document]:
+        """Read each searchable Markdown section with its heading.
+
+        Args:
+            templates: Directory containing the booklet sections.
+        Returns:
+            Documents in filename order.
+        Raises:
+            OSError: A template cannot be read.
+            UnicodeError: A template cannot be decoded.
+        """
+        documents = []
+        for file in sorted(templates.glob("*.md")):
+            if file.name in {"RIGHTS.md", "AGENTS.md"}:
+                continue
+            text = file.read_text(encoding="utf-8")
+            title = text.partition("\n")[0].removeprefix("# ")
+            documents.append(Document(title, text))
+        return documents
+
+    @staticmethod
+    def rank(query: str, document: Document) -> tuple[float, bool, int]:
+        """Break fuzzy score ties by heading match, then exact phrase count.
+
+        Args:
+            query: The search phrase.
+            document: A searchable section.
+        Returns:
+            The sort key for descending relevance.
+        Raises:
+            No expected exceptions.
+        """
+        phrase = query.lower()
+        text = document.text.lower()
+        score = fuzz.partial_ratio(phrase, text)
+        heading = fuzz.partial_ratio(phrase, document.title.lower())
+        return score, heading == score, text.count(phrase)
+
+
 @app.command()
 def main(query: str) -> None:
-    """Search post-inspection templates.
+    """Choose one of the three closest post-inspection documents to review.
 
     Args:
         query: The search phrase.
-
     Returns:
-        Prints the similarity score and matching text.
-
+        Displays the selected Markdown document or exits without opening one.
     Raises:
-        OSError: A template cannot be read.
-        UnicodeError: A template cannot be decoded.
-        typer.Exit: RapidFuzz returned no alignment.
+        OSError: A template or the question file cannot be read.
+        ValueError: A file cannot be decoded or contains invalid JSON.
     """
-    templates = Path(__file__).resolve().parents[1] / "templates"
+    root = Path(__file__).resolve().parents[1]
+    documents = DocumentSearch.read(root / "templates")
+    documents.sort(key=lambda doc: DocumentSearch.rank(query, doc), reverse=True)
+    matches = {doc.title: doc for doc in documents[:3]}
 
-    content = "\n\n".join(
-        file.read_text(encoding="utf-8")
-        for file in sorted(templates.glob("*.md"))
-        if file.name not in {"RIGHTS.md", "AGENTS.md"}
-    )
+    question = json.loads((root / "data/rights.json").read_text(encoding="utf-8"))[
+        "question"
+    ]
+    choices = [*matches, question["exit"]]
+    if not sys.stdin.isatty():
+        typer.echo("\n".join([question["message"], *choices]))
+        return
 
-    match = fuzz.partial_ratio_alignment(
-        query,
-        content,
-        processor=str.lower,
-    )
-
-    if match is None:
-        raise typer.Exit(code=1)
-
-    typer.echo(match.score)
-    typer.echo(content[match.dest_start : match.dest_end])
+    selected = questionary.select(question["message"], choices=choices).ask()
+    if selected in matches:
+        typer.echo(matches[selected].text, nl=False)
 
 
 if __name__ == "__main__":
