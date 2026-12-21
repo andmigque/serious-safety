@@ -176,6 +176,10 @@ class Renderer:
             scope.append(f"{place} — {choices['area_type'][str(area['area_type'])]}")
             inventory.extend([f"### {place}", self.summary(self.questions, area)])
             topics = self.criteria.area(area)
+            if systems & {"handrails", "stair_rails_criteria"}:
+                notice = parts.fill("rail_location", location=place)
+                inventory.append(notice)
+                reviews.append(("protection", notice))
             if "pits" in topics and "pits" not in area:
                 checks, notes = self.criteria.pit({})
                 topics.update(self.criteria.expand(checks))
@@ -201,7 +205,7 @@ class Renderer:
                 inventory.extend(
                     [f"#### {q.label} — {asset}", self.summary(q.questions, item)]
                 )
-                keys, notes = self.criteria.equipment(q.name, item)
+                keys, notes = self.criteria.equipment(q.name, item, systems)
                 protection = cast(list[str], item.get("protection", []))
                 missing = set(protection) - systems - {"none", "unknown"}
                 if missing or protection == ["unknown"]:

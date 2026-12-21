@@ -59,7 +59,7 @@ Check the top step height, work-surface height, shortest base dimension, load ra
 
 - [ ] Steps are at least 16 inches wide. Steps and platforms have integral or applied slip-resistant surfaces (§ 1910.23(e)(1)(i)–(ii)).
 - [ ] The unit supports at least four times its maximum intended load. Each loaded wheel or caster supports its proportional share of that fourfold load plus its share of the unit's own weight (§ 1910.23(e)(1)(iii)–(iv)).
-- [ ] At top step heights of 4 feet or more, handrails are 29.5 to 37 inches high measured vertically from the front step edge unless otherwise specified. Special-use applications may substitute removable gates or non-rigid members such as chains (§ 1910.23(e)(1)(v)).
+- [ ] On mobile ladder stands and platforms with top step heights of 4 feet or more, handrails are 29.5 to 37 inches high measured vertically from the front step edge unless otherwise specified. Special-use applications may substitute removable gates or non-rigid members such as chains (§ 1910.23(e)(1)(v)).
 - [ ] Work-surface height is no greater than four times the shortest base dimension unless outriggers, counterweights or comparable supports stabilize the unit against overturning (§ 1910.23(e)(1)(vi)).
 - [ ] Wheeled units have a system to impede horizontal movement during use. No unit moves while occupied (§ 1910.23(e)(1)(vii)–(viii)).
 

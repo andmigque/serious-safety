@@ -130,6 +130,9 @@ $asset (configuration $number)
 <!-- ladder_conflict -->
 **Needs verification** $location — The fixed ladder lists protection missing from the area inventory ($details). Reconcile the two records before using these checks.
 
+<!-- rail_location -->
+**Needs verification** $location — Identify the equipment each reported rail serves. Apply the height check for that equipment.
+
 <!-- rail_result -->
 Table D-2 (§ 1910.28(b)(11)(ii)) — $requirement
 
