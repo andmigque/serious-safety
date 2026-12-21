@@ -125,10 +125,14 @@ class Resources:
 
 class RuleSearch:
     citation = re.compile(r"(?<![\w.])2200\.\d+\b")
+    paragraph_labels = r"(?:\s*\(\s*[a-z0-9]+\s*\))*"
+    commission_rule = re.compile(
+        rf"commission\s+rule\s+(?P<label>\d+{paragraph_labels})\.?"
+    )
     reference = re.compile(
         r"(?:(?P<title>\d+)\s*c\.?\s*f\.?\s*r\.?\s*)?"
         r"(?P<marker>§\s*|(?:part|section)\s+)?(?P<part>\d+)"
-        r"(?:\s*\.\s*(?P<section>\d+)(?:\s*\(\s*[a-z0-9]+\s*\))*)?\.?"
+        rf"(?:\s*\.\s*(?P<section>\d+){paragraph_labels})?\.?"
     )
 
     @staticmethod
@@ -205,6 +209,8 @@ class RuleSearch:
         phrase = query.strip().casefold()
         if not phrase:
             raise QueryError("Enter a rule number or search phrase.")
+        if shorthand := cls.commission_rule.fullmatch(phrase):
+            phrase = f"29 cfr § 2200.{shorthand['label']}"
         reference = cls.reference.fullmatch(phrase)
         # A number on its own can be a search for a time period.
         if reference and (

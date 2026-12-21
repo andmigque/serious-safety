@@ -27,6 +27,8 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed, ru
 
 The launcher uses the locked Python 3.13+ project. Run it without arguments for help. Use the arrow keys and Enter to open one complete section. Select **Exit** or press Ctrl+C to leave the menu. When standard input is noninteractive, the command prints the prompt, three choices and **Exit**, then stops.
 
+Enter `Commission Rule 91(b)` on its own to look up `29 CFR § 2200.91(b)`. A longer phrase containing the rule name uses text search.
+
 A citation ranks its own rule first, followed by direct cross-references when available. Other matches use case-insensitive fuzzy search. A standalone citation outside 29 CFR Part 2200 or a reserved or absent section produces a usage error and exits with status 2.
 
 ## 3. Install the standalone command

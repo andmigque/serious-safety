@@ -142,6 +142,25 @@ class RulesOfProcedureTest(unittest.TestCase):
                 self.assertEqual(len(matches), 3)
                 self.assertEqual(matches[0].number, rule.number)
 
+    def test_commission_rules(self) -> None:
+        """Compare Commission rule numbers with the corresponding CFR citations.
+
+        Args:
+            No arguments.
+        Returns:
+            Completes after checking every published rule and paragraph examples.
+        Raises:
+            AssertionError: The shorthand changes the results or misses its rule.
+        """
+        labels = [rule.number.removeprefix("2200.") for rule in self.rules]
+        for label in [*labels, "91(b)", "90(c)", "7(g)(4)"]:
+            with self.subTest(label=label):
+                number = "2200." + label.partition("(")[0]
+                full = RuleSearch.search(f"29 CFR § 2200.{label}", self.rules)
+                short = RuleSearch.search(f"Commission Rule {label}", self.rules)
+                self.assertEqual(full[0].number, number)
+                self.assertEqual(short, full)
+
     def test_citation_boundaries(self) -> None:
         """Rank full cross-references ahead of longer numbers with a shared prefix.
 
@@ -169,7 +188,14 @@ class RulesOfProcedureTest(unittest.TestCase):
         Raises:
             AssertionError: A missing rule silently redirects to another section.
         """
-        for query in ("  ", "2200.11", "29 CFR § 2200.11", "§ 2200.999(a)"):
+        for query in (
+            "  ",
+            "2200.11",
+            "29 CFR § 2200.11",
+            "§ 2200.999(a)",
+            "Commission Rule 11",
+            "commission rule 999(a).",
+        ):
             with self.subTest(query=query):
                 with self.assertRaises(QueryError) as caught:
                     RuleSearch.search(query, self.rules)
@@ -244,7 +270,13 @@ class RulesOfProcedureTest(unittest.TestCase):
             with self.subTest(query=query):
                 matches = RuleSearch.search(query, self.rules)
                 self.assertEqual(matches[0].number, "2200.4")
-        for phrase in ("references to 29 CFR § 1910.38", "29 CFR Part 2200", "15"):
+        for phrase in (
+            "references to 29 CFR § 1910.38",
+            "29 CFR Part 2200",
+            "15",
+            "see Commission Rule 11",
+            "Commission Rule 11 references",
+        ):
             with self.subTest(phrase=phrase):
                 self.assertEqual(len(RuleSearch.search(phrase, self.rules)), 3)
 
