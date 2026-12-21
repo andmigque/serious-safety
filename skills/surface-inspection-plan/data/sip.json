@@ -1,0 +1,23 @@
+{
+  "steps": [
+    {"title": "Company Information", "questions": []},
+    {"title": "Inspection Scope", "questions": []},
+    {"title": "Walking-Working Surfaces", "questions": []},
+    {"title": "Ladders and Access Equipment", "questions": []},
+    {"title": "Stairways", "questions": []},
+    {"title": "Specialized Equipment", "questions": []},
+    {"title": "Fall Hazards", "questions": []},
+    {"title": "Protection Systems", "questions": []},
+    {"title": "Inspection and Corrective Action", "questions": []},
+    {"title": "Training and Administration", "questions": []}
+  ],
+  "occupied": "An existing draft prevents saving. Display this plan in the terminal instead?",
+  "output": {
+    "name": "output",
+    "message": "How would you like to receive the surface inspection plan?",
+    "choices": {
+      "display": "Display the Markdown plan",
+      "write": "Write the plan to drafts/sip.md"
+    }
+  }
+}
