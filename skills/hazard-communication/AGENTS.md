@@ -1,6 +1,6 @@
-# Draft Plan — Hazard Communication
+# Hazard Communication — Implementation Plan
 
-**Proposed skill** `hazard-communication`
+**Skill** `hazard-communication`
 
 **Command** `hazcom`
 
@@ -18,6 +18,8 @@ hazcom "flame over circle"
 ```
 
 ## 2. Page-to-template extraction
+
+See the [extraction instructions and visual checks](templates/AGENTS.md).
 
 | Template | PDF pages | Content |
 |---|---:|---|
@@ -69,6 +71,14 @@ Follow the released Post-Inspection implementation.
 
 Retain per-document ranking, three results, Exit, and interactive and noninteractive execution.
 
+Run the following checks from the skill directory. The development dependency `jsonschema` validates the bundled menu during tests.
+
+```bash
+uv lock --check
+uv build --wheel
+uv run --locked python -m unittest discover -s tests
+```
+
 ## 5. Documentation
 
 - `skills/hazard-communication/AGENTS.md` — Implementation plan.
@@ -79,14 +89,14 @@ Retain per-document ranking, three results, Exit, and interactive and noninterac
 
 ## 6. Acceptance criteria
 
-- [ ] All nine PDF pages accounted for.
-- [ ] All nine pictograms searchable by name and associated hazards.
-- [ ] Original graphics preserved.
-- [ ] OSHA and DOT sample labels distinguishable.
-- [ ] Exact, misspelled and case-insensitive searches tested.
-- [ ] Existing Post-Inspection behavior preserved.
-- [ ] Answers cite the publication, section and page.
-- [ ] Historical guidance is clearly distinguished from current regulatory requirements.
+- [x] All nine PDF pages accounted for.
+- [x] All nine pictograms searchable by name and associated hazards.
+- [x] Original graphics preserved.
+- [x] OSHA and DOT sample labels distinguishable.
+- [x] Exact, misspelled and case-insensitive searches tested.
+- [x] Existing Post-Inspection behavior preserved.
+- [x] Answers cite the publication, section and page.
+- [x] Historical guidance is clearly distinguished from current regulatory requirements.
 
 ## 7. Architectural consideration
 
