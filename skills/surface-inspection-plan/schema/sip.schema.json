@@ -4,10 +4,28 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "steps", "occupied", "output", "another_area", "hints",
+    "welcome", "steps", "occupied", "output", "another_area", "hints",
     "thresholds", "sections", "includes", "figures", "images", "messages"
   ],
   "properties": {
+    "welcome": {
+      "type": "object",
+      "required": ["title", "summary", "prepare", "display", "write", "message", "choices"],
+      "additionalProperties": false,
+      "properties": {
+        "title": {"$ref": "#/$defs/text"},
+        "summary": {"$ref": "#/$defs/text"},
+        "prepare": {"$ref": "#/$defs/text"},
+        "display": {"$ref": "#/$defs/text"},
+        "write": {"$ref": "#/$defs/text"},
+        "message": {"$ref": "#/$defs/text"},
+        "choices": {
+          "$ref": "#/$defs/textMap",
+          "required": ["start", "preview", "exit"],
+          "maxProperties": 3
+        }
+      }
+    },
     "steps": {
       "type": "array",
       "minItems": 10,

@@ -12,6 +12,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from string import Template
+from textwrap import fill
 from typing import Annotated
 
 import questionary
@@ -862,10 +863,24 @@ def main(
         if stdin:
             answers = json.load(sys.stdin)
         elif sys.stdin.isatty():
+            welcome = config["welcome"]
+            width = max(20, min(76, shutil.get_terminal_size().columns - 2))
+            typer.secho(f"\n{welcome['title']}  ·  {len(steps)} steps", bold=True)
+            for section in ("summary", "prepare", "write" if write else "display"):
+                typer.echo("\n" + fill(welcome[section].replace("{draft}", str(DRAFT)), width))
+            typer.echo()
+            menu = Question("welcome", welcome["title"], welcome["message"], choices=welcome["choices"])
+            while (action := prompts.ask(menu)) == "preview":
+                typer.echo()
+                for number, step in enumerate(steps, 1):
+                    typer.echo(f"{number:>2}. {step.title}")
+                typer.echo()
+            if action == "exit":
+                return
             areas = []
             answers = {"areas": areas}
             for number, step in enumerate(steps, 1):
-                typer.echo(f"Step {number} of {len(steps)} — {step.title}")
+                typer.secho(f"\nStep {number} of {len(steps)} — {step.title}", bold=True)
                 if not step.area:
                     prompts.collect(step.questions, answers)
                 elif not areas:

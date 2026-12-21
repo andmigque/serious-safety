@@ -1,9 +1,18 @@
 {
+  "welcome": {
+    "title": "Surface Inspection Plan",
+    "summary": "Build an inspection schedule and blank checklists for the floors, stairs, ladders and other walking-working surfaces at your workplace.",
+    "prepare": "Have the site contact’s details and a list of equipment handy. Enter “unknown” for dates or measurements you still need to check.",
+    "display": "At the end, display the plan or save it to {draft}.",
+    "write": "At the end, the plan will be saved to {draft}. Existing drafts are protected.",
+    "message": "What would you like to do?",
+    "choices": {"start": "Start interview", "preview": "Preview steps", "exit": "Exit"}
+  },
   "steps": [
     {
       "title": "Company Information",
       "questions": [
-        {"name": "company", "label": "Company name", "message": "Company name"},
+        {"name": "company", "label": "Company name", "message": "What company name should appear on the plan?"},
         {"name": "street", "label": "Street address", "message": "Street address"},
         {"name": "city", "label": "City", "message": "City"},
         {"name": "state", "label": "State", "message": "State"},
