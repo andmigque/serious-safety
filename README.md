@@ -14,4 +14,8 @@ Serious Safety
   <img src="serious-safety-cli.gif" alt="A gif video of the serious safety cli menu" />
 </p>
 
+<p align="center">
+  <img src="serious-safety-web-form.gif" alt="A gif video of the serious safety cli menu" />
+</p>
+
 
