@@ -1,0 +1,34 @@
+[project]
+name = "protective-equipment"
+version = "0.1.0"
+description = "[Plan output] Build a personal protective equipment program and assessment checklists."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "rapidfuzz",
+    "markdown-it-py",
+]
+
+[project.scripts]
+ppe = "ppe_cli:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+package-dir = {"" = "scripts", ppe_resources = "."}
+packages = ["ppe_resources"]
+py-modules = ["ppe_cli"]
+
+[tool.setuptools.package-data]
+ppe_resources = [
+    "templates/*.md",
+    "templates/*.html",
+    "templates/forms/*.html",
+]
+
+[tool.setuptools.exclude-package-data]
+ppe_resources = ["templates/AGENTS.md"]
