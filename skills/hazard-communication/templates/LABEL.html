@@ -154,14 +154,14 @@
 
     header,
     #review,
-    .symbol:not(:has(input:checked)),
-    .symbol input,
-    .symbol span,
     .screen-only,
     input,
     textarea,
     select,
-    main h2 {
+    main h2,
+    .symbol input,
+    .symbol span,
+    .symbol:not(:has(input:checked)) {
       display: none;
     }
 
@@ -231,10 +231,6 @@
       border: 2px solid #b91c1c;
     }
 
-    .symbols:not(:has(input:checked)) {
-      display: none;
-    }
-
     .symbols {
       display: flex;
       flex-wrap: wrap;
@@ -246,13 +242,18 @@
       border-bottom: 1px solid #cbd5e1;
     }
 
-    .symbol {
+    .symbols:not(:has(input:checked)) {
+      display: none;
+    }
+
+    .symbol:has(input:checked) {
+      display: flex;
       border: 0;
       background: transparent;
       padding: 0;
     }
 
-    .symbol img {
+    .symbol:has(input:checked) img {
       width: 24mm;
       height: 24mm;
     }
