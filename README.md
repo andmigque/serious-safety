@@ -1,14 +1,18 @@
-<h5 align="center">
+<h1 align="center">
+  
 Serious Safety
-</h5>
+  
+<p align="center">
+  <img src="serious-safety.svg" width="144" height="144" alt="A gold hard hat above a blue shield with a white checkmark" />
+</p>
+  
+</h1>
 
 <p align="center">
   <img src="serious-safety-cli.gif" alt="A gif video of the serious safety cli menu" />
 </p>
 
-<p align="center">
-  <img src="serious-safety.svg" width="144" height="144" alt="A gold hard hat above a blue shield with a white checkmark" />
-</p>
+
 
 
   
