@@ -10,7 +10,7 @@ Serious Safety
 
 ---
   
-Serious Safety is a ChatGPT plugin that exposes a collection of occupational safety and health tools for searching OSHA reference material and generating workplace safety plans.
+> Serious Safety is a ChatGPT plugin that exposes a collection of occupational safety and health tools for searching OSHA reference material and generating workplace safety plans.
 
 Serious Safety is also a modern python TUI application. Using ChatGPT or an `apt` based Linux distro, you can:
 
