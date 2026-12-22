@@ -111,6 +111,9 @@ def write_chapters(templates, content):
         path = output / f"{number:02d}_{Path(chapter).stem}.html"
         path.write_text(render_chapter(content[templates / chapter], layout), encoding="utf-8")
 
+    combined = "\n\n".join(content[templates / chapter] for chapter in chapters)
+    (output / "WVPP.html").write_text(render_chapter(combined, layout), encoding="utf-8")
+
     copytree(templates / "forms", output / "forms", dirs_exist_ok=True)
     return output
 
@@ -132,6 +135,8 @@ def main():
             output = write_chapters(templates, content)
 
             choices = [
+                questionary.Choice("All — Complete Workplace Violence Prevention Plan", value="WVPP.html"),
+            ] + [
                 questionary.Choice(
                     f"{number}. {Path(chapter).stem.replace('_', ' ').title()}",
                     value=f"{number:02d}_{Path(chapter).stem}.html",
@@ -152,13 +157,17 @@ def main():
 
                 webbrowser.open((output / selected).as_uri())
 
+                if selected == "WVPP.html":
+                    next_chapter = "Back"
+                    continue
+
                 index = next(
                     i for i, choice in enumerate(choices[:-1])
                     if choice.value == selected
                 )
                 next_chapter = (
                     choices[index + 1].value
-                    if index + 1 < len(chapters)
+                    if index + 1 < len(choices) - 1
                     else "Back"
                 )
 
