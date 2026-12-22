@@ -14,3 +14,9 @@ Evaluate lifting, holding, pushing, walking, reaching, repetition, force, vibrat
 | Engineering and work practice improvements | $hygen_ergonomic_controls |
 
 Complete the [Ergonomic Assessment](forms/ERGONOMIC_ASSESSMENT.html) for applicable work activities.
+
+### 7.1 Internal Audit
+
+| Form | Purpose |
+|---|---|
+| [Internal Audit - Ergonomic Hazards](forms/ERGONOMIC.html) | Audits this chapter with boolean questions. |

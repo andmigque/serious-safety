@@ -14,38 +14,38 @@ $company_name anticipates, recognizes, evaluates and controls environmental fact
 | Operations covered | $hygen_operations |
 | Employees covered | $hygen_employees |
 
-## 2. Worksite Analysis
+### 1.1 Worksite Analysis
 
 Identify jobs, workstations, operations and tasks that may cause exposure.
 
-## 3. Air Contaminants
+### 1.2 Air Contaminants
 
 Recognize particulate, gas and vapor contaminants.
 
-## 4. Chemical Hazards
+### 1.3 Chemical Hazards
 
 Evaluate chemical toxicity, exposure routes, magnitude and duration.
 
-## 5. Biological Hazards
+### 1.4 Biological Hazards
 
 Recognize exposure to infectious organisms and biological materials.
 
-## 6. Physical Hazards
+### 1.5 Physical Hazards
 
 Evaluate noise, radiation, vibration, illumination and temperature.
 
-## 7. Ergonomic Hazards
+### 1.6 Ergonomic Hazards
 
 Evaluate task demands, repetition, lifting and workstation design.
 
-## 8. Exposure Evaluation
+### 1.7 Exposure Evaluation
 
 Measure and evaluate worker exposures using appropriate methods.
 
-## 9. Hazard Controls
+### 1.8 Hazard Controls
 
 Select engineering, work practice and administrative controls, with PPE as appropriate.
 
-## 10. Continuous Evaluation
+### 1.9 Continuous Evaluation
 
 Review findings and verify corrective actions.

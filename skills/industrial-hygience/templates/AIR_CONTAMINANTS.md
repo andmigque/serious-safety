@@ -14,3 +14,9 @@ Air contaminants include particulate matter and gases or vapors. Dusts arise fro
 | Monitoring and controls | $hygen_air_controls |
 
 Complete the [Air Contaminant Assessment](forms/AIR_CONTAMINANT_ASSESSMENT.html) for applicable work activities.
+
+### 3.1 Internal Audit
+
+| Form | Purpose |
+|---|---|
+| [Internal Audit - Air Contaminants](forms/AIR_CONTAMINANTS.html) | Audits this chapter with boolean questions. |

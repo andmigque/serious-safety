@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workplace Violence Prevention Plan — OSHA 2050</title>
+
+<style>
+:root {
+    --hud-bg: #0b1016;
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #f6f8fa;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #4b5c6f;
+    --line: #cfd8e3;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --hazard-soft: rgba(234, 179, 8, 0.14);
+    --signal: #0ea5e9;
+    --field-bg: #fffbeb;
+    --field-border: #d97706;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 3.5rem;
+    font: 15px/1.62 var(--sans);
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.08), transparent 45%),
+        linear-gradient(to right, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        var(--paper-bg);
+    background-size: 100% 100%, 24px 24px, 24px 24px, auto;
+}
+
+/* OSHA 2050 compact command bar */
+.instructions {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 920px;
+    margin: 0 auto 1.25rem;
+    padding: .6rem .95rem;
+    font-size: .82rem;
+    color: #dbe6f2;
+    background: rgba(11, 16, 22, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 10px 28px rgba(11, 16, 22, 0.22);
+}
+
+.instructions::before {
+    content: "WVPP";
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .08em;
+    color: var(--hazard);
+    padding: .2rem .45rem;
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    border-radius: 4px;
+    background: var(--hazard-soft);
+    white-space: nowrap;
+}
+
+.instructions p {
+    margin: 0;
+    flex: 1;
+}
+
+.instructions button,
+.print-button {
+    font-family: var(--mono);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 5px;
+    padding: .48rem .85rem;
+    margin: 0;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: filter .15s ease, transform .1s ease;
+}
+
+.instructions button:hover,
+.print-button:hover {
+    filter: brightness(1.06);
+}
+
+.instructions button:active,
+.print-button:active {
+    transform: translateY(1px);
+}
+
+/* Compliance sheet */
+main {
+    position: relative;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 2.75rem 3.25rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 14px 36px rgba(15, 23, 34, 0.08);
+}
+
+main::before {
+    display: block;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .08em;
+    color: var(--ink-muted);
+    padding-bottom: .75rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px dashed var(--line-strong);
+}
+
+@media (max-width: 680px) {
+    .instructions {
+        flex-wrap: wrap;
+    }
+
+    main {
+        padding: 1.5rem 1.15rem;
+    }
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: var(--ink);
+    line-height: 1.25;
+    margin-top: 2rem;
+    margin-bottom: .7rem;
+}
+
+main > h1:first-of-type {
+    margin-top: 0;
+    font-size: 1.8rem;
+    letter-spacing: -0.02em;
+    padding-left: .85rem;
+    border-left: 5px solid var(--hazard);
+}
+
+h2 {
+    font-size: 1.22rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding-bottom: .35rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+h3 {
+    font-family: var(--mono);
+    font-size: .95rem;
+    color: #0369a1;
+}
+
+p, ul, ol {
+    margin: 0 0 .95rem;
+}
+/* Lock table columns so long .field values wrap instead of widening the table */
+table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+th, td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.field {
+    display: inline-block;
+    font: inherit;
+    color: inherit;
+    width: 20ch;
+    min-width: 0;
+    max-width: 100%;
+    padding: .15em .4em;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    vertical-align: baseline;
+}
+
+td .field {
+    width: 100%;
+}
+
+.print-value {
+    display: none;
+}
+
+th {
+    font-family: var(--mono);
+    font-size: .76rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    border-color: #263445;
+}
+
+tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.field:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
+}
+
+.field::placeholder {
+    color: #78550f;
+    opacity: 1;
+}
+
+.print-button-wrap {
+    max-width: 920px;
+    margin: 1rem auto 0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+@page {
+    margin: 12mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .instructions, .print-button, .print-button-wrap {
+        display: none;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 1.5rem;
+        box-shadow: none;
+    }
+
+    .field {
+        display: none;
+    }
+
+    .print-value {
+        display: inline-block;
+        min-width: 8ch;
+        max-width: 100%;
+        padding: .15em .4em;
+        border: 1px solid var(--field-border);
+        border-radius: 3px;
+        background: var(--field-bg);
+        vertical-align: baseline;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    td .print-value {
+        width: 100%;
+    }
+
+    .print-value:empty::before {
+        content: "Not completed";
+        color: #78550f;
+    }
+
+    h1, h2, h3 {
+        break-after: avoid;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section class="instructions">
+    <p>Complete the highlighted fields, save each chapter as a PDF,
+    and upload the collected PDFs to your AI assistant for final assembly.</p>
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+</section>
+
+<main>
+<h2>10. Continuous Evaluation</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Continuous Evaluation</td>
+<td><input class="field" type="text" data-field="wvpp_evaluation_owner" aria-label="evaluation owner" placeholder="evaluation owner"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Program Administration</td>
+<td><input class="field" type="text" data-field="wvpp_program_owner" aria-label="program owner" placeholder="program owner"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Document Ownership</td>
+<td><input class="field" type="text" data-field="wvpp_owner" aria-label="owner" placeholder="owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Establishes requirements for reviewing the effectiveness of the Workplace Violence Prevention Plan and implementing improvements to its policies, procedures, and protective measures.</p>
+<h3>10.1 Evaluation Schedule</h3>
+<p><input class="field" type="text" data-field="company_name" aria-label="company name" placeholder="company name"><span class="print-value"></span> evaluates the Workplace Violence Prevention
+Plan according to the following schedule:</p>
+<table>
+<thead>
+<tr>
+<th>Evaluation Event</th>
+<th>Frequency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scheduled continuous evaluation</td>
+<td><input class="field" type="text" data-field="wvpp_evaluation_frequency" aria-label="evaluation frequency" placeholder="evaluation frequency"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Significant workplace violence incident</td>
+<td>Following investigation</td>
+</tr>
+<tr>
+<td>Changes to workplace operations</td>
+<td>Upon implementation</td>
+</tr>
+<tr>
+<td>Changes to regulatory requirements</td>
+<td>Upon applicability</td>
+</tr>
+<tr>
+<td>Identified program deficiencies</td>
+<td>Upon identification</td>
+</tr>
+</tbody>
+</table>
+<h3>10.2 Performance Indicators</h3>
+<p>Program effectiveness is evaluated using the following
+performance indicators:</p>
+<table>
+<thead>
+<tr>
+<th>Indicator</th>
+<th>Measurement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workplace Violence Incidents</td>
+<td>Total reported incidents</td>
+</tr>
+<tr>
+<td>Threats and Near Misses</td>
+<td>Total reported threats and near misses</td>
+</tr>
+<tr>
+<td>Occupational Injuries</td>
+<td>Total recordable workplace violence injuries</td>
+</tr>
+<tr>
+<td>Training Completion</td>
+<td>Percentage of employees completing required training</td>
+</tr>
+<tr>
+<td>Protective Measures</td>
+<td>Percentage of scheduled inspections completed</td>
+</tr>
+<tr>
+<td>Corrective Actions</td>
+<td>Percentage of corrective actions completed</td>
+</tr>
+<tr>
+<td>Emergency Preparedness</td>
+<td>Percentage of scheduled exercises completed</td>
+</tr>
+</tbody>
+</table>
+<p>Performance indicators are evaluated alongside workplace conditions, employee feedback, and changes in reporting practices.</p>
+<p>An increase in reported incidents does not independently establish a decline in program effectiveness.</p>
+<h3>10.3 Program Review</h3>
+<p>The <input class="field" type="text" data-field="wvpp_evaluation_owner" aria-label="evaluation owner" placeholder="evaluation owner"><span class="print-value"></span> evaluates the implementation
+and effectiveness of each chapter of the Workplace Violence
+Prevention Plan.</p>
+<table>
+<thead>
+<tr>
+<th>Chapter</th>
+<th>Evaluation Criteria</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Purpose and Scope</td>
+<td>Policy relevance and organizational coverage</td>
+</tr>
+<tr>
+<td>Recordkeeping</td>
+<td>Record completeness, retention, and accessibility</td>
+</tr>
+<tr>
+<td>Employee Training</td>
+<td>Training completion and employee preparedness</td>
+</tr>
+<tr>
+<td>Management Responsibilities</td>
+<td>Assignment and fulfillment of responsibilities</td>
+</tr>
+<tr>
+<td>Employee Responsibilities</td>
+<td>Employee participation and procedural compliance</td>
+</tr>
+<tr>
+<td>Prevention and Control</td>
+<td>Effectiveness of protective measures</td>
+</tr>
+<tr>
+<td>Incident Reporting</td>
+<td>Reporting accessibility and responsiveness</td>
+</tr>
+<tr>
+<td>Emergency Response</td>
+<td>Emergency preparedness and response effectiveness</td>
+</tr>
+<tr>
+<td>Incident Investigation and Support</td>
+<td>Investigation quality, corrective actions, and employee support</td>
+</tr>
+</tbody>
+</table>
+<h3>10.4 Employee Feedback</h3>
+<p>Employees are provided opportunities to contribute to
+continuous evaluation through:</p>
+<ul>
+<li>Feedback on workplace protective measures.</li>
+<li>Recommendations for improving prevention procedures.</li>
+<li>Feedback on training and emergency preparedness.</li>
+<li>Identification of unresolved workplace safety concerns.</li>
+</ul>
+<p>Employee feedback is considered during the evaluation
+and development of program improvements.</p>
+<h3>10.5 Evaluation Records</h3>
+<p>Continuous evaluation findings are documented using the
+following forms:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="forms/CONTINUOUS_EVALUATION.html">Continuous Evaluation</a></td>
+<td>Documents chapter evaluations, performance indicators, findings, and recommendations.</td>
+</tr>
+<tr>
+<td><a href="forms/CORRECTIVE_ACTION_REGISTER.html">Corrective Action Register</a></td>
+<td>Tracks identified deficiencies and corrective actions through completion.</td>
+</tr>
+</tbody>
+</table>
+<p>Evaluation records are maintained in accordance with Chapter 2, Recordkeeping.</p>
+<h3>10.6 Continuous Improvement</h3>
+<p>Identified deficiencies and improvement opportunities are assigned to responsible personnel.</p>
+<p>Corrective actions are administered in accordance with Section 9.3, Corrective Actions.</p>
+<p>The <input class="field" type="text" data-field="wvpp_program_owner" aria-label="program owner" placeholder="program owner"><span class="print-value"></span> oversees the implementation of approved program improvements and verifies their effectiveness.</p>
+<p>Continuous improvement is achieved through the evaluation of program performance, employee feedback, incident investigations, and corrective action effectiveness.</p>
+<h3>10.7 Document Revision</h3>
+<p>The <input class="field" type="text" data-field="wvpp_owner" aria-label="owner" placeholder="owner"><span class="print-value"></span> maintains the Workplace Violence Prevention Plan and incorporates approved changes resulting from
+continuous evaluation.</p>
+<p>Document revisions are identified using semantic versioning:</p>
+<table>
+<thead>
+<tr>
+<th>Revision Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Major</td>
+<td>Significant changes to program structure, policy, or responsibilities.</td>
+</tr>
+<tr>
+<td>Minor</td>
+<td>Additions or improvements to existing procedures and protective measures.</td>
+</tr>
+<tr>
+<td>Patch</td>
+<td>Administrative corrections and editorial changes that do not alter requirements.</td>
+</tr>
+</tbody>
+</table>
+<p>The document control table is updated with each revision.</p>
+<p>Revised plans are communicated to affected employees and made available in accordance with Chapter 2, Recordkeeping.</p>
+<p>Additional training resulting from document revisions is administered in accordance with Chapter 3, Employee Training.</p>
+
+</main>
+
+<div class="print-button-wrap">
+    <button class="print-button" type="button" onclick="window.print()">
+        Print / Save PDF
+    </button>
+</div>
+
+<script>
+document.addEventListener("input", event => {
+    const field = event.target;
+
+    if (!field.matches("[data-field]")) return;
+
+    for (const other of document.querySelectorAll("[data-field]")) {
+        if (other !== field && other.dataset.field === field.dataset.field) {
+            other.value = field.value;
+        }
+        other.nextElementSibling.textContent = other.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("[data-field]")) {
+        field.nextElementSibling.textContent = field.value;
+    }
+});
+</script>
+
+</body>
+</html>

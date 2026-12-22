@@ -14,3 +14,9 @@ Chemical hazards may occur as solids, liquids, gases, mists, dusts, fumes or vap
 | Controls | $hygen_chemical_controls |
 
 Complete the [Chemical Assessment](forms/CHEMICAL_ASSESSMENT.html) for applicable work activities.
+
+### 4.1 Internal Audit
+
+| Form | Purpose |
+|---|---|
+| [Internal Audit - Chemical Hazards](forms/CHEMICAL.html) | Audits this chapter with boolean questions. |

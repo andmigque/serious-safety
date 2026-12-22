@@ -14,3 +14,9 @@ Biological hazards include bacteria, viruses, fungi and other organisms. Potenti
 | Ventilation, isolation and PPE | $hygen_biological_controls |
 
 Complete the [Biological Assessment](forms/BIOLOGICAL_ASSESSMENT.html) for applicable work activities.
+
+### 5.1 Internal Audit
+
+| Form | Purpose |
+|---|---|
+| [Internal Audit - Biological Hazards](forms/BIOLOGICAL.html) | Audits this chapter with boolean questions. |

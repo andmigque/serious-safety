@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Industrial Hygiene Program</title>
+
+<style>
+:root {
+    --hud-bg: #0b1016;
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #f6f8fa;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #4b5c6f;
+    --line: #cfd8e3;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --hazard-soft: rgba(234, 179, 8, 0.14);
+    --signal: #0ea5e9;
+    --field-bg: #ffffff;
+    --field-border: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 3.5rem;
+    font: 16px/1.6 var(--sans);
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.08), transparent 45%),
+        linear-gradient(to right, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        var(--paper-bg);
+    background-size: 100% 100%, 24px 24px, 24px 24px, auto;
+}
+
+/* OSHA 2050 compact command bar */
+.instructions {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 920px;
+    margin: 0 auto 1.25rem;
+    padding: .6rem .95rem;
+    font-size: .82rem;
+    color: #dbe6f2;
+    background: rgba(11, 16, 22, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 10px 28px rgba(11, 16, 22, 0.22);
+}
+
+.instructions::before {
+    content: "IH";
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .08em;
+    color: var(--hazard);
+    padding: .2rem .45rem;
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    border-radius: 4px;
+    background: var(--hazard-soft);
+    white-space: nowrap;
+}
+
+.instructions p {
+    margin: 0;
+    flex: 1;
+}
+
+.instructions button,
+.print-button {
+    font-family: var(--mono);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 5px;
+    padding: .48rem .85rem;
+    margin: 0;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: filter .15s ease, transform .1s ease;
+}
+
+.instructions button:hover,
+.print-button:hover {
+    filter: brightness(1.06);
+}
+
+.instructions button:active,
+.print-button:active {
+    transform: translateY(1px);
+}
+
+/* Compliance sheet */
+main {
+    position: relative;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 2.75rem 3.25rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 14px 36px rgba(15, 23, 34, 0.08);
+}
+
+main::before {
+    display: block;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .08em;
+    color: var(--ink-muted);
+    padding-bottom: .75rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px dashed var(--line-strong);
+}
+
+@media (max-width: 680px) {
+    .instructions {
+        flex-wrap: wrap;
+    }
+
+    main {
+        padding: 1.5rem 1.15rem;
+    }
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: var(--ink);
+    line-height: 1.25;
+    margin-top: 2rem;
+    margin-bottom: .7rem;
+}
+
+main > h1:first-of-type {
+    margin-top: 0;
+    font-size: 2.4rem;
+    letter-spacing: -0.02em;
+    padding-left: .85rem;
+    border-left: 5px solid var(--hazard);
+}
+
+h2 {
+    font-size: 1.9rem;
+    margin-top: 3.5rem;
+    padding-bottom: .35rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+main > h2:first-child {
+    margin-top: 0;
+}
+
+h3 {
+    font-size: 1.3rem;
+}
+
+main > ol {
+    padding-left: 4.6rem;
+}
+
+main > ol > li {
+    margin-bottom: .5rem;
+}
+
+main > ol > li::marker {
+    content: "Rule " counter(list-item) "  ";
+    font-weight: 700;
+}
+
+p, ul, ol {
+    margin: 0 0 .95rem;
+}
+/* Lock table columns so long .field values wrap instead of widening the table */
+table {
+    table-layout: fixed;
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 1.5rem;
+}
+
+th, td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    padding: .5rem .65rem;
+    border: 1px solid var(--line-strong);
+    text-align: left;
+    vertical-align: top;
+}
+
+.field {
+    display: inline-block;
+    font: inherit;
+    color: inherit;
+    width: 20ch;
+    min-width: 0;
+    max-width: 100%;
+    padding: .15em .4em;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    vertical-align: baseline;
+}
+
+td .field {
+    width: 100%;
+}
+
+.print-value {
+    display: none;
+}
+
+th {
+    font-family: var(--mono);
+    font-size: .76rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    border-color: #263445;
+}
+
+tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.field:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
+}
+
+.field::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+}
+
+.print-button-wrap {
+    max-width: 920px;
+    margin: 1rem auto 0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+@page {
+    margin: 12mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .instructions, .print-button, .print-button-wrap {
+        display: none;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 1.5rem;
+        box-shadow: none;
+    }
+
+    .field {
+        display: none;
+    }
+
+    .print-value {
+        display: inline-block;
+        min-width: 8ch;
+        max-width: 100%;
+        padding: .15em .4em;
+        border: 1px solid var(--field-border);
+        border-radius: 3px;
+        background: var(--field-bg);
+        vertical-align: baseline;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    td .print-value {
+        width: 100%;
+    }
+
+    .print-value:empty::before {
+        content: "Not completed";
+        color: var(--ink-muted);
+    }
+
+    h1, h2, h3 {
+        break-after: avoid;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section class="instructions">
+    <p>Complete the fields, then save the completed program or individual chapter as a PDF.</p>
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+</section>
+
+<main>
+<h1>Industrial Hygiene Program</h1>
+<table>
+<thead>
+<tr>
+<th>Owner</th>
+<th>Date</th>
+<th>Semantic Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><input class="field" type="text" data-field="hygen_owner" aria-label="owner" placeholder="owner"><span class="print-value"></span></td>
+<td><input class="field" type="text" data-field="hygen_date" aria-label="date" placeholder="date"><span class="print-value"></span></td>
+<td><input class="field" type="text" data-field="hygen_semver" aria-label="semver" placeholder="semver"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<h2>1. Purpose and Scope</h2>
+<p><input class="field" type="text" data-field="company_name" aria-label="company name" placeholder="company name"><span class="print-value"></span> anticipates, recognizes, evaluates and controls environmental factors and stresses arising from work that may cause illness, impaired health or significant discomfort.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workplace and location</td>
+<td><input class="field" type="text" data-field="hygen_location" aria-label="location" placeholder="location"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Operations covered</td>
+<td><input class="field" type="text" data-field="hygen_operations" aria-label="operations" placeholder="operations"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Employees covered</td>
+<td><input class="field" type="text" data-field="hygen_employees" aria-label="employees" placeholder="employees"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<h3>1.1 Worksite Analysis</h3>
+<p>Identify jobs, workstations, operations and tasks that may cause exposure.</p>
+<h3>1.2 Air Contaminants</h3>
+<p>Recognize particulate, gas and vapor contaminants.</p>
+<h3>1.3 Chemical Hazards</h3>
+<p>Evaluate chemical toxicity, exposure routes, magnitude and duration.</p>
+<h3>1.4 Biological Hazards</h3>
+<p>Recognize exposure to infectious organisms and biological materials.</p>
+<h3>1.5 Physical Hazards</h3>
+<p>Evaluate noise, radiation, vibration, illumination and temperature.</p>
+<h3>1.6 Ergonomic Hazards</h3>
+<p>Evaluate task demands, repetition, lifting and workstation design.</p>
+<h3>1.7 Exposure Evaluation</h3>
+<p>Measure and evaluate worker exposures using appropriate methods.</p>
+<h3>1.8 Hazard Controls</h3>
+<p>Select engineering, work practice and administrative controls, with PPE as appropriate.</p>
+<h3>1.9 Continuous Evaluation</h3>
+<p>Review findings and verify corrective actions.</p>
+<h2>2. Worksite Analysis</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Worksite Analysis</td>
+<td><input class="field" type="text" data-field="hygen_analysis_owner" aria-label="analysis owner" placeholder="analysis owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Review all jobs, operations, work activities and workstations. Identify potential exposures, problem tasks and risks. Investigate how chemical and physical hazards affect worker health and recommend corrective actions.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Worksite analysis method</td>
+<td><input class="field" type="text" data-field="hygen_analysis_method" aria-label="analysis method" placeholder="analysis method"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Jobs and workstations</td>
+<td><input class="field" type="text" data-field="hygen_jobs" aria-label="jobs" placeholder="jobs"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Exposure sources</td>
+<td><input class="field" type="text" data-field="hygen_sources" aria-label="sources" placeholder="sources"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Corrective action procedure</td>
+<td><input class="field" type="text" data-field="hygen_corrective_actions" aria-label="corrective actions" placeholder="corrective actions"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Complete the <a href="../templates/forms/WORKSITE_ANALYSIS.html">Worksite Analysis</a> for applicable work activities.</p>
+<h3>2.1 Internal Audit</h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../templates/forms/WORKSITE.html">Internal Audit - Worksite Analysis</a></td>
+<td>Audits this chapter with boolean questions.</td>
+</tr>
+</tbody>
+</table>
+<h2>3. Air Contaminants</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Air Contaminants</td>
+<td><input class="field" type="text" data-field="hygen_air_owner" aria-label="air owner" placeholder="air owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Air contaminants include particulate matter and gases or vapors. Dusts arise from handling, crushing, grinding and heating materials. Fumes form when volatilized solids condense. Mists are suspended liquid droplets; aerosols may contain fine respirable particles. Fibers are elongated solid particles. Gases expand to occupy their enclosure; vapors arise from volatile substances.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dusts, fumes, mists, aerosols and fibers</td>
+<td><input class="field" type="text" data-field="hygen_particulates" aria-label="particulates" placeholder="particulates"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Gases and vapors</td>
+<td><input class="field" type="text" data-field="hygen_gases" aria-label="gases" placeholder="gases"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Tasks and sources</td>
+<td><input class="field" type="text" data-field="hygen_air_tasks" aria-label="air tasks" placeholder="air tasks"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Monitoring and controls</td>
+<td><input class="field" type="text" data-field="hygen_air_controls" aria-label="air controls" placeholder="air controls"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Complete the <a href="../templates/forms/AIR_CONTAMINANT_ASSESSMENT.html">Air Contaminant Assessment</a> for applicable work activities.</p>
+<h3>3.1 Internal Audit</h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../templates/forms/AIR_CONTAMINANTS.html">Internal Audit - Air Contaminants</a></td>
+<td>Audits this chapter with boolean questions.</td>
+</tr>
+</tbody>
+</table>
+<h2>4. Chemical Hazards</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chemical Hazards</td>
+<td><input class="field" type="text" data-field="hygen_chemical_owner" aria-label="chemical owner" placeholder="chemical owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Chemical hazards may occur as solids, liquids, gases, mists, dusts, fumes or vapors. Exposure can occur by inhalation, skin contact or absorption, and ingestion. Risk depends on toxicity and exposure magnitude and duration. Review current safety data sheets (SDS; called MSDS in the source) and appropriate hazard communication labels.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chemical inventory and SDS location</td>
+<td><input class="field" type="text" data-field="hygen_sds_location" aria-label="sds location" placeholder="sds location"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Exposure routes and tasks</td>
+<td><input class="field" type="text" data-field="hygen_chemical_routes" aria-label="chemical routes" placeholder="chemical routes"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Toxic effects and exposure conditions</td>
+<td><input class="field" type="text" data-field="hygen_chemical_effects" aria-label="chemical effects" placeholder="chemical effects"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Controls</td>
+<td><input class="field" type="text" data-field="hygen_chemical_controls" aria-label="chemical controls" placeholder="chemical controls"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Complete the <a href="../templates/forms/CHEMICAL_ASSESSMENT.html">Chemical Assessment</a> for applicable work activities.</p>
+<h3>4.1 Internal Audit</h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../templates/forms/CHEMICAL.html">Internal Audit - Chemical Hazards</a></td>
+<td>Audits this chapter with boolean questions.</td>
+</tr>
+</tbody>
+</table>
+<h2>5. Biological Hazards</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Biological Hazards</td>
+<td><input class="field" type="text" data-field="hygen_biological_owner" aria-label="biological owner" placeholder="biological owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Biological hazards include bacteria, viruses, fungi and other organisms. Potential exposures include work with animals, plants, food, laboratory materials, medical care and bodily fluids. Apply appropriate hygiene, handwashing, wound care, ventilation, protective equipment, waste disposal and isolation measures as applicable.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Biological agents and sources</td>
+<td><input class="field" type="text" data-field="hygen_biological_agents" aria-label="biological agents" placeholder="biological agents"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Affected tasks and exposure routes</td>
+<td><input class="field" type="text" data-field="hygen_biological_tasks" aria-label="biological tasks" placeholder="biological tasks"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Hygiene and waste procedures</td>
+<td><input class="field" type="text" data-field="hygen_biological_hygiene" aria-label="biological hygiene" placeholder="biological hygiene"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Ventilation, isolation and PPE</td>
+<td><input class="field" type="text" data-field="hygen_biological_controls" aria-label="biological controls" placeholder="biological controls"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Complete the <a href="../templates/forms/BIOLOGICAL_ASSESSMENT.html">Biological Assessment</a> for applicable work activities.</p>
+<h3>5.1 Internal Audit</h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../templates/forms/BIOLOGICAL.html">Internal Audit - Biological Hazards</a></td>
+<td>Audits this chapter with boolean questions.</td>
+</tr>
+</tbody>
+</table>
+<h2>6. Physical Hazards</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Physical Hazards</td>
+<td><input class="field" type="text" data-field="hygen_physical_owner" aria-label="physical owner" placeholder="physical owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Physical hazards include ionizing and nonionizing radiation, noise, vibration, illumination and temperature. Evaluate radiation controls with qualified personnel; time, distance and shielding may be appropriate depending on the source. Reduce noise through quieter equipment, enclosure, maintenance, vibration isolation, barriers and other feasible controls. Evaluate radiant heat and suitable shielding.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Radiation sources and controls</td>
+<td><input class="field" type="text" data-field="hygen_radiation" aria-label="radiation" placeholder="radiation"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Noise sources and controls</td>
+<td><input class="field" type="text" data-field="hygen_noise" aria-label="noise" placeholder="noise"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Vibration and illumination</td>
+<td><input class="field" type="text" data-field="hygen_vibration_illumination" aria-label="vibration illumination" placeholder="vibration illumination"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Temperature and heat controls</td>
+<td><input class="field" type="text" data-field="hygen_temperature" aria-label="temperature" placeholder="temperature"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Complete the <a href="../templates/forms/PHYSICAL_ASSESSMENT.html">Physical Assessment</a> for applicable work activities.</p>
+<h3>6.1 Internal Audit</h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../templates/forms/PHYSICAL.html">Internal Audit - Physical Hazards</a></td>
+<td>Audits this chapter with boolean questions.</td>
+</tr>
+</tbody>
+</table>
+<h2>7. Ergonomic Hazards</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ergonomic Hazards</td>
+<td><input class="field" type="text" data-field="hygen_ergonomic_owner" aria-label="ergonomic owner" placeholder="ergonomic owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Evaluate lifting, holding, pushing, walking, reaching, repetition, force, vibration and workstation design. Consider the physical and psychological demands of the task. Improve job and tool design, workstations, lighting, work practices and scheduling to reduce ergonomic hazards.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tasks and physical demands</td>
+<td><input class="field" type="text" data-field="hygen_ergonomic_tasks" aria-label="ergonomic tasks" placeholder="ergonomic tasks"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Workstation and tool design</td>
+<td><input class="field" type="text" data-field="hygen_workstation" aria-label="workstation" placeholder="workstation"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Repetition, force and posture</td>
+<td><input class="field" type="text" data-field="hygen_ergonomic_factors" aria-label="ergonomic factors" placeholder="ergonomic factors"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Engineering and work practice improvements</td>
+<td><input class="field" type="text" data-field="hygen_ergonomic_controls" aria-label="ergonomic controls" placeholder="ergonomic controls"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Complete the <a href="../templates/forms/ERGONOMIC_ASSESSMENT.html">Ergonomic Assessment</a> for applicable work activities.</p>
+<h3>7.1 Internal Audit</h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../templates/forms/ERGONOMIC.html">Internal Audit - Ergonomic Hazards</a></td>
+<td>Audits this chapter with boolean questions.</td>
+</tr>
+</tbody>
+</table>
+<h2>8. Exposure Evaluation</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exposure Evaluation</td>
+<td><input class="field" type="text" data-field="hygen_exposure_owner" aria-label="exposure owner" placeholder="exposure owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Use appropriate environmental monitoring and analytical methods to identify and evaluate worker exposure. Record the agent, task, exposure duration, sampling method, measured result and units. Identify applicable exposure criteria and their averaging periods before interpreting results. Do not assume that an unmeasured exposure is acceptable.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Monitoring methods and qualified personnel</td>
+<td><input class="field" type="text" data-field="hygen_monitoring" aria-label="monitoring" placeholder="monitoring"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Applicable exposure criteria and source</td>
+<td><input class="field" type="text" data-field="hygen_criteria" aria-label="criteria" placeholder="criteria"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Sampling and evaluation schedule</td>
+<td><input class="field" type="text" data-field="hygen_sampling" aria-label="sampling" placeholder="sampling"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Exposure records and communication</td>
+<td><input class="field" type="text" data-field="hygen_records" aria-label="records" placeholder="records"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Complete the <a href="../templates/forms/EXPOSURE_REGISTER.html">Exposure Register</a> for applicable work activities.</p>
+<h3>8.1 Internal Audit</h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../templates/forms/EXPOSURE.html">Internal Audit - Exposure Evaluation</a></td>
+<td>Audits this chapter with boolean questions.</td>
+</tr>
+</tbody>
+</table>
+<h2>9. Hazard Controls</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hazard Controls</td>
+<td><input class="field" type="text" data-field="hygen_controls_owner" aria-label="controls owner" placeholder="controls owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Prioritize elimination, substitution and engineering controls such as enclosure, isolation and general or local ventilation. Work practice controls include safe procedures, maintenance, housekeeping, supervision and restrictions on eating or drinking in regulated areas. Administrative controls include scheduling to reduce exposure. Where appropriate, use individually selected, fitted, maintained and replaced PPE when other controls are insufficient or being implemented.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Elimination and substitution</td>
+<td><input class="field" type="text" data-field="hygen_elimination" aria-label="elimination" placeholder="elimination"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Engineering controls</td>
+<td><input class="field" type="text" data-field="hygen_engineering" aria-label="engineering" placeholder="engineering"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Work practice controls</td>
+<td><input class="field" type="text" data-field="hygen_work_practices" aria-label="work practices" placeholder="work practices"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Administrative controls</td>
+<td><input class="field" type="text" data-field="hygen_administrative" aria-label="administrative" placeholder="administrative"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>PPE selection and maintenance</td>
+<td><input class="field" type="text" data-field="hygen_ppe" aria-label="ppe" placeholder="ppe"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Control effectiveness verification</td>
+<td><input class="field" type="text" data-field="hygen_verification" aria-label="verification" placeholder="verification"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Complete the <a href="../templates/forms/CONTROL_EVALUATION.html">Control Evaluation</a> for applicable work activities.</p>
+<h3>9.1 Internal Audit</h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../templates/forms/CONTROLS.html">Internal Audit - Hazard Controls</a></td>
+<td>Audits this chapter with boolean questions.</td>
+</tr>
+</tbody>
+</table>
+<h2>10. Continuous Evaluation</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Program Evaluation</td>
+<td><input class="field" type="text" data-field="hygen_evaluation_owner" aria-label="evaluation owner" placeholder="evaluation owner"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Document Ownership</td>
+<td><input class="field" type="text" data-field="hygen_owner" aria-label="owner" placeholder="owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Review worksite analyses, exposure evaluations and control effectiveness. Reassess when jobs, materials, equipment or conditions change, and document corrective actions and verification.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Workplace Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Review frequency</td>
+<td><input class="field" type="text" data-field="hygen_review_frequency" aria-label="review frequency" placeholder="review frequency"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Corrective action tracking</td>
+<td><input class="field" type="text" data-field="hygen_action_tracking" aria-label="action tracking" placeholder="action tracking"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Revision and communication</td>
+<td><input class="field" type="text" data-field="hygen_revision" aria-label="revision" placeholder="revision"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<h3>10.1 Internal Audit</h3>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../templates/forms/CONTINUOUS_EVALUATION.html">Internal Audit - Continuous Evaluation</a></td>
+<td>Audits this chapter with boolean questions.</td>
+</tr>
+</tbody>
+</table>
+<h3>10.2 Source</h3>
+<p>OSHA Office of Training and Education, Industrial Hygiene, supplied eight-page training guide. This program is an adaptation of general guidance, not a determination of compliance. Verify applicable current standards and obtain qualified evaluation where needed.</p>
+
+</main>
+
+<div class="print-button-wrap">
+    <button class="print-button" type="button" onclick="window.print()">
+        Print / Save PDF
+    </button>
+</div>
+
+<script>
+document.addEventListener("input", event => {
+    const field = event.target;
+
+    if (!field.matches("[data-field]")) return;
+
+    for (const other of document.querySelectorAll("[data-field]")) {
+        if (other !== field && other.dataset.field === field.dataset.field) {
+            other.value = field.value;
+        }
+        other.nextElementSibling.textContent = other.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("[data-field]")) {
+        field.nextElementSibling.textContent = field.value;
+    }
+});
+</script>
+
+</body>
+</html>

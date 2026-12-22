@@ -1,6 +1,5 @@
 from html import escape
 from pathlib import Path
-from shutil import copytree
 from string import Template
 import webbrowser
 
@@ -115,19 +114,14 @@ def render_chapter(markdown, layout):
     return Template(layout).substitute(body=body)
 
 
-def write_chapters(templates, content):
-    output = Path("plan/hygen").resolve()
-    output.mkdir(parents=True, exist_ok=True)
+def write_plan(templates, content, selected):
+    output = Path(__file__).resolve().with_name("plan.html")
     layout = (templates / "CHAPTER.html").read_text(encoding="utf-8")
 
-    for number, chapter in enumerate(chapters, 1):
-        path = output / f"{number:02d}_{Path(chapter).stem}.html"
-        path.write_text(render_chapter(content[templates / chapter], layout), encoding="utf-8")
+    markdown = "\n\n".join(content[templates / chapter] for chapter in selected)
+    markdown = markdown.replace("](forms/", "](../templates/forms/")
 
-    combined = "\n\n".join(content[templates / chapter] for chapter in chapters)
-    (output / "HYGEN.html").write_text(render_chapter(combined, layout), encoding="utf-8")
-
-    copytree(templates / "forms", output / "forms", dirs_exist_ok=True)
+    output.write_text(render_chapter(markdown, layout), encoding="utf-8")
     return output
 
 
@@ -145,14 +139,12 @@ def main():
         action = select_action()
 
         if action == actions[0]:
-            output = write_chapters(templates, content)
-
             choices = [
-                questionary.Choice("All — Complete Industrial Hygiene Program", value="HYGEN.html"),
+                questionary.Choice("All — Complete Industrial Hygiene Program", value="ALL"),
             ] + [
                 questionary.Choice(
                     f"{number}. {titles[number - 1]}",
-                    value=f"{number:02d}_{Path(chapter).stem}.html",
+                    value=chapter,
                 )
                 for number, chapter in enumerate(chapters, 1)
             ] + ["Back"]
@@ -168,9 +160,12 @@ def main():
                 if selected == "Back":
                     break
 
-                webbrowser.open((output / selected).as_uri())
+                output = write_plan(
+                    templates, content, chapters if selected == "ALL" else [selected]
+                )
+                webbrowser.open(output.as_uri())
 
-                if selected == "HYGEN.html":
+                if selected == "ALL":
                     next_chapter = "Back"
                     continue
 
@@ -197,8 +192,8 @@ def main():
             typer.echo(content[selected])
 
         elif action == actions[2]:
-            output = write_chapters(templates, content)
-            typer.echo(f"Program chapters and forms saved to {output}")
+            output = write_plan(templates, content, chapters)
+            typer.echo(f"Program saved to {output}")
 
         elif action == actions[3]:
             return

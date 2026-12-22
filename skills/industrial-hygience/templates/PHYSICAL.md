@@ -14,3 +14,9 @@ Physical hazards include ionizing and nonionizing radiation, noise, vibration, i
 | Temperature and heat controls | $hygen_temperature |
 
 Complete the [Physical Assessment](forms/PHYSICAL_ASSESSMENT.html) for applicable work activities.
+
+### 6.1 Internal Audit
+
+| Form | Purpose |
+|---|---|
+| [Internal Audit - Physical Hazards](forms/PHYSICAL.html) | Audits this chapter with boolean questions. |

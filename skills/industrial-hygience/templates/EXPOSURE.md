@@ -14,3 +14,9 @@ Use appropriate environmental monitoring and analytical methods to identify and 
 | Exposure records and communication | $hygen_records |
 
 Complete the [Exposure Register](forms/EXPOSURE_REGISTER.html) for applicable work activities.
+
+### 8.1 Internal Audit
+
+| Form | Purpose |
+|---|---|
+| [Internal Audit - Exposure Evaluation](forms/EXPOSURE.html) | Audits this chapter with boolean questions. |

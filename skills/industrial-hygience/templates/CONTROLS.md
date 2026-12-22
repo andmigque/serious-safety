@@ -16,3 +16,9 @@ Prioritize elimination, substitution and engineering controls such as enclosure,
 | Control effectiveness verification | $hygen_verification |
 
 Complete the [Control Evaluation](forms/CONTROL_EVALUATION.html) for applicable work activities.
+
+### 9.1 Internal Audit
+
+| Form | Purpose |
+|---|---|
+| [Internal Audit - Hazard Controls](forms/CONTROLS.html) | Audits this chapter with boolean questions. |

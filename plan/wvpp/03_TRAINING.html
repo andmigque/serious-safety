@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workplace Violence Prevention Plan — OSHA 2050</title>
+
+<style>
+:root {
+    --hud-bg: #0b1016;
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #f6f8fa;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #4b5c6f;
+    --line: #cfd8e3;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --hazard-soft: rgba(234, 179, 8, 0.14);
+    --signal: #0ea5e9;
+    --field-bg: #fffbeb;
+    --field-border: #d97706;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 3.5rem;
+    font: 15px/1.62 var(--sans);
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.08), transparent 45%),
+        linear-gradient(to right, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        var(--paper-bg);
+    background-size: 100% 100%, 24px 24px, 24px 24px, auto;
+}
+
+/* OSHA 2050 compact command bar */
+.instructions {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 920px;
+    margin: 0 auto 1.25rem;
+    padding: .6rem .95rem;
+    font-size: .82rem;
+    color: #dbe6f2;
+    background: rgba(11, 16, 22, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 10px 28px rgba(11, 16, 22, 0.22);
+}
+
+.instructions::before {
+    content: "WVPP";
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .08em;
+    color: var(--hazard);
+    padding: .2rem .45rem;
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    border-radius: 4px;
+    background: var(--hazard-soft);
+    white-space: nowrap;
+}
+
+.instructions p {
+    margin: 0;
+    flex: 1;
+}
+
+.instructions button,
+.print-button {
+    font-family: var(--mono);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 5px;
+    padding: .48rem .85rem;
+    margin: 0;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: filter .15s ease, transform .1s ease;
+}
+
+.instructions button:hover,
+.print-button:hover {
+    filter: brightness(1.06);
+}
+
+.instructions button:active,
+.print-button:active {
+    transform: translateY(1px);
+}
+
+/* Compliance sheet */
+main {
+    position: relative;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 2.75rem 3.25rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 14px 36px rgba(15, 23, 34, 0.08);
+}
+
+main::before {
+    display: block;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .08em;
+    color: var(--ink-muted);
+    padding-bottom: .75rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px dashed var(--line-strong);
+}
+
+@media (max-width: 680px) {
+    .instructions {
+        flex-wrap: wrap;
+    }
+
+    main {
+        padding: 1.5rem 1.15rem;
+    }
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: var(--ink);
+    line-height: 1.25;
+    margin-top: 2rem;
+    margin-bottom: .7rem;
+}
+
+main > h1:first-of-type {
+    margin-top: 0;
+    font-size: 1.8rem;
+    letter-spacing: -0.02em;
+    padding-left: .85rem;
+    border-left: 5px solid var(--hazard);
+}
+
+h2 {
+    font-size: 1.22rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding-bottom: .35rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+h3 {
+    font-family: var(--mono);
+    font-size: .95rem;
+    color: #0369a1;
+}
+
+p, ul, ol {
+    margin: 0 0 .95rem;
+}
+/* Lock table columns so long .field values wrap instead of widening the table */
+table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+th, td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.field {
+    display: inline-block;
+    font: inherit;
+    color: inherit;
+    width: 20ch;
+    min-width: 0;
+    max-width: 100%;
+    padding: .15em .4em;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    vertical-align: baseline;
+}
+
+td .field {
+    width: 100%;
+}
+
+.print-value {
+    display: none;
+}
+
+th {
+    font-family: var(--mono);
+    font-size: .76rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    border-color: #263445;
+}
+
+tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.field:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
+}
+
+.field::placeholder {
+    color: #78550f;
+    opacity: 1;
+}
+
+.print-button-wrap {
+    max-width: 920px;
+    margin: 1rem auto 0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+@page {
+    margin: 12mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .instructions, .print-button, .print-button-wrap {
+        display: none;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 1.5rem;
+        box-shadow: none;
+    }
+
+    .field {
+        display: none;
+    }
+
+    .print-value {
+        display: inline-block;
+        min-width: 8ch;
+        max-width: 100%;
+        padding: .15em .4em;
+        border: 1px solid var(--field-border);
+        border-radius: 3px;
+        background: var(--field-bg);
+        vertical-align: baseline;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    td .print-value {
+        width: 100%;
+    }
+
+    .print-value:empty::before {
+        content: "Not completed";
+        color: #78550f;
+    }
+
+    h1, h2, h3 {
+        break-after: avoid;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section class="instructions">
+    <p>Complete the highlighted fields, save each chapter as a PDF,
+    and upload the collected PDFs to your AI assistant for final assembly.</p>
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+</section>
+
+<main>
+<h2>3. Employee Training</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Employee Training</td>
+<td><input class="field" type="text" data-field="wvpp_training_owner" aria-label="training owner" placeholder="training owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p>Establishes training requirements to ensure employees can recognize, prevent, report, and respond to workplace violence.</p>
+<h3>3.1 Training Administration</h3>
+<p>The <input class="field" type="text" data-field="wvpp_training_owner" aria-label="training owner" placeholder="training owner"><span class="print-value"></span> is responsible for administering
+workplace violence prevention training at <input class="field" type="text" data-field="company_name" aria-label="company name" placeholder="company name"><span class="print-value"></span>.</p>
+<p>Training is provided during working hours in a manner appropriate to employee language, literacy, and job responsibilities.</p>
+<h3>3.2 Training Schedule</h3>
+<table>
+<thead>
+<tr>
+<th>Training Event</th>
+<th>Frequency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Initial employee training</td>
+<td>Upon initial assignment</td>
+</tr>
+<tr>
+<td>Refresher training</td>
+<td><input class="field" type="text" data-field="wvpp_training_frequency" aria-label="training frequency" placeholder="training frequency"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Changes to workplace conditions</td>
+<td>Upon identification of new risks</td>
+</tr>
+<tr>
+<td>Changes to prevention procedures</td>
+<td>Upon implementation</td>
+</tr>
+<tr>
+<td>Corrective training</td>
+<td>Following identified deficiencies</td>
+</tr>
+</tbody>
+</table>
+<h3>3.3 Employee Training Curriculum</h3>
+<p>Workplace violence prevention training covers the following
+subjects:</p>
+<table>
+<thead>
+<tr>
+<th>Subject</th>
+<th>Learning Objective</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workplace Violence</td>
+<td>Recognize prohibited behavior and potential threats.</td>
+</tr>
+<tr>
+<td>Prevention</td>
+<td>Understand workplace protective measures and prevention procedures.</td>
+</tr>
+<tr>
+<td>De-escalation</td>
+<td>Recognize escalating behavior and apply safe de-escalation techniques.</td>
+</tr>
+<tr>
+<td>Incident Reporting</td>
+<td>Understand reporting procedures and protections against retaliation.</td>
+</tr>
+<tr>
+<td>Emergency Response</td>
+<td>Respond safely to immediate threats and violent incidents.</td>
+</tr>
+<tr>
+<td>Employee Support</td>
+<td>Identify available assistance and post-incident resources.</td>
+</tr>
+</tbody>
+</table>
+<h3>3.4 Management Training</h3>
+<p>Supervisors and managers receive additional training covering:</p>
+<ul>
+<li>Recognition and evaluation of reported threats.</li>
+<li>Implementation of workplace protective measures.</li>
+<li>Response to employee safety concerns.</li>
+<li>Incident investigation and documentation.</li>
+<li>Corrective action administration.</li>
+<li>Protection against retaliation.</li>
+<li>Assistance for employees affected by workplace violence.</li>
+</ul>
+<h3>3.5 Training Methods</h3>
+<p>Training is delivered through the following methods:</p>
+<p><input class="field" type="text" data-field="wvpp_training_methods" aria-label="training methods" placeholder="training methods"><span class="print-value"></span></p>
+<p>Employees are provided opportunities to ask questions, discuss workplace-specific concerns, and demonstrate their understanding of prevention and response procedures.</p>
+<h3>3.6 Training Records</h3>
+<p>Employee training completion is documented using the
+following forms:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="forms/TRAINING_ATTENDANCE.html">Training Attendance</a></td>
+<td>Documents training participation.</td>
+</tr>
+<tr>
+<td><a href="forms/TRAINING_EVALUATION.html">Training Evaluation</a></td>
+<td>Documents employee comprehension and training effectiveness.</td>
+</tr>
+</tbody>
+</table>
+<p>Training records are maintained in accordance with Chapter 2, Recordkeeping.</p>
+
+</main>
+
+<div class="print-button-wrap">
+    <button class="print-button" type="button" onclick="window.print()">
+        Print / Save PDF
+    </button>
+</div>
+
+<script>
+document.addEventListener("input", event => {
+    const field = event.target;
+
+    if (!field.matches("[data-field]")) return;
+
+    for (const other of document.querySelectorAll("[data-field]")) {
+        if (other !== field && other.dataset.field === field.dataset.field) {
+            other.value = field.value;
+        }
+        other.nextElementSibling.textContent = other.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("[data-field]")) {
+        field.nextElementSibling.textContent = field.value;
+    }
+});
+</script>
+
+</body>
+</html>
