@@ -20,6 +20,8 @@ $company_name recognizes four primary categories of workplace violence:
 
 ### 6.2 Prohibited Behavior
 
+The following behaviors are prohibited:
+
 - Physical assault and attempted physical assault.
 - Threats of physical harm.
 - Intimidation and coercion.
@@ -31,6 +33,10 @@ $company_name recognizes four primary categories of workplace violence:
 These prohibitions apply to in-person conduct and electronic communications associated with the workplace.
 
 ### 6.3 Physical Security
+
+$company_name maintains physical security measures appropriate
+to its facilities, operations, and employee exposure to
+workplace violence.
 
 | Security Measure | Implementation |
 |---|---|
@@ -44,6 +50,9 @@ These prohibitions apply to in-person conduct and electronic communications asso
 Physical security measures are maintained in operational condition and evaluated for effectiveness.
 
 ### 6.4 Administrative Controls
+
+$company_name implements administrative controls to reduce
+employee exposure to workplace violence.
 
 | Control | Implementation |
 |---|---|
@@ -86,6 +95,9 @@ Employees are not required to continue de-escalation attempts when doing so woul
 ### 6.7 Protective Measures Inspection
 
 Physical security and administrative controls are inspected at $wvpp_security_inspection_frequency intervals.
+
+Inspection results and identified deficiencies are documented
+using the following form:
 
 | Form | Description |
 |---|---|

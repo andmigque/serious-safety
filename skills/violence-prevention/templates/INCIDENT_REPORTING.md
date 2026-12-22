@@ -9,6 +9,9 @@ Establishes procedures for reporting workplace violence, threats, intimidation, 
 
 ### 7.1 Reporting Channels
 
+$company_name maintains the following channels for reporting
+workplace violence concerns and incidents:
+
 | Reporting Channel | Contact |
 |---|---|
 | Primary telephone | $wvpp_reporting_phone |
@@ -19,6 +22,8 @@ Establishes procedures for reporting workplace violence, threats, intimidation, 
 Employees may use an alternate reporting channel when their immediate supervisor or designated reporting contact is involved in the reported incident.
 
 ### 7.2 Reportable Incidents
+
+Workplace violence incident reporting includes:
 
 - Physical violence and attempted physical violence.
 - Verbal, written, and electronic threats.
@@ -34,11 +39,15 @@ Incidents are reported regardless of whether an injury or illness occurred.
 
 Employees report workplace violence incidents as soon as it is safe to do so.
 
+Reports are documented using the following form:
+
 | Form | Description |
 |---|---|
 | [Workplace Violence Incident Report](forms/VIOLENCE_INCIDENT_REPORT.html) | Documents incidents, threats, near misses, witnesses, and immediate protective actions. |
 
-Employees experiencing an immediate threat follow Chapter 8, Emergency Response, before completing an incident report.
+Employees experiencing an immediate threat follow the
+procedures established in Chapter 8, Emergency Response,
+before completing an incident report.
 
 ### 7.4 Report Administration
 

@@ -16,6 +16,9 @@ Establishes procedures for protecting employees, communicating emergencies, and 
 
 ### 8.1 Emergency Communications
 
+$company_name maintains the following emergency notification
+and communication systems:
+
 | Communication System | Implementation |
 |---|---|
 | Emergency notification | $wvpp_emergency_notification |
@@ -28,6 +31,9 @@ Emergency communications provide employees with information regarding the nature
 
 ### 8.2 Immediate Response
 
+Employees encountering an immediate threat of workplace
+violence prioritize personal safety and the safety of others.
+
 Employees shall:
 
 - Withdraw from threatening situations when safe to do so.
@@ -38,6 +44,9 @@ Employees shall:
 - Avoid physically intervening in violent incidents unless necessary for immediate self-protection.
 
 ### 8.3 Evacuation and Shelter
+
+$company_name maintains designated evacuation routes,
+assembly locations, and shelter arrangements.
 
 | Protective Measure | Location or Procedure |
 |---|---|
@@ -67,7 +76,10 @@ Employees provide first aid within the limits of their training and only when co
 
 ### 8.5 Emergency Coordination
 
-The $wvpp_response_owner coordinates the organizational response, including:
+The $wvpp_response_owner coordinates the organizational
+response to workplace violence emergencies.
+
+Emergency coordination includes:
 
 - Activating emergency notification systems.
 - Coordinating with emergency services and law enforcement.
@@ -81,7 +93,17 @@ The $wvpp_response_owner coordinates the organizational response, including:
 
 Emergency response procedures are exercised at $wvpp_emergency_drill_frequency intervals.
 
-Emergency exercises evaluate notification effectiveness, employee understanding, evacuation and shelter arrangements, employee accountability, coordination, and accessibility of emergency resources.
+Emergency exercises evaluate:
+
+- Emergency notification effectiveness.
+- Employee understanding of protective procedures.
+- Evacuation and shelter arrangements.
+- Employee accountability.
+- Coordination among designated response personnel.
+- Accessibility of emergency resources.
+
+Exercise results and identified deficiencies are documented
+using the following form:
 
 | Form | Description |
 |---|---|
@@ -93,4 +115,8 @@ Exercise records are maintained in accordance with Chapter 2, Recordkeeping.
 
 Following stabilization of the emergency, management coordinates incident reporting, investigation, employee support, and restoration of workplace operations.
 
-Incident reporting follows Chapter 7. Investigation and employee support follow Chapter 9.
+Incident reporting is conducted in accordance with Chapter 7,
+Incident Reporting.
+
+Investigation and employee support are conducted in accordance
+with Chapter 9, Incident Investigation and Support.

@@ -10,15 +10,21 @@ Establishes requirements for reviewing the effectiveness of the Workplace Violen
 
 ### 10.1 Evaluation Schedule
 
+$company_name evaluates the Workplace Violence Prevention
+Plan according to the following schedule:
+
 | Evaluation Event | Frequency |
 |---|---|
-| Scheduled evaluation | $wvpp_evaluation_frequency |
+| Scheduled continuous evaluation | $wvpp_evaluation_frequency |
 | Significant workplace violence incident | Following investigation |
 | Changes to workplace operations | Upon implementation |
 | Changes to regulatory requirements | Upon applicability |
 | Identified program deficiencies | Upon identification |
 
 ### 10.2 Performance Indicators
+
+Program effectiveness is evaluated using the following
+performance indicators:
 
 | Indicator | Measurement |
 |---|---|
@@ -36,6 +42,10 @@ An increase in reported incidents does not independently establish a decline in 
 
 ### 10.3 Program Review
 
+The $wvpp_evaluation_owner evaluates the implementation
+and effectiveness of each chapter of the Workplace Violence
+Prevention Plan.
+
 | Chapter | Evaluation Criteria |
 |---|---|
 | Purpose and Scope | Policy relevance and organizational coverage |
@@ -50,16 +60,21 @@ An increase in reported incidents does not independently establish a decline in 
 
 ### 10.4 Employee Feedback
 
-Employees are provided opportunities to contribute through:
+Employees are provided opportunities to contribute to
+continuous evaluation through:
 
 - Feedback on workplace protective measures.
 - Recommendations for improving prevention procedures.
 - Feedback on training and emergency preparedness.
 - Identification of unresolved workplace safety concerns.
 
-Employee feedback is considered during evaluation and development of program improvements.
+Employee feedback is considered during the evaluation
+and development of program improvements.
 
 ### 10.5 Evaluation Records
+
+Continuous evaluation findings are documented using the
+following forms:
 
 | Form | Description |
 |---|---|
@@ -80,7 +95,10 @@ Continuous improvement is achieved through the evaluation of program performance
 
 ### 10.7 Document Revision
 
-The $wvpp_owner maintains the Workplace Violence Prevention Plan and incorporates approved changes resulting from evaluations.
+The $wvpp_owner maintains the Workplace Violence Prevention Plan and incorporates approved changes resulting from
+continuous evaluation.
+
+Document revisions are identified using semantic versioning:
 
 | Revision Type | Description |
 |---|---|

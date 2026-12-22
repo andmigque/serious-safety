@@ -10,6 +10,9 @@ records.
 
 ### 2.1 Records Administration
 
+The $wvpp_records_owner is responsible for maintaining records
+associated with the Workplace Violence Prevention Plan.
+
 Records are maintained at $wvpp_records_location.
 
 Workplace violence records include reported threats, incidents,
