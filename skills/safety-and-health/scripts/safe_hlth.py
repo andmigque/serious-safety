@@ -63,7 +63,7 @@ chapters = [
 
 titles = [
     "Purpose and Scope",
-    "Management Leadership",
+    "Management Commitment and Accountability",
     "Worker Participation",
     "Hazard Identification and Assessment",
     "Hazard Prevention and Control",
