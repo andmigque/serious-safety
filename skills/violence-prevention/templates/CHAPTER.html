@@ -177,22 +177,29 @@ h3 {
 p, ul, ol {
     margin: 0 0 .95rem;
 }
-
-/* Telemetry tables */
+/* Lock table columns so long .field values wrap instead of widening the table */
 table {
-    border-collapse: collapse;
+    table-layout: fixed;
     width: 100%;
-    margin: 1.1rem 0 1.4rem;
-    font-size: .9rem;
-    border: 1px solid var(--hud-panel);
 }
 
 th, td {
-    border: 1px solid var(--line);
-    padding: .62rem .75rem;
-    text-align: left;
-    vertical-align: top;
+    min-width: 0;
     overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* Keep .field inside narrow cells without forcing horizontal expansion */
+.field {
+    display: inline;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    min-width: 0;
+    max-width: 100%;
+    padding: .08em .42em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 th {
@@ -207,24 +214,6 @@ th {
 
 tbody tr:nth-child(even) td {
     background: #f8fafc;
-}
-
-/* Highlighted telemetry inputs */
-.field {
-    display: inline-block;
-    min-width: 8ch;
-    max-width: 100%;
-    padding: .04em .42em;
-    font-family: var(--mono);
-    font-size: .9em;
-    color: var(--ink);
-    background: var(--field-bg);
-    border: 1px solid var(--field-border);
-    border-left: 3px solid var(--hazard);
-    border-radius: 3px;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    vertical-align: baseline;
 }
 
 .field:focus {
