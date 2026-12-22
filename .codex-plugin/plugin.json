@@ -1,0 +1,21 @@
+{
+  "name": "serious-safety",
+  "version": "4.0.0",
+  "description": "Use Serious Safety to search OSHA publications, look up Review Commission rules or draft a workplace safety plan. Run the skills in ChatGPT or from a terminal.",
+  "author": {
+    "name": "Andres Quesada"
+  },
+  "interface": {
+    "displayName": "serious-safety",
+    "shortDescription": "Use Serious Safety to search OSHA publications, look up Review Commission rules or draft a workplace safety plan. Run the skills in ChatGPT or from a terminal.",
+    "longDescription": "Use Serious Safety to search OSHA publications, look up Review Commission rules or draft a workplace safety plan. Run the skills in ChatGPT or from a terminal.",
+    "developerName": "Workspace upload",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": "Can you help me generate a safety and health program plan?",
+    "composerIcon": "./assets/serious-safety.svg",
+    "logo": "./assets/serious-safety.svg"
+  },
+  "keywords": ["safety","osha","labor"],
+  "skills": "./skills"
+}

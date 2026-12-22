@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="15%">
+      <stop offset="0%" stop-color="#1E6FD9" />
+      <stop offset="55%" stop-color="#0F52BA" />
+      <stop offset="100%" stop-color="#082E6B" />
+    </linearGradient>
+
+    
+    <linearGradient id="helmetMain" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+    <linearGradient id="helmetRib" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <linearGradient id="brimGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+  </defs>
+
+  
+  <path d="M128 238 C75 211 47 162 47 104 L128 104 L209 104 C209 162 181 211 128 238 Z" fill="#0B192C" />
+
+  
+  <path d="M128 233 C80 208 53 162 53 108 L128 108 L203 108 C203 162 176 208 128 233 Z" fill="#F59E0B" />
+
+  
+  <path d="M128 222 C87 199 63 157 63 112 L193 112 C193 157 169 199 128 222 Z" fill="url(#shieldGrad)" />
+
+  
+  <path d="M63 112 L193 112 L193 121 C171 117 150 115 128 115 C106 115 85 117 63 121 Z" fill="#051329" opacity="0.45" />
+
+  
+  <path d="M90 154 L116 180 L169 127 L157 115 L116 156 L102 142 Z" fill="#FFFFFF" />
+
+  
+  <path d="M54 96 C54 50 86 24 128 24 C170 24 202 50 202 96 Z" fill="url(#helmetMain)" />
+
+  
+  <path d="M92 96 C94 64 102 44 112 34 L102 32 C88 46 78 68 76 96 Z" fill="#D97706" opacity="0.5" />
+  <path d="M164 96 C162 64 154 44 144 34 L154 32 C168 46 178 68 180 96 Z" fill="#92400E" opacity="0.35" />
+
+  
+  <path d="M112 96 L116 28 C116 22 121 18 128 18 C135 18 140 22 140 28 L144 96 Z" fill="url(#helmetRib)" />
+
+  
+  <path d="M128 18 C135 18 140 22 140 28 L144 96 L128 96 Z" fill="#D97706" opacity="0.25" />
+
+  
+  <rect x="48" y="92" width="160" height="8" rx="2" fill="#0B192C" />
+
+  
+  <path d="M28 106 C28 102 32 98 38 98 L218 98 C224 98 228 102 228 106 C228 110 224 112 218 112 C188 108 158 106 128 106 C98 106 68 108 38 112 C32 112 28 110 28 106 Z" fill="url(#brimGrad)" />
+
+  
+  <path d="M38 99 L218 99" stroke="#FDE68A" stroke-width="1.5" stroke-linecap="round" opacity="0.7" />
+</svg>
