@@ -81,7 +81,7 @@ Establishes procedures for investigating incidents, identifying
 contributing factors, implementing corrective actions, and
 providing support to affected employees.
 
-## 10. Program Evaluation
+## 10. Continuous Evaluation
 
 Establishes requirements for reviewing the effectiveness of
 the Workplace Violence Prevention Plan and implementing

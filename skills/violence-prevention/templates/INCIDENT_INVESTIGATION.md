@@ -18,7 +18,8 @@ Investigators with a personal involvement or conflict of interest are excluded f
 
 ### 9.2 Investigation Procedures
 
-The $wvpp_investigation_owner coordinates the collection and evaluation of:
+The $wvpp_investigation_owner coordinates the collection
+and evaluation of incident information, including:
 
 - Original incident reports.
 - Statements from affected employees.
@@ -30,6 +31,9 @@ The $wvpp_investigation_owner coordinates the collection and evaluation of:
 - Applicable policies and procedures.
 
 Investigations establish the circumstances surrounding the incident, contributing factors, and deficiencies in existing prevention and control measures.
+
+Investigation findings are documented using the following
+form:
 
 | Form | Description |
 |---|---|
@@ -60,6 +64,8 @@ Corrective actions are tracked through completion and verified for effectiveness
 
 $company_name provides appropriate assistance to employees affected by workplace violence, including employees who witness violent incidents.
 
+The following support resources are available:
+
 | Support Resource | Contact or Access Procedure |
 |---|---|
 | Employee Assistance Program | $wvpp_eap_contact |
@@ -72,7 +78,10 @@ Employee support is coordinated according to individual needs and the circumstan
 
 ### 9.5 Return to Work
 
-Management coordinates appropriate return-to-work arrangements, which may include:
+Management coordinates appropriate return-to-work
+arrangements for employees affected by workplace violence.
+
+Arrangements may include:
 
 - Temporary modification of work assignments.
 - Modification of work schedules or locations.
