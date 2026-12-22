@@ -16,8 +16,12 @@ Serious Safety is also a modern python TUI application. Using ChatGPT or an `apt
 
 </h3>
 
+<h4 align="center" style="color:#b7791f">
+
 - Generate a Workplace Violence Prevention Program
 - Generate Hazmat Labels
 - Search a vast library of offline capable OSHA documentation
+
+</h4>
 
 
