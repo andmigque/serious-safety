@@ -1,0 +1,34 @@
+[project]
+name = "industrial-hygience"
+version = "0.1.0"
+description = "[Plan output] Build an industrial hygiene program and exposure assessment forms."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "rapidfuzz",
+    "markdown-it-py",
+]
+
+[project.scripts]
+hygen = "hygen:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+package-dir = {"" = "scripts", hygen_resources = "."}
+packages = ["hygen_resources"]
+py-modules = ["hygen"]
+
+[tool.setuptools.package-data]
+hygen_resources = [
+    "templates/*.md",
+    "templates/*.html",
+    "templates/forms/*.html",
+]
+
+[tool.setuptools.exclude-package-data]
+hygen_resources = ["templates/AGENTS.md"]
