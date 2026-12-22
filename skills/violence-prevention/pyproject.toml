@@ -7,6 +7,8 @@ dependencies = [
     "typer",
     "questionary",
     "jsonschema",
+    "rapidfuzz",
+    "markdown-it-py",
 ]
 
 [project.scripts]
@@ -27,6 +29,8 @@ wvpp_resources = [
     "data/wvpp.json",
     "schema/wvpp.schema.json",
     "templates/*.md",
+    "templates/*.html",
+    "templates/forms/*.html",
 ]
 
 [tool.setuptools.exclude-package-data]

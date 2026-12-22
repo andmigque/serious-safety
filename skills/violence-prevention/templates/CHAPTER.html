@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workplace Violence Prevention Plan</title>
+<style>
+body{font:16px/1.6 system-ui,sans-serif;color:#18232d;max-width:900px;margin:2rem auto;padding:0 1rem}
+h1,h2,h3{line-height:1.3}
+table{border-collapse:collapse;width:100%;margin:1rem 0}
+th,td{border:1px solid #aab5bf;padding:.65rem;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th{background:#edf1f4}
+.instructions{background:#edf1f4;padding:1rem;border-radius:6px}
+.field{display:inline-block;min-width:8ch;max-width:100%;padding:0 .35em;border:1px solid #52758d;border-radius:3px;background:#f1f8fc;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:baseline}
+.field:empty::before{content:attr(data-placeholder);color:#536775}
+button{font:inherit;padding:.6rem 1rem;cursor:pointer}
+@media print{.instructions,.print-button{display:none}body{margin:0;padding:0;font-size:11pt;max-width:none}.field{display:inline;border:0;background:none;padding:0}.field:empty::before{content:"Not completed";color:inherit}h2,h3{break-after:avoid}tr{break-inside:avoid}thead{display:table-header-group}}
+</style>
+</head>
+<body>
+<section class="instructions">
+<h2>Instructions</h2>
+<p>Read this chapter and complete the highlighted fields as you progress. Repeated fields within this chapter update together.</p>
+<p>When finished, select Print / Save PDF and choose Save as PDF in your browser's print dialog. Retain the completed PDF with your other plan chapters.</p>
+<p>Once all chapters have been completed, provide the collected PDFs to your AI assistant for assembly into a complete Workplace Violence Prevention Plan. Entries are not saved automatically.</p>
+<button type="button" onclick="window.print()">Print / Save PDF</button>
+</section>
+<main>$body</main>
+<button class="print-button" type="button" onclick="window.print()">Print / Save PDF</button>
+<script>
+document.addEventListener("input", event => {
+    const field = event.target;
+    if (!field.matches("[data-field]")) return;
+    for (const other of document.querySelectorAll("[data-field]")) {
+        if (other !== field && other.dataset.field === field.dataset.field) {
+            other.textContent = field.innerText;
+        }
+    }
+});
+</script>
+</body>
+</html>
