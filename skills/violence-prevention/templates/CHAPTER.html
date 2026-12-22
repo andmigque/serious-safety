@@ -243,34 +243,29 @@ tbody tr:nth-child(even) td {
     justify-content: flex-end;
 }
 
+@page {
+    margin: 12mm;
+}
+
 @media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
     .instructions, .print-button, .print-button-wrap {
         display: none;
     }
 
     body {
-        background: #ffffff;
         margin: 0;
         padding: 0;
-        font-size: 10.5pt;
-        color: #000000;
     }
 
     main {
         max-width: none;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
+        padding: 1.5rem;
         box-shadow: none;
-    }
-
-    main::before {
-        border-bottom-style: solid;
-    }
-
-    th {
-        color: #000000;
-        background: #e2e8f0;
     }
 
     .field {
@@ -278,16 +273,28 @@ tbody tr:nth-child(even) td {
     }
 
     .print-value {
-        display: inline;
+        display: inline-block;
+        min-width: 8ch;
+        max-width: 100%;
+        padding: .15em .4em;
+        border: 1px solid var(--field-border);
+        border-radius: 3px;
+        background: var(--field-bg);
+        vertical-align: baseline;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
 
-    .print-value:empty::before {
-        content: "Not completed";
+    td .print-value {
+        width: 100%;
     }
 
-    h2, h3 {
+    .print-value:empty::before {
+        content: "Not completed";
+        color: #78550f;
+    }
+
+    h1, h2, h3 {
         break-after: avoid;
     }
 
