@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hazard Communication Label</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:0 1rem 2rem;background:#eef2f5;color:#111822;font:16px/1.5 system-ui,sans-serif}
+header{max-width:920px;margin:0 auto 1rem;padding:.65rem 1rem;background:#111822;color:white;border-top:3px solid #eab308;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+header p{flex:1;margin:0;font-size:.85rem}
+button{background:#eab308;color:#111822;border:0;border-radius:4px;padding:.6rem 1rem;font-weight:700;cursor:pointer}
+main{max-width:920px;margin:auto;background:white;border:2px solid #111822;padding:1.5rem}
+h1{margin:0 0 .8rem;font-size:1.4rem;border-bottom:3px solid #eab308}
+h2{font-size:1rem;margin:1rem 0 .3rem}
+input[type=text],textarea,select{font:inherit;width:100%;border:1px solid #b7791f;border-radius:3px;background:#fffbeb;padding:.4rem;color:inherit}
+textarea{min-height:5rem;resize:vertical}
+#product{font-size:1.5rem;font-weight:700}
+#signal{font-size:1.4rem;font-weight:800;color:#b91c1c}
+.symbols{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:.5rem}
+.symbol{display:flex;flex-direction:column;align-items:center;border:1px solid #cbd5e1;padding:.5rem;text-align:center;font-size:.75rem;cursor:pointer}
+.symbol img{width:76px;height:76px;object-fit:contain;background:white}
+.symbol:has(input:checked){border:2px solid #b7791f;background:#fffbeb}
+.print-value{display:none}
+#review{max-width:920px;margin:1rem auto;font-size:.85rem}
+@media print{
+    *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+    body{background:white;margin:0;padding:0}
+    header,#review,.symbol:not(:has(input:checked)),.symbol input,.symbol span,.screen-only{display:none}
+    main{max-width:none;padding:1rem}
+    input,textarea,select{display:none}
+    .print-value{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+    .print-value:empty{display:none}
+    .symbols{display:flex;flex-wrap:wrap;gap:.5rem}
+    .symbol,.symbol:has(input:checked){border:0;background:white;padding:0}
+    .symbol img{width:25mm;height:25mm}
+    h2{break-after:avoid}
+    #product-value{font-size:1.5rem;font-weight:700}
+    #signal-value{font-size:1.4rem;font-weight:800;color:#b91c1c}
+}
+</style>
+</head>
+<body>
+<header><p>Copy label elements from the current SDS, sections 1 and 2. Select only applicable pictograms.</p><button type="button" id="print">Print / Save PDF</button></header>
+<main>
+<h1>Hazard Communication Label</h1>
+<h2><label for="product">Product Identifier</label></h2>
+<input id="product" type="text" placeholder="Exact SDS product identifier" required><div class="print-value" id="product-value"></div>
+<h2 class="screen-only"><label for="signal">Signal Word</label></h2>
+<select id="signal" required><option value="">Select from SDS</option><option>Danger</option><option>Warning</option><option value="none">None required</option></select><div class="print-value" id="signal-value"></div>
+<h2 class="screen-only">Pictograms</h2>
+<div class="symbols">
+<label class="symbol"><input type="checkbox" name="pictogram"><img src="https://www.osha.gov/sites/default/files/inline-images/image1.png" alt="Flame Over Circle"><span>Flame Over Circle</span></label>
+<label class="symbol"><input type="checkbox" name="pictogram"><img src="https://www.osha.gov/sites/default/files/inline-images/image2.png" alt="Flame"><span>Flame</span></label>
+<label class="symbol"><input type="checkbox" name="pictogram"><img src="https://www.osha.gov/sites/default/files/inline-images/image3.png" alt="Exploding Bomb"><span>Exploding Bomb</span></label>
+<label class="symbol"><input type="checkbox" name="pictogram"><img src="https://www.osha.gov/sites/default/files/inline-images/image4.png" alt="Skull and Crossbones"><span>Skull and Crossbones</span></label>
+<label class="symbol"><input type="checkbox" name="pictogram"><img src="https://www.osha.gov/sites/default/files/inline-images/image5.png" alt="Corrosion"><span>Corrosion</span></label>
+<label class="symbol"><input type="checkbox" name="pictogram"><img src="https://www.osha.gov/sites/default/files/inline-images/image6.png" alt="Gas Cylinder"><span>Gas Cylinder</span></label>
+<label class="symbol"><input type="checkbox" name="pictogram"><img src="https://www.osha.gov/sites/default/files/inline-images/image7.png" alt="Health Hazard"><span>Health Hazard</span></label>
+<label class="symbol"><input type="checkbox" name="pictogram"><img src="https://www.osha.gov/sites/default/files/inline-images/image8.png" alt="Environment (optional)"><span>Environment (optional)</span></label>
+<label class="symbol"><input type="checkbox" name="pictogram"><img src="https://www.osha.gov/sites/default/files/inline-images/image9.png" alt="Exclamation Mark"><span>Exclamation Mark</span></label>
+</div>
+<h2><label for="hazards">Hazard Statements</label></h2>
+<textarea id="hazards" placeholder="Copy all applicable hazard statements" required></textarea><div class="print-value" id="hazards-value"></div>
+<h2><label for="precautions">Precautionary Statements</label></h2>
+<textarea id="precautions" placeholder="Copy applicable prevention, response, storage and disposal statements" required></textarea><div class="print-value" id="precautions-value"></div>
+<h2><label for="supplier">Supplier Identification</label></h2>
+<textarea id="supplier" placeholder="Responsible party name, address and telephone number" required></textarea><div class="print-value" id="supplier-value"></div>
+<h2 class="screen-only"><label for="supplemental">Supplemental Information (if applicable)</label></h2>
+<textarea id="supplemental" placeholder="Additional applicable label information"></textarea><div class="print-value" id="supplemental-value"></div>
+</main>
+<section id="review">
+<label><input type="checkbox" id="verified"> I have checked the label against the current SDS and applicable labeling requirements, including pictogram precedence.</label>
+<p>Draft builder, not a chemical classification or compliance determination. Verify label size, legibility and applicable requirements before use. Pictograms require an internet connection. <a href="https://www.osha.gov/hazcom/pictograms">OSHA pictograms</a>.</p>
+</section>
+<script>
+function updatePrintValues() {
+    for (const field of document.querySelectorAll("main input[type=text], main textarea, main select")) {
+        document.getElementById(field.id + "-value").textContent = field.value === "none" && field.id === "signal" ? "" : field.value;
+    }
+}
+document.addEventListener("input", updatePrintValues);
+window.addEventListener("beforeprint", updatePrintValues);
+document.getElementById("print").addEventListener("click", () => {
+    for (const field of document.querySelectorAll("main [required]")) {
+        if (!field.reportValidity() || !field.value.trim()) {
+            field.focus();
+            return;
+        }
+    }
+    if (!document.getElementById("verified").checked) {
+        alert("Review the label against the current SDS before printing.");
+        return;
+    }
+    for (const image of document.querySelectorAll(".symbol:has(input:checked) img")) {
+        if (!image.complete || !image.naturalWidth) {
+            alert("A selected pictogram has not loaded. Check your connection.");
+            return;
+        }
+    }
+    window.print();
+});
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 [project]
 name = "hazard-communication"
 version = "0.1.0"
-description = "[Fuzzy search] Find chemical labels and pictograms in OSHA 3636."
+description = "[Label output] [Fuzzy search] Build chemical labels and search OSHA 3636."
 requires-python = ">=3.13"
 
 dependencies = [
@@ -28,6 +28,7 @@ hazcom_resources = [
     "data/hazcom.json",
     "templates/*.md",
     "templates/*.png",
+    "templates/*.html",
     "templates/NOTICE.txt",
 ]
 
