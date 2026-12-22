@@ -2,6 +2,7 @@ from html import escape
 from pathlib import Path
 from shutil import copytree
 from string import Template
+import webbrowser
 
 import questionary
 import typer
@@ -144,7 +145,7 @@ def main():
                 if selected == "Back":
                     break
 
-                typer.launch(str(output / selected))
+                webbrowser.open((output / selected).as_uri())
 
         elif action == actions[1]:
             query = questionary.text(question).unsafe_ask()
