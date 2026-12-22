@@ -1,6 +1,6 @@
 {
   "name": "serious-safety",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "description": "Use Serious Safety to search OSHA publications, look up Review Commission rules or draft a workplace safety plan. Run the skills in ChatGPT or from a terminal.",
   "author": {
     "name": "Andres Quesada"
