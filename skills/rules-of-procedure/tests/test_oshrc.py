@@ -107,7 +107,7 @@ class RulesOfProcedureTest(unittest.TestCase):
             root = Path(directory)
             copytree(ROOT / "data", root / "data")
             templates = copytree(TEMPLATES, root / "templates")
-            rule = templates / "2200.4.md"
+            rule = templates / "COMPUTING_TIME.md"
             saved = rule.rename(root / rule.name)
             with patch("oshrc_cli.ROOT", root):
                 for query in ("2200.4", "computing time", "2200.1"):
@@ -261,11 +261,11 @@ class RulesOfProcedureTest(unittest.TestCase):
         """
         with TemporaryDirectory() as folder:
             templates = Path(folder)
-            (templates / "OSHRC.md").write_text("[Time](2200.4.md)", encoding="utf-8")
-            (templates / "2200.4.md").write_text(
+            (templates / "OSHRC.md").write_text("[Time](COMPUTING_TIME.md)", encoding="utf-8")
+            (templates / "COMPUTING_TIME.md").write_text(
                 "# § 2200.4 Computing time.\n", encoding="utf-8"
             )
-            with self.assertRaisesRegex(ResourceError, "2200.4.md"):
+            with self.assertRaisesRegex(ResourceError, "COMPUTING_TIME.md"):
                 RuleSearch.read(templates, self.excluded)
 
     def test_resource_errors(self) -> None:
@@ -285,8 +285,8 @@ class RulesOfProcedureTest(unittest.TestCase):
             ("data/template_exclude.json", b"\xff", UnicodeDecodeError),
             ("templates/OSHRC.md", b"", FileNotFoundError),
             ("templates/OSHRC.md", b"\xff", UnicodeDecodeError),
-            ("templates/2200.4.md", b"", FileNotFoundError),
-            ("templates/2200.4.md", b"\xff", UnicodeDecodeError),
+            ("templates/COMPUTING_TIME.md", b"", FileNotFoundError),
+            ("templates/COMPUTING_TIME.md", b"\xff", UnicodeDecodeError),
         ):
             with (
                 self.subTest(resource=name, cause=cause),
@@ -298,12 +298,12 @@ class RulesOfProcedureTest(unittest.TestCase):
                 (root / "templates").mkdir()
                 if name != "templates/OSHRC.md":
                     (root / "templates/OSHRC.md").write_text(
-                        "[Time](2200.4.md)", encoding="utf-8"
+                        "[Time](COMPUTING_TIME.md)", encoding="utf-8"
                     )
                 for source in (
                     "data/oshrc.json",
                     "data/template_exclude.json",
-                    "templates/2200.4.md",
+                    "templates/COMPUTING_TIME.md",
                 ):
                     if source != name:
                         (root / source).write_bytes((ROOT / source).read_bytes())
@@ -354,7 +354,7 @@ class RulesOfProcedureTest(unittest.TestCase):
                 {},
                 "OSHRC.md",
                 ["OSHRC.md", []],
-                [*self.excluded, "2200.1.md"],
+                [*self.excluded, "DEFINITIONS.md"],
             ):
                 with self.subTest(exclusions=names), self.assertRaises(ResourceError):
                     path.write_text(json.dumps(names), encoding="utf-8")
