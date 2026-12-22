@@ -189,17 +189,26 @@ th, td {
     word-break: break-word;
 }
 
-/* Keep .field inside narrow cells without forcing horizontal expansion */
 .field {
-    display: inline;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    display: inline-block;
+    font: inherit;
+    color: inherit;
+    width: 20ch;
     min-width: 0;
     max-width: 100%;
-    padding: .08em .42em;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    padding: .15em .4em;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    vertical-align: baseline;
+}
+
+td .field {
+    width: 100%;
+}
+
+.print-value {
+    display: none;
 }
 
 th {
@@ -223,9 +232,9 @@ tbody tr:nth-child(even) td {
     box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
 }
 
-.field:empty::before {
-    content: attr(data-placeholder);
+.field::placeholder {
     color: #78550f;
+    opacity: 1;
 }
 
 .print-button-wrap {
@@ -266,18 +275,17 @@ tbody tr:nth-child(even) td {
     }
 
     .field {
-        display: inline;
-        font-family: inherit;
-        font-size: inherit;
-        border: 0;
-        background: none;
-        padding: 0;
-        box-shadow: none;
+        display: none;
     }
 
-    .field:empty::before {
+    .print-value {
+        display: inline;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .print-value:empty::before {
         content: "Not completed";
-        color: inherit;
     }
 
     h2, h3 {
@@ -321,8 +329,15 @@ document.addEventListener("input", event => {
 
     for (const other of document.querySelectorAll("[data-field]")) {
         if (other !== field && other.dataset.field === field.dataset.field) {
-            other.textContent = field.innerText;
+            other.value = field.value;
         }
+        other.nextElementSibling.textContent = other.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("[data-field]")) {
+        field.nextElementSibling.textContent = field.value;
     }
 });
 </script>
