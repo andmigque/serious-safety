@@ -131,22 +131,36 @@ def main():
         if action == actions[0]:
             output = write_chapters(templates, content)
 
+            choices = [
+                questionary.Choice(
+                    f"{number}. {Path(chapter).stem.replace('_', ' ').title()}",
+                    value=f"{number:02d}_{Path(chapter).stem}.html",
+                )
+                for number, chapter in enumerate(chapters, 1)
+            ] + ["Back"]
+            next_chapter = choices[0].value
+
             while True:
                 selected = questionary.select(
                     "Which chapter would you like to complete?",
-                    choices=[
-                        questionary.Choice(
-                            f"{number}. {Path(chapter).stem.replace('_', ' ').title()}",
-                            value=f"{number:02d}_{Path(chapter).stem}.html",
-                        )
-                        for number, chapter in enumerate(chapters, 1)
-                    ] + ["Back"],
+                    choices=choices,
+                    default=next_chapter,
                 ).unsafe_ask()
 
                 if selected == "Back":
                     break
 
                 webbrowser.open((output / selected).as_uri())
+
+                index = next(
+                    i for i, choice in enumerate(choices[:-1])
+                    if choice.value == selected
+                )
+                next_chapter = (
+                    choices[index + 1].value
+                    if index + 1 < len(chapters)
+                    else "Back"
+                )
 
         elif action == actions[1]:
             query = questionary.text(question).unsafe_ask()
