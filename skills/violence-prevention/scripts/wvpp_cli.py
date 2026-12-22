@@ -1,8 +1,11 @@
+from html import escape
 from pathlib import Path
+from shutil import copytree
 from string import Template
 
 import questionary
 import typer
+from markdown_it import MarkdownIt
 from rapidfuzz import fuzz, process
 
 app = typer.Typer()
@@ -79,16 +82,35 @@ def select_action():
     ).unsafe_ask()
 
 
-def fill_template(template, values):
-    for identifier in template.get_identifiers():
-        if identifier not in values:
-            values[identifier] = questionary.text(
-                identifier.removeprefix("wvpp_")
-                .replace("_", " ")
-                .capitalize()
-            ).unsafe_ask()
+def render_chapter(markdown, layout):
+    template = Template(markdown)
+    fields = {
+        identifier: (
+            f'<span class="field" contenteditable="true" role="textbox" '
+            f'data-field="{identifier}" aria-label="{identifier}" '
+            f'data-placeholder="{escape(identifier.removeprefix("wvpp_").replace("_", " "))}"></span>'
+        )
+        for identifier in template.get_identifiers()
+    }
 
-    return template.substitute(values)
+    body = MarkdownIt("commonmark", {"html": True}).enable("table").render(
+        template.substitute(fields)
+    )
+
+    return Template(layout).substitute(body=body)
+
+
+def write_chapters(templates, content):
+    output = Path("plan/wvpp").resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    layout = (templates / "CHAPTER.html").read_text(encoding="utf-8")
+
+    for number, chapter in enumerate(chapters, 1):
+        path = output / f"{number:02d}_{Path(chapter).stem}.html"
+        path.write_text(render_chapter(content[templates / chapter], layout), encoding="utf-8")
+
+    copytree(templates / "forms", output / "forms", dirs_exist_ok=True)
+    return output
 
 
 @app.command()
@@ -97,31 +119,35 @@ def main():
     templates = root.joinpath(tmplts)
 
     content = {
-        file: file.read_text(encoding="utf-8")
-        for file in templates.glob("*.md")
+        templates / chapter: (templates / chapter).read_text(encoding="utf-8")
+        for chapter in chapters
     }
-
-    values = {}
-    completed = {}
 
     while True:
         action = select_action()
 
         if action == actions[0]:
-            for chapter in chapters:
-                typer.echo(f"\n{Path(chapter).stem}\n")
+            output = write_chapters(templates, content)
 
-                template = Template(
-                    content[templates / chapter]
-                )
+            while True:
+                selected = questionary.select(
+                    "Which chapter would you like to complete?",
+                    choices=[
+                        questionary.Choice(
+                            f"{number}. {Path(chapter).stem.replace('_', ' ').title()}",
+                            value=f"{number:02d}_{Path(chapter).stem}.html",
+                        )
+                        for number, chapter in enumerate(chapters, 1)
+                    ] + ["Back"],
+                ).unsafe_ask()
 
-                completed[chapter] = fill_template(
-                    template, values
-                )
+                if selected == "Back":
+                    break
+
+                typer.launch(str(output / selected))
 
         elif action == actions[1]:
             query = questionary.text(question).unsafe_ask()
-
             matches = fuzzy_search(query, content)
             matches = sort_matches(query, matches)
 
@@ -130,8 +156,11 @@ def main():
                 continue
 
             selected = select_template(matches)
-
             typer.echo(content[selected])
+
+        elif action == actions[2]:
+            output = write_chapters(templates, content)
+            typer.echo(f"Plan chapters and forms saved to {output}")
 
         elif action == actions[3]:
             return
