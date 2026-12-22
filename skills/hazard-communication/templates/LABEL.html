@@ -32,11 +32,12 @@ textarea{min-height:5rem;resize:vertical}
     h1{text-align:center;font-size:14pt;margin:0 0 6mm;padding-bottom:3mm;border-bottom:2.5pt solid #eab308;text-transform:uppercase;letter-spacing:.08em}
     .print-block{display:block;margin-bottom:5mm}
     .print-block--center{text-align:center}
-    .print-label{display:block;font-size:7pt;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#475569;margin-bottom:1.5mm}
+    .print-label,main h2{display:none}
     .print-value{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
     .print-value:empty,.print-block:has(.print-value:empty){display:none}
     #product-value{font-size:17pt;font-weight:800;color:#111822;line-height:1.2}
     #signal-value{display:inline-block;font-size:14pt;font-weight:900;color:#b91c1c;text-transform:uppercase;letter-spacing:.12em;padding:1.5mm 6mm;border:2px solid #b91c1c}
+    .symbols:not(:has(input:checked)){display:none}
     .symbols{display:flex;flex-wrap:wrap;justify-content:center;gap:4mm;margin:4mm 0 6mm;padding:4mm 0;border-top:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1}
     .symbol,.symbol:has(input:checked){border:0;background:transparent;padding:0}
     .symbol img{width:24mm;height:24mm}
