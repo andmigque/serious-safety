@@ -185,7 +185,9 @@
 
     .print-block {
       display: block;
-      margin-bottom: 5mm;
+      margin: 0 auto 5mm;
+      max-width: 140mm;
+      text-align: center;
     }
 
     .print-block--center {
@@ -194,6 +196,7 @@
 
     .print-label {
       display: block;
+      text-align: center;
       font-size: 7pt;
       font-weight: 700;
       text-transform: uppercase;
@@ -204,8 +207,13 @@
 
     .print-value {
       display: block;
+      text-align: left;
       white-space: pre-wrap;
       overflow-wrap: anywhere;
+    }
+
+    .print-block--center .print-value {
+      text-align: center;
     }
 
     .print-value:empty,
