@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OSHA Form 301 — Injury and Illness Incident Report</title><style>
+body{font:16px system-ui,sans-serif;color:#17212b;margin:2rem auto;padding:0 1rem;max-width:1100px}h1{font-size:1.7rem}label{display:block;margin:1rem 0}input,select,textarea{box-sizing:border-box;width:100%;font:inherit;padding:.5rem;border:1px solid #87929c;border-radius:3px;background:white;color:#17212b}table{border-collapse:collapse;width:100%}th,td{border:1px solid #87929c;padding:.4rem;text-align:left;vertical-align:top}td input,td select{min-width:7rem}section{overflow-x:auto}button{padding:.6rem 1rem;margin:1rem .5rem 1rem 0}output{display:block;margin:1rem 0;font-weight:bold}@media print{button{display:none}body{margin:0;max-width:none;font-size:10pt}td input,td select{min-width:0;padding:0}section{overflow:visible}input,textarea,select{border:0}table{table-layout:fixed}}
+</style></head><body><h1>OSHA Form 301 — Injury and Illness Incident Report</h1><p>Unofficial adaptation of OSHA recordkeeping materials. Verify equivalence before regulatory use.</p><main>
+<label>Full name<input aria-label="Full name" type="text" ></label>
+<label>Street<input aria-label="Street" type="text" ></label>
+<label>City<input aria-label="City" type="text" ></label>
+<label>State<input aria-label="State" type="text" ></label>
+<label>ZIP<input aria-label="ZIP" type="text" ></label>
+<label>Date of birth<input aria-label="Date of birth" type="date" ></label>
+<label>Date hired<input aria-label="Date hired" type="date" ></label>
+<label>Sex<input aria-label="Sex" type="text" ></label>
+<label>Physician<input aria-label="Physician" type="text" ></label>
+<label>Treatment facility<input aria-label="Treatment facility" type="text" ></label>
+<label>Facility street<input aria-label="Facility street" type="text" ></label>
+<label>Facility city<input aria-label="Facility city" type="text" ></label>
+<label>Facility state<input aria-label="Facility state" type="text" ></label>
+<label>Facility ZIP<input aria-label="Facility ZIP" type="text" ></label>
+<label>Emergency room<select aria-label="Emergency room"><option value=""></option><option>Yes</option><option>No</option></select></label>
+<label>Inpatient hospitalization<select aria-label="Inpatient hospitalization"><option value=""></option><option>Yes</option><option>No</option></select></label>
+<label>Case number<input aria-label="Case number" type="text" ></label>
+<label>Date of injury<input aria-label="Date of injury" type="date" ></label>
+<label>Time work began<input aria-label="Time work began" type="time" ></label>
+<label>Time of event<input aria-label="Time of event" type="time" ></label>
+<label>Time unknown<select aria-label="Time unknown"><option value=""></option><option>Yes</option><option>No</option></select></label>
+<label>Activity before incident<textarea rows="4" aria-label="Activity before incident"></textarea></label>
+<label>What happened<textarea rows="4" aria-label="What happened"></textarea></label>
+<label>Injury or illness<textarea rows="4" aria-label="Injury or illness"></textarea></label>
+<label>Object or substance<textarea rows="4" aria-label="Object or substance"></textarea></label>
+<label>Date of death<input aria-label="Date of death" type="date" ></label>
+<label>Completed by<input aria-label="Completed by" type="text" ></label>
+<label>Title<input aria-label="Title" type="text" ></label>
+<label>Phone<input aria-label="Phone" type="text" ></label>
+<label>Date<input aria-label="Date" type="date" ></label>
+
+<p>Exclude personally identifiable information from incident narrative fields. Protect employee health information.</p>
+
+<output id="result"></output></main><button type="button" onclick="window.print()">Print / Save PDF</button><p>Entries are not automatically saved or transmitted.</p>
+<script>
+const result=document.getElementById('result');
+function calculate(){}
+
+document.addEventListener('input',calculate);calculate();
+</script></body></html>

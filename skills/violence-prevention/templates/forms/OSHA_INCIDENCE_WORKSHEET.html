@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OSHA Incidence Rate Worksheet</title><style>
+body{font:16px system-ui,sans-serif;color:#17212b;margin:2rem auto;padding:0 1rem;max-width:1100px}h1{font-size:1.7rem}label{display:block;margin:1rem 0}input,select,textarea{box-sizing:border-box;width:100%;font:inherit;padding:.5rem;border:1px solid #87929c;border-radius:3px;background:white;color:#17212b}table{border-collapse:collapse;width:100%}th,td{border:1px solid #87929c;padding:.4rem;text-align:left;vertical-align:top}td input,td select{min-width:7rem}section{overflow-x:auto}button{padding:.6rem 1rem;margin:1rem .5rem 1rem 0}output{display:block;margin:1rem 0;font-weight:bold}@media print{button{display:none}body{margin:0;max-width:none;font-size:10pt}td input,td select{min-width:0;padding:0}section{overflow:visible}input,textarea,select{border:0}table{table-layout:fixed}}
+</style></head><body><h1>OSHA Incidence Rate Worksheet</h1><p>Unofficial adaptation of OSHA recordkeeping materials. Verify equivalence before regulatory use.</p><main>
+<label>Establishment<input aria-label="Establishment" type="text" ></label>
+<label>Year<input aria-label="Year" type="number" min="0" step="any"></label>
+<label>Total hours worked<input aria-label="Total hours worked" type="number" min="0" step="any"></label>
+<label>Total recordable cases<input aria-label="Total recordable cases" type="number" min="0" step="any"></label>
+<label>Cases with days away<input aria-label="Cases with days away" type="number" min="0" step="any"></label>
+<label>Cases with transfer or restriction<input aria-label="Cases with transfer or restriction" type="number" min="0" step="any"></label>
+
+
+
+<output id="result"></output></main><button type="button" onclick="window.print()">Print / Save PDF</button><p>Entries are not automatically saved or transmitted.</p>
+<script>
+const result=document.getElementById('result');
+function calculate(){const v=[...document.querySelectorAll('main input')].map(e=>Number(e.value));result.textContent=v[2]>0?'TRCR: '+(v[3]*200000/v[2]).toFixed(2)+' | DART: '+((v[4]+v[5])*200000/v[2]).toFixed(2):'Enter hours worked';}
+
+document.addEventListener('input',calculate);calculate();
+</script></body></html>
