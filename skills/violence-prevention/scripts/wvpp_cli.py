@@ -87,9 +87,10 @@ def render_chapter(markdown, layout):
     template = Template(markdown)
     fields = {
         identifier: (
-            f'<span class="field" contenteditable="true" role="textbox" '
-            f'data-field="{identifier}" aria-label="{identifier}" '
-            f'data-placeholder="{escape(identifier.removeprefix("wvpp_").replace("_", " "))}"></span>'
+            f'<input class="field" type="text" data-field="{identifier}" '
+            f'aria-label="{escape(identifier.removeprefix("wvpp_").replace("_", " "))}" '
+            f'placeholder="{escape(identifier.removeprefix("wvpp_").replace("_", " "))}">'
+            f'<span class="print-value"></span>'
         )
         for identifier in template.get_identifiers()
     }
