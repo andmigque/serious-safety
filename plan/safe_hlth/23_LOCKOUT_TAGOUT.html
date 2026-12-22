@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety and Health Program — OSHA 2050</title>
+
+<style>
+:root {
+    --hud-bg: #0b1016;
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #f6f8fa;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #4b5c6f;
+    --line: #cfd8e3;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --hazard-soft: rgba(234, 179, 8, 0.14);
+    --signal: #0ea5e9;
+    --field-bg: #fffbeb;
+    --field-border: #d97706;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 3.5rem;
+    font: 15px/1.62 var(--sans);
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.08), transparent 45%),
+        linear-gradient(to right, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        var(--paper-bg);
+    background-size: 100% 100%, 24px 24px, 24px 24px, auto;
+}
+
+/* OSHA 2050 compact command bar */
+.instructions {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 920px;
+    margin: 0 auto 1.25rem;
+    padding: .6rem .95rem;
+    font-size: .82rem;
+    color: #dbe6f2;
+    background: rgba(11, 16, 22, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 10px 28px rgba(11, 16, 22, 0.22);
+}
+
+.instructions::before {
+    content: "SHP";
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .08em;
+    color: var(--hazard);
+    padding: .2rem .45rem;
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    border-radius: 4px;
+    background: var(--hazard-soft);
+    white-space: nowrap;
+}
+
+.instructions p {
+    margin: 0;
+    flex: 1;
+}
+
+.instructions button,
+.print-button {
+    font-family: var(--mono);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 5px;
+    padding: .48rem .85rem;
+    margin: 0;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: filter .15s ease, transform .1s ease;
+}
+
+.instructions button:hover,
+.print-button:hover {
+    filter: brightness(1.06);
+}
+
+.instructions button:active,
+.print-button:active {
+    transform: translateY(1px);
+}
+
+/* Compliance sheet */
+main {
+    position: relative;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 2.75rem 3.25rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 14px 36px rgba(15, 23, 34, 0.08);
+}
+
+main::before {
+    display: block;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .08em;
+    color: var(--ink-muted);
+    padding-bottom: .75rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px dashed var(--line-strong);
+}
+
+@media (max-width: 680px) {
+    .instructions {
+        flex-wrap: wrap;
+    }
+
+    main {
+        padding: 1.5rem 1.15rem;
+    }
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: var(--ink);
+    line-height: 1.25;
+    margin-top: 2rem;
+    margin-bottom: .7rem;
+}
+
+main > h1:first-of-type {
+    margin-top: 0;
+    font-size: 1.8rem;
+    letter-spacing: -0.02em;
+    padding-left: .85rem;
+    border-left: 5px solid var(--hazard);
+}
+
+h2 {
+    font-size: 1.22rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding-bottom: .35rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+h3 {
+    font-family: var(--mono);
+    font-size: .95rem;
+    color: #0369a1;
+}
+
+p, ul, ol {
+    margin: 0 0 .95rem;
+}
+/* Lock table columns so long .field values wrap instead of widening the table */
+table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+th, td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.field {
+    display: inline-block;
+    font: inherit;
+    color: inherit;
+    width: 20ch;
+    min-width: 0;
+    max-width: 100%;
+    padding: .15em .4em;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    vertical-align: baseline;
+}
+
+td .field {
+    width: 100%;
+}
+
+.print-value {
+    display: none;
+}
+
+th {
+    font-family: var(--mono);
+    font-size: .76rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    border-color: #263445;
+}
+
+tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.field:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
+}
+
+.field::placeholder {
+    color: #78550f;
+    opacity: 1;
+}
+
+.print-button-wrap {
+    max-width: 920px;
+    margin: 1rem auto 0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+@page {
+    margin: 12mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .instructions, .print-button, .print-button-wrap {
+        display: none;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 1.5rem;
+        box-shadow: none;
+    }
+
+    .field {
+        display: none;
+    }
+
+    .print-value {
+        display: inline-block;
+        min-width: 8ch;
+        max-width: 100%;
+        padding: .15em .4em;
+        border: 1px solid var(--field-border);
+        border-radius: 3px;
+        background: var(--field-bg);
+        vertical-align: baseline;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    td .print-value {
+        width: 100%;
+    }
+
+    .print-value:empty::before {
+        content: "Not completed";
+        color: #78550f;
+    }
+
+    h1, h2, h3 {
+        break-after: avoid;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section class="instructions">
+    <p>Complete the highlighted fields, save the completed program or individual chapter as a PDF.</p>
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+</section>
+
+<main>
+<h2>23. Lockout/Tagout</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lockout/Tagout</td>
+<td><input class="field" type="text" data-field="safe_hlth_lockout_tagout_owner" aria-label="lockout tagout owner" placeholder="lockout tagout owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<h3>Lockout/Tagout Procedures</h3>
+<h4>Operational controls and verification</h4>
+<p>The assigned owner will implement the following applicable practices and verify them during workplace inspections. Treat these handbook criteria as the target operating conditions, not as statements that the site has already achieved compliance. Document any deficiency, assign corrective action and verify closure.</p>
+<ul>
+<li>A lockout/tagout procedure has been developed in writing, and is reviewed at least annually.</li>
+<li>The lockout procedure requires that stored energy (mechanical, hydraulic, air, etc. ) is released or blocked before equipment is locked out for service and maintenance.</li>
+<li>Authorized workers have been trained on the lockout/tagout procedure, and are provided with personal safety locks or other approved lockout devices.</li>
+<li>A means is provided to identify the worker(s) working on locked out equipment by the lock(s) or accompanying tag(s).</li>
+<li>Machinery or equipment is locked out at the main power source; not at a push button, selector switch, or other control circuit type device.</li>
+<li>Equipment control valve handles are provided with a means for locking out.</li>
+<li>For equipment or lines that cannot be shut down, or locked out and tagged, a safe job procedure is established and rigidly followed.</li>
+<li>Energy source isolation is verified before work begins.</li>
+<li>Verification is accomplished by testing machinery, gauges, or other approved means.</li>
+<li>Machinery and equipment capable of movement is de-energized, or disengaged and blocked, or locked out during cleaning, servicing, adjusting, or setting up operations.</li>
+<li>Where the disconnecting means for equipment does not also disconnect the electrical control circuit, the appropriate electrical enclosures are identified; and a means is provided to assure the control circuit can also be disconnected and locked out.</li>
+<li>Workers keep personal control of their keys while they have safety locks in use.</li>
+<li>Only the worker exposed to the hazard is permitted to place or remove the safety lock.</li>
+<li>Workers check the safety of the lockout by attempting a startup after making sure no one is exposed.</li>
+<li>A sufficient number of accident prevention signs or tags and safety padlocks are provided for any reasonably foreseeable repair emergency.</li>
+<li>When machine operations, configuration, or size make it necessary for the operator to leave the control station, and part of the machine could move if accidentally activated, the part is separately locked out or blocked.</li>
+</ul>
+<h4>Source and further guidance</h4>
+<p>OSHA/NIOSH Small Business Safety and Health Handbook (January 2024), printed pages 45–46.</p>
+<p>Handbook resources: • OSHA Regulations: 29 CFR 1910.147, Control of Hazardous Energy (Lockout/Tagout) • OSHA: Control of Hazardous Energy (Lockout/Tagout) • OSHA: Lockout-Tagout Interactive Training Program • NIOSH: Using Lockout and Tagout Procedures to Prevent Injury and Death during Machine Maintenance</p>
+<p>Use applicable equipment-specific hazardous energy procedures, authorized personnel and verified isolation before servicing.</p>
+<table>
+<thead>
+<tr>
+<th>Workplace implementation</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Applicability and affected operations</td>
+<td><input class="field" type="text" data-field="safe_hlth_lockout_tagout_1" aria-label="lockout tagout 1" placeholder="lockout tagout 1"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Existing procedures and controls</td>
+<td><input class="field" type="text" data-field="safe_hlth_lockout_tagout_2" aria-label="lockout tagout 2" placeholder="lockout tagout 2"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Inspection and maintenance arrangements</td>
+<td><input class="field" type="text" data-field="safe_hlth_lockout_tagout_3" aria-label="lockout tagout 3" placeholder="lockout tagout 3"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Training and authorization</td>
+<td><input class="field" type="text" data-field="safe_hlth_lockout_tagout_4" aria-label="lockout tagout 4" placeholder="lockout tagout 4"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Records and corrective actions</td>
+<td><input class="field" type="text" data-field="safe_hlth_lockout_tagout_5" aria-label="lockout tagout 5" placeholder="lockout tagout 5"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p><a href="forms/LOCKOUT_TAGOUT.html">Internal Audit - Lockout/Tagout Procedures</a> - handbook pages 45–46.</p>
+
+</main>
+
+<div class="print-button-wrap">
+    <button class="print-button" type="button" onclick="window.print()">
+        Print / Save PDF
+    </button>
+</div>
+
+<script>
+document.addEventListener("input", event => {
+    const field = event.target;
+
+    if (!field.matches("[data-field]")) return;
+
+    for (const other of document.querySelectorAll("[data-field]")) {
+        if (other !== field && other.dataset.field === field.dataset.field) {
+            other.value = field.value;
+        }
+        other.nextElementSibling.textContent = other.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("[data-field]")) {
+        field.nextElementSibling.textContent = field.value;
+    }
+});
+</script>
+
+</body>
+</html>

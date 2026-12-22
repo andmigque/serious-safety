@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Safety and Health Program — OSHA 2050</title>
+
+<style>
+:root {
+    --hud-bg: #0b1016;
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #f6f8fa;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #4b5c6f;
+    --line: #cfd8e3;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --hazard-soft: rgba(234, 179, 8, 0.14);
+    --signal: #0ea5e9;
+    --field-bg: #fffbeb;
+    --field-border: #d97706;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 3.5rem;
+    font: 15px/1.62 var(--sans);
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.08), transparent 45%),
+        linear-gradient(to right, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 34, 0.035) 1px, transparent 1px),
+        var(--paper-bg);
+    background-size: 100% 100%, 24px 24px, 24px 24px, auto;
+}
+
+/* OSHA 2050 compact command bar */
+.instructions {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 920px;
+    margin: 0 auto 1.25rem;
+    padding: .6rem .95rem;
+    font-size: .82rem;
+    color: #dbe6f2;
+    background: rgba(11, 16, 22, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 10px 28px rgba(11, 16, 22, 0.22);
+}
+
+.instructions::before {
+    content: "SHP";
+    font-family: var(--mono);
+    font-size: .72rem;
+    letter-spacing: .08em;
+    color: var(--hazard);
+    padding: .2rem .45rem;
+    border: 1px solid rgba(234, 179, 8, 0.45);
+    border-radius: 4px;
+    background: var(--hazard-soft);
+    white-space: nowrap;
+}
+
+.instructions p {
+    margin: 0;
+    flex: 1;
+}
+
+.instructions button,
+.print-button {
+    font-family: var(--mono);
+    font-size: .78rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 5px;
+    padding: .48rem .85rem;
+    margin: 0;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: filter .15s ease, transform .1s ease;
+}
+
+.instructions button:hover,
+.print-button:hover {
+    filter: brightness(1.06);
+}
+
+.instructions button:active,
+.print-button:active {
+    transform: translateY(1px);
+}
+
+/* Compliance sheet */
+main {
+    position: relative;
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 2.75rem 3.25rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 14px 36px rgba(15, 23, 34, 0.08);
+}
+
+main::before {
+    display: block;
+    font-family: var(--mono);
+    font-size: .7rem;
+    letter-spacing: .08em;
+    color: var(--ink-muted);
+    padding-bottom: .75rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px dashed var(--line-strong);
+}
+
+@media (max-width: 680px) {
+    .instructions {
+        flex-wrap: wrap;
+    }
+
+    main {
+        padding: 1.5rem 1.15rem;
+    }
+}
+
+/* Headings */
+h1, h2, h3 {
+    color: var(--ink);
+    line-height: 1.25;
+    margin-top: 2rem;
+    margin-bottom: .7rem;
+}
+
+main > h1:first-of-type {
+    margin-top: 0;
+    font-size: 1.8rem;
+    letter-spacing: -0.02em;
+    padding-left: .85rem;
+    border-left: 5px solid var(--hazard);
+}
+
+h2 {
+    font-size: 1.22rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    padding-bottom: .35rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+h3 {
+    font-family: var(--mono);
+    font-size: .95rem;
+    color: #0369a1;
+}
+
+p, ul, ol {
+    margin: 0 0 .95rem;
+}
+/* Lock table columns so long .field values wrap instead of widening the table */
+table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+th, td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.field {
+    display: inline-block;
+    font: inherit;
+    color: inherit;
+    width: 20ch;
+    min-width: 0;
+    max-width: 100%;
+    padding: .15em .4em;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    vertical-align: baseline;
+}
+
+td .field {
+    width: 100%;
+}
+
+.print-value {
+    display: none;
+}
+
+th {
+    font-family: var(--mono);
+    font-size: .76rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    border-color: #263445;
+}
+
+tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.field:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.22);
+}
+
+.field::placeholder {
+    color: #78550f;
+    opacity: 1;
+}
+
+.print-button-wrap {
+    max-width: 920px;
+    margin: 1rem auto 0;
+    display: flex;
+    justify-content: flex-end;
+}
+
+@page {
+    margin: 12mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .instructions, .print-button, .print-button-wrap {
+        display: none;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 1.5rem;
+        box-shadow: none;
+    }
+
+    .field {
+        display: none;
+    }
+
+    .print-value {
+        display: inline-block;
+        min-width: 8ch;
+        max-width: 100%;
+        padding: .15em .4em;
+        border: 1px solid var(--field-border);
+        border-radius: 3px;
+        background: var(--field-bg);
+        vertical-align: baseline;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    td .print-value {
+        width: 100%;
+    }
+
+    .print-value:empty::before {
+        content: "Not completed";
+        color: #78550f;
+    }
+
+    h1, h2, h3 {
+        break-after: avoid;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<section class="instructions">
+    <p>Complete the highlighted fields, save the completed program or individual chapter as a PDF.</p>
+    <button type="button" onclick="window.print()">Print / Save PDF</button>
+</section>
+
+<main>
+<h2>17. Fire Protection</h2>
+<table>
+<thead>
+<tr>
+<th>Responsibility</th>
+<th>Assigned Personnel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fire Protection</td>
+<td><input class="field" type="text" data-field="safe_hlth_fire_protection_owner" aria-label="fire protection owner" placeholder="fire protection owner"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<h3>Fire Extinguishers</h3>
+<h4>Operational controls and verification</h4>
+<p>The assigned owner will implement the following applicable practices and verify them during workplace inspections. Treat these handbook criteria as the target operating conditions, not as statements that the site has already achieved compliance. Document any deficiency, assign corrective action and verify closure.</p>
+<ul>
+<li>If portable fire extinguishers are provided in the workplace, and designated workers are expected to use them, the workers are provided with initial training in their use and at least annually thereafter.</li>
+<li>Portable fire extinguishers of the appropriate types(s) are provided in adequate numbers, and mounted in readily accessible locations. NOTE: Refer to National Fire Protection Association standard #10 (NFPA 10) for guidance on types, numbers, and locations.</li>
+<li>Fire extinguishers are selected and provided for the types of materials in the areas where they are to be used. • Class A - Ordinary combustible materials. • Class B - Flammable liquids, gases or oils. • Class C - Energized-electrical equipment. • Class D – Combustible metals. • Class K – Kitchens; cooking with vegetable or animal oils and fats.</li>
+<li>Fire extinguishers are visually inspected monthly, and the inspection is recorded.</li>
+<li>Fire extinguisher discharge nozzles are free from obstructions or blockage.</li>
+<li>Fire extinguishers are fully charged and in their designated places.</li>
+<li>Fire extinguishers receive an annual maintenance check, and the maintenance is recorded.</li>
+</ul>
+<h4>Source and further guidance</h4>
+<p>OSHA/NIOSH Small Business Safety and Health Handbook (January 2024), printed pages 26–26.</p>
+<p>Handbook resources: • OSHA Regulations: 29 CFR 1910.157, Portable Fire Extinguishers • OSHA: Portable Fire Extinguishers • OSHA: Fire Safety</p>
+<p>Select appropriate extinguishers and maintain inspection, service and training arrangements.</p>
+<table>
+<thead>
+<tr>
+<th>Workplace implementation</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Applicability and affected operations</td>
+<td><input class="field" type="text" data-field="safe_hlth_extinguishers_1" aria-label="extinguishers 1" placeholder="extinguishers 1"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Existing procedures and controls</td>
+<td><input class="field" type="text" data-field="safe_hlth_extinguishers_2" aria-label="extinguishers 2" placeholder="extinguishers 2"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Inspection and maintenance arrangements</td>
+<td><input class="field" type="text" data-field="safe_hlth_extinguishers_3" aria-label="extinguishers 3" placeholder="extinguishers 3"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Training and authorization</td>
+<td><input class="field" type="text" data-field="safe_hlth_extinguishers_4" aria-label="extinguishers 4" placeholder="extinguishers 4"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Records and corrective actions</td>
+<td><input class="field" type="text" data-field="safe_hlth_extinguishers_5" aria-label="extinguishers 5" placeholder="extinguishers 5"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p><a href="forms/EXTINGUISHERS.html">Internal Audit - Fire Extinguishers</a> - handbook page 26.</p>
+<h3>Fire Suppression and Alarm Systems</h3>
+<h4>Operational controls and verification</h4>
+<p>The assigned owner will implement the following applicable practices and verify them during workplace inspections. Treat these handbook criteria as the target operating conditions, not as statements that the site has already achieved compliance. Document any deficiency, assign corrective action and verify closure.</p>
+<ul>
+<li>Fire alarm system has been certified, is in proper working condition, and is tested annually.</li>
+<li>Testing and maintenance of automatic sprinkler systems is performed by a qualified worker or sprinkler contractor.</li>
+<li>Automatic sprinkler system water control valves and pressure gages are checked periodically.</li>
+<li>Sprinkler heads subject to potential physical damage are protected by metal guards.</li>
+<li>Proper clearance (minimum 18 inches) is maintained below sprinkler heads.</li>
+<li>Standpipes, fire hoses, and fire hose valves, are inspected regularly and tested annually.</li>
+<li>Private fire hydrants are flushed at least once a year and are on a routine preventive maintenance schedule.</li>
+</ul>
+<h4>Source and further guidance</h4>
+<p>OSHA/NIOSH Small Business Safety and Health Handbook (January 2024), printed pages 27–27.</p>
+<p>Handbook resources: • OSHA Regulations: – 29 CFR 1910.158, Standpipe and Hose Systems – 29 CFR 1910.159, Automatic Sprinkler Systems – 29 CFR 1910.160, Fixed Extinguishing Systems, General – 29 CFR 1910.161, Fixed Extinguishing Systems, Dry Chemical – 29 CFR 1910.162, Fixed Extinguishing Systems, Gaseous Agent – 29 CFR 1910.163, Fixed Extinguishing Systems, Water Spray and Foam – 29 CFR 1910.164, Fire Detection Systems – 29 CFR 1910.165, Employee Alarm Systems • OSHA: Fixed Extinguishing Systems • OSHA: Fire Detection Systems • OSHA: Employee Alarm Systems</p>
+<p>Arrange qualified inspection and maintenance of installed fire protection systems.</p>
+<table>
+<thead>
+<tr>
+<th>Workplace implementation</th>
+<th>Details</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Applicability and affected operations</td>
+<td><input class="field" type="text" data-field="safe_hlth_fire_systems_1" aria-label="fire systems 1" placeholder="fire systems 1"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Existing procedures and controls</td>
+<td><input class="field" type="text" data-field="safe_hlth_fire_systems_2" aria-label="fire systems 2" placeholder="fire systems 2"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Inspection and maintenance arrangements</td>
+<td><input class="field" type="text" data-field="safe_hlth_fire_systems_3" aria-label="fire systems 3" placeholder="fire systems 3"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Training and authorization</td>
+<td><input class="field" type="text" data-field="safe_hlth_fire_systems_4" aria-label="fire systems 4" placeholder="fire systems 4"><span class="print-value"></span></td>
+</tr>
+<tr>
+<td>Records and corrective actions</td>
+<td><input class="field" type="text" data-field="safe_hlth_fire_systems_5" aria-label="fire systems 5" placeholder="fire systems 5"><span class="print-value"></span></td>
+</tr>
+</tbody>
+</table>
+<p><a href="forms/FIRE_SYSTEMS.html">Internal Audit - Fire Suppression and Alarm Systems</a> - handbook page 27.</p>
+
+</main>
+
+<div class="print-button-wrap">
+    <button class="print-button" type="button" onclick="window.print()">
+        Print / Save PDF
+    </button>
+</div>
+
+<script>
+document.addEventListener("input", event => {
+    const field = event.target;
+
+    if (!field.matches("[data-field]")) return;
+
+    for (const other of document.querySelectorAll("[data-field]")) {
+        if (other !== field && other.dataset.field === field.dataset.field) {
+            other.value = field.value;
+        }
+        other.nextElementSibling.textContent = other.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("[data-field]")) {
+        field.nextElementSibling.textContent = field.value;
+    }
+});
+</script>
+
+</body>
+</html>
