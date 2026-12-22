@@ -1,24 +1,59 @@
-## 4. Safety and health training
+## 3. Employee Training
 
-*OSHA 3148-06R 2016, pp. 24–27.*
+| Responsibility | Assigned Personnel |
+|---|---|
+| Employee Training | $wvpp_training_owner |
 
-### 4.1 Who receives training and when
+Establishes training requirements to ensure employees can recognize, prevent, report, and respond to workplace violence.
 
-[site training coordinator] arranges training with qualified instructors. Use the languages and formats workers understand. Give new and reassigned workers an orientation before their first assignment. Include contract and visiting staff. Cover worker safety explicitly in any training shared with patient care.
+### 3.1 Training Administration
 
-Use an annual refresher as the starting schedule. Review the need for more frequent practice in high-risk areas, after an incident and when work changes. Record the schedule for each group at [site training schedule location].
+Training is provided during working hours in a manner appropriate to employee language, literacy, and job responsibilities.
 
-| Group | What to practice | How to check learning |
-|---|---|---|
-| All workers | Recognize escalating behavior, keep an exit available, call for help, use alarms, move to safety and report threats or near misses. | In a walk-through, locate the alarm, show how to summon assistance if it fails and identify the reporting routes in section 1.2. |
-| Direct care and field teams | Recognize changes in behavior, share relevant information privately, use de-escalation techniques, arrange backup and end unsafe visits. | Rehearse a difficult interaction and a missed check-in using the local procedure. |
-| Supervisors and managers | Recognize unsafe assignments, adjust coverage, support reporting without retaliation and arrange care for affected staff. | Work through a staffing gap and explain how to protect the worker and follow up. |
-| Security personnel | Coordinate a response with care teams, recognize distress and defuse hostile situations within assigned duties. | Practice the handoff from the worker raising the alarm to the responding team. |
+### 3.2 Training Schedule
 
-### 4.2 Exercises and follow-up
+| Training Event | Frequency |
+|---|---|
+| Initial employee training | Upon initial assignment |
+| Refresher training | $wvpp_training_frequency |
+| Changes to workplace conditions | Upon identification of new risks |
+| Changes to prevention procedures | Upon implementation |
+| Corrective training | Following identified deficiencies |
 
-Use realistic scenarios from the worksite analysis, with identifying details removed. Include interactions with visitors as well as patients and clients. Discuss when to withdraw, whom to contact, how to obtain medical care and counseling, and where to seek workers’ compensation or legal assistance.
+### 3.3 Employee Training Curriculum
 
-Use supervised practice for de-escalation. Limit physical intervention to authorized personnel with appropriate training and follow site policy. Stop a drill if participants are at risk.
+| Subject | Learning Objective |
+|---|---|
+| Workplace Violence | Recognize prohibited behavior and potential threats. |
+| Prevention | Understand workplace protective measures and prevention procedures. |
+| De-escalation | Recognize escalating behavior and apply safe de-escalation techniques. |
+| Incident Reporting | Understand reporting procedures and protections against retaliation. |
+| Emergency Response | Respond safely to immediate threats and violent incidents. |
+| Employee Support | Identify available assistance and post-incident resources. |
 
-After each exercise, ask workers what made the response difficult. Repeat any skill that needs improvement and assign a person to resolve equipment or procedure gaps. At least annually, review the content, methods and frequency with workers and supervisors. Use observations, interviews and incident reports to update the next session.
+### 3.4 Management Training
+
+Supervisors and managers receive additional training covering:
+
+- Recognition and evaluation of reported threats.
+- Implementation of workplace protective measures.
+- Response to employee safety concerns.
+- Incident investigation and documentation.
+- Corrective action administration.
+- Protection against retaliation.
+- Assistance for employees affected by workplace violence.
+
+### 3.5 Training Methods
+
+$wvpp_training_methods
+
+Employees are provided opportunities to ask questions, discuss workplace-specific concerns, and demonstrate their understanding of prevention and response procedures.
+
+### 3.6 Training Records
+
+| Form | Description |
+|---|---|
+| [Training Attendance](forms/TRAINING_ATTENDANCE.html) | Documents training participation. |
+| [Training Evaluation](forms/TRAINING_EVALUATION.html) | Documents employee comprehension and training effectiveness. |
+
+Training records are maintained in accordance with Chapter 2, Recordkeeping.

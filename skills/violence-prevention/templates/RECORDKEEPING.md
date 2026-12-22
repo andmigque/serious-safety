@@ -1,13 +1,14 @@
 ## 2. Recordkeeping
 
+| Responsibility | Assigned Personnel |
+|---|---|
+| Records Administration | $wvpp_records_owner |
+
 Establishes requirements for the documentation, retention,
 protection, and accessibility of workplace violence prevention
 records.
 
 ### 2.1 Records Administration
-
-The $wvpp_records_owner is responsible for maintaining records
-associated with the Workplace Violence Prevention Plan.
 
 Records are maintained at $wvpp_records_location.
 
@@ -60,7 +61,7 @@ violence incident records.
 | Incident investigation records | $wvpp_investigation_retention |
 | Employee training records | $wvpp_training_retention |
 | Corrective action records | $wvpp_corrective_action_retention |
-| Program evaluation records | $wvpp_evaluation_retention |
+| Continuous evaluation records | $wvpp_evaluation_retention |
 | Previous plan revisions | $wvpp_revision_retention |
 
 OSHA injury and illness records are retained for five years

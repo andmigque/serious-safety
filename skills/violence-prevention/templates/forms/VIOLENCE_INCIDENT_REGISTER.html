@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Workplace Violence Incident Register</title><style>
+body{font:16px system-ui,sans-serif;color:#17212b;margin:2rem auto;padding:0 1rem;max-width:1100px}h1{font-size:1.7rem}label{display:block;margin:1rem 0}input,select,textarea{box-sizing:border-box;width:100%;font:inherit;padding:.5rem;border:1px solid #87929c;border-radius:3px;background:white;color:#17212b}table{border-collapse:collapse;width:100%}th,td{border:1px solid #87929c;padding:.4rem;text-align:left;vertical-align:top}td input,td select{min-width:7rem}section{overflow-x:auto}button{padding:.6rem 1rem;margin:1rem .5rem 1rem 0}output{display:block;margin:1rem 0;font-weight:bold}@media print{button{display:none}body{margin:0;max-width:none;font-size:10pt}td input,td select{min-width:0;padding:0}section{overflow:visible}input,textarea,select{border:0}table{table-layout:fixed}}
+</style></head><body><h1>Workplace Violence Incident Register</h1><main>
+
+
+
+<section><table><thead><tr><th>Incident ID</th><th>Date</th><th>Classification</th><th>Investigator</th><th>Status</th><th>Resolution date</th></tr></thead><tbody><tr><td><input aria-label="Incident ID" type="text" ></td><td><input aria-label="Date" type="date" ></td><td><input aria-label="Classification" type="text" ></td><td><input aria-label="Investigator" type="text" ></td><td><input aria-label="Status" type="text" ></td><td><input aria-label="Resolution date" type="date" ></td></tr></tbody></table></section><button type="button" id="add">Add row</button>
+<output id="result"></output></main><button type="button" onclick="window.print()">Print / Save PDF</button><p>Entries are not automatically saved or transmitted.</p>
+<script>
+const result=document.getElementById('result');
+function calculate(){}
+document.getElementById('add').addEventListener('click',()=>{const body=document.querySelector('tbody');const row=body.rows[0].cloneNode(true);row.querySelectorAll('input,select,textarea').forEach(e=>e.value='');body.append(row);calculate()});
+document.addEventListener('input',calculate);calculate();
+</script></body></html>
