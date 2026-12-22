@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internal Audit - Hand and Arm Protection</title>
+<style>
+:root {
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #eef2f6;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #475569;
+    --line: #cbd5e1;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --signal: #0284c7;
+    --field-bg: #ffffff;
+    --field-border: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 2.5rem;
+    font: 14.5px/1.45 var(--sans);
+    color: var(--ink);
+    background: var(--paper-bg);
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    max-width: 1140px;
+    margin: 0 auto .85rem;
+    padding: .45rem .85rem;
+    background: rgba(17, 24, 34, 0.95);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 7px 7px;
+}
+
+.topbar button {
+    font-family: var(--mono);
+    font-size: .76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 4px;
+    padding: .38rem .75rem;
+    cursor: pointer;
+}
+
+main {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 1.35rem 1.6rem 1.75rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(15, 23, 34, 0.07);
+}
+
+header {
+    margin-bottom: .7rem;
+    padding-bottom: .5rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+h1 {
+    margin: 0 0 .3rem;
+    font-size: 1.35rem;
+    padding-left: .65rem;
+    border-left: 4px solid var(--hazard);
+}
+
+header p {
+    margin: 0;
+    font-size: .86rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+}
+
+.meta-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: .9rem;
+}
+
+.meta-table th,
+.meta-table td {
+    border: 1px solid var(--line-strong);
+    padding: .25rem .4rem;
+    vertical-align: middle;
+}
+
+.meta-table th {
+    font-family: var(--mono);
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.meta-table input[type="text"] {
+    width: 100%;
+    font: inherit;
+    font-size: .88rem;
+    padding: .22rem .38rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+.audit-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.audit-table col.col-criterion { width: 36%; }
+.audit-table col.col-choice { width: 3.1rem; }
+.audit-table col.col-findings { width: auto; }
+
+.audit-table th,
+.audit-table td {
+    border: 1px solid var(--line-strong);
+    padding: .45rem .55rem;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.audit-table th {
+    font-family: var(--mono);
+    font-size: .73rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.audit-table th.choice,
+.audit-table td.choice {
+    text-align: center;
+    vertical-align: middle;
+    padding: .35rem .2rem;
+}
+
+.audit-table tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.audit-table input[type="radio"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+    accent-color: var(--hud-panel);
+}
+
+.audit-table textarea {
+    display: block;
+    width: 100%;
+    min-height: 5rem;
+    resize: vertical;
+    font: inherit;
+    line-height: 1.45;
+    padding: .4rem .5rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+input[type="text"]:focus,
+textarea:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+}
+
+.print-value {
+    display: none;
+}
+
+@page {
+    margin: 10mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .topbar {
+        display: none;
+    }
+
+    body {
+        background: #ffffff;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+    }
+
+    input[type="text"],
+    textarea {
+        display: none !important;
+    }
+
+    .print-value {
+        display: block;
+        min-height: 1.4rem;
+        padding: .2rem .3rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .audit-table .print-value {
+        min-height: 3rem;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        background: transparent;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <button type="button" onclick="window.print()">Save PDF</button>
+</div>
+
+<main>
+    <header>
+        <h1>Internal Audit — Hand and Arm Protection</h1>
+        <p><strong>Work gloves</strong> guard against cuts, abrasion, and heat; <strong>chemical-resistant gloves</strong> guard against the specific chemicals they are rated for; <strong>rubber insulating equipment</strong> (gloves and sleeves) guards against electric shock up to its maximum AC use voltage: Class 00 (500 V), Class 0 (1,000 V), Class 1 (7,500 V), Class 2 (17,000 V), Class 3 (26,500 V), Class 4 (36,000 V).</p>
+    </header>
+
+    <table class="meta-table" aria-label="Audit execution header">
+        <thead>
+            <tr>
+                <th>Auditor</th>
+                <th>Date</th>
+                <th>Semantic Version</th>
+                <th>Worksite</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><input type="text" aria-label="Auditor" placeholder="auditor"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Date" placeholder="YYYY-MM-DD"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Semantic Version" placeholder="1.0.0"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Worksite" placeholder="worksite"><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table class="audit-table">
+        <colgroup>
+            <col class="col-criterion">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-findings">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Audit Question</th>
+                <th class="choice">Yes</th>
+                <th class="choice">No</th>
+                <th class="choice">NA</th>
+                <th>Findings and Corrective Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1.1 Do workers handling sharp materials wear cut-resistant gloves?</td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>1.2 Do workers handling rough materials wear abrasion-resistant gloves?</td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 1.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 1.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 1.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>1.3 Do workers handling heavy materials wear durable work gloves made of leather, canvas, metal mesh, or coated fabric?</td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 1.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 1.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 1.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.1 Do workers welding wear heat-resistant gloves?</td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 2.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 2.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 2.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.2 Do workers pouring molten metal wear heat-resistant gloves?</td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 2.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 2.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 2.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.3 Do workers performing furnace work wear heat-resistant gloves?</td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 2.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 2.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 2.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.4 Do workers handling hot objects wear heat-resistant gloves?</td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 2.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 2.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 2.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.5 Do workers handling extremely cold objects wear cold-insulating gloves?</td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 2.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 2.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 2.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.1 Do all aluminized gloves in active use contain a synthetic heat-insulating insert?</td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 3.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 3.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 3.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.2 Are all gloves in active use free of asbestos?</td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 3.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 3.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 3.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.3 Are all glove linings in active use free of asbestos?</td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 3.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 3.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 3.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.1 Do workers handling hazardous chemicals wear chemical-resistant gloves?</td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 4.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 4.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 4.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.2 Does the glove manufacturer's data rate the glove for the specific chemical handled?</td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 4.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 4.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 4.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.3 Does the glove manufacturer's data rate the glove for the length of time it is worn?</td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 4.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 4.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 4.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.4 Does the glove manufacturer's data rate the glove for the working conditions of the task?</td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 4.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 4.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 4.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.1 Do workers who may contact blood or other potentially infectious materials wear gloves?</td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 5.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 5.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 5.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.2 Do workers touching contaminated items or surfaces wear gloves?</td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 5.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 5.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 5.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.3 Are contaminated disposable gloves replaced as soon as practical?</td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 5.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 5.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 5.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.4 Are torn disposable gloves replaced as soon as feasible?</td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 5.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 5.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 5.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.5 Are punctured disposable gloves replaced as soon as feasible?</td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 5.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 5.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 5.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.6 Are disposable gloves discarded after a single use?</td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 5.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 5.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 5.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6. Are alternative gloves readily accessible to workers who are allergic to the gloves normally provided?</td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.1 Do workers whose arms are exposed to cuts wear protective sleeves or arm-length gloves?</td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 7.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 7.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 7.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.2 Do workers whose arms are exposed to chemical splashes wear protective sleeves or arm-length gloves?</td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 7.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 7.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 7.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.3 Do workers whose arms are exposed to extreme heat wear protective sleeves or arm-length gloves?</td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 7.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 7.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 7.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.1 Do workers whose hands may contact energized parts wear rubber insulating gloves?</td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 8.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 8.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 8.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.2 Do workers whose arms may contact energized parts wear rubber insulating sleeves?</td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 8.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 8.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 8.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.1 Is all rubber insulating equipment in active use marked with its class (00, 0, 1, 2, 3, or 4)?</td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 9.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 9.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 9.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.2 Is all rubber insulating equipment in active use marked with its type (I or II)?</td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 9.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 9.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 9.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.3 Are markings on rubber insulating gloves confined to the cuff?</td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 9.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 9.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 9.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10. Is the maximum use voltage of the rubber insulating equipment at or above the voltage of the circuit being worked on?</td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 10 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 10 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 10 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.1 Are protector gloves worn over rubber insulating gloves, except where 29 CFR 1910.137(c)(2)(vii) allows limited use without them?</td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 11.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 11.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 11.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.2 Are rubber insulating gloves that were used without protector gloves electrically retested before reuse?</td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 11.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 11.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 11.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.1 Is rubber insulating equipment inspected for damage before each day's use?</td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 12.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 12.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 12.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.2 Is rubber insulating equipment inspected immediately after any incident that may have damaged it?</td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 12.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 12.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 12.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.3 Do rubber insulating gloves receive an air test with each inspection?</td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 12.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 12.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 12.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.1 Is all rubber insulating equipment in active service free of holes?</td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 13.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 13.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 13.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.2 Is all rubber insulating equipment in active service free of tears?</td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 13.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 13.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 13.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.3 Is all rubber insulating equipment in active service free of punctures?</td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 13.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 13.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 13.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.4 Is all rubber insulating equipment in active service free of cuts?</td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 13.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 13.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 13.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.5 Is all rubber insulating equipment in active service free of ozone cracking?</td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 13.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 13.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 13.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.6 Is all rubber insulating equipment in active service free of embedded foreign objects?</td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 13.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 13.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 13.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.7 Is all rubber insulating equipment in active service free of swollen, soft, hard, sticky, or inelastic areas?</td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 13.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 13.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 13.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.1 Is rubber insulating equipment electrically tested before first issue?</td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 14.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 14.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 14.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.2 Is rubber insulating equipment issued within 12 months of its last electrical test?</td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 14.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 14.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 14.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.3 Are rubber insulating gloves electrically retested at least every 6 months after issue?</td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 14.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 14.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 14.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.4 Are rubber insulating sleeves electrically retested at least every 12 months after issue?</td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 14.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 14.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 14.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.5 Is rubber insulating equipment electrically retested whenever its insulating value is suspect?</td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 14.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 14.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 14.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.6 Is repaired rubber insulating equipment electrically retested before use?</td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 14.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 14.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 14.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.7 Do test records identify each item that passed?</td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 14.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 14.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 14.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.8 Do test records show the date of each test?</td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 14.8 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 14.8 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 14.8 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.8 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.1 Is rubber insulating equipment stored protected from light?</td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 15.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 15.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 15.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.2 Is rubber insulating equipment stored protected from temperature extremes?</td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 15.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 15.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 15.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.3 Is rubber insulating equipment stored protected from excessive humidity?</td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 15.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 15.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 15.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.4 Is rubber insulating equipment stored protected from ozone?</td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 15.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 15.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 15.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.1 Do gloves match the worker's hand size?</td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 16.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 16.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 16.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.2 Do gloves allow the grip and finger movement the task requires?</td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 16.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 16.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 16.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.3 Do sleeves stay in place when workers reach and bend their arms?</td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 16.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 16.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 16.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.1 Are all gloves in active service free of cracks?</td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 17.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 17.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 17.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.2 Are all gloves in active service free of scrapes?</td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 17.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 17.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 17.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.3 Are all gloves in active service free of lacerations?</td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 17.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 17.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 17.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.4 Are all gloves in active service free of thinning?</td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 17.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 17.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 17.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.5 Are all gloves in active service free of discoloration?</td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 17.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 17.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 17.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.6 Are all gloves in active service free of break-through to the skin?</td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 17.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 17.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 17.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.7 Are all sleeves in active service free of cracks?</td>
+                <td class="choice"><input type="radio" name="r64" aria-label="Question 17.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r64" aria-label="Question 17.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r64" aria-label="Question 17.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.8 Are all sleeves in active service free of scrapes?</td>
+                <td class="choice"><input type="radio" name="r65" aria-label="Question 17.8 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r65" aria-label="Question 17.8 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r65" aria-label="Question 17.8 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.8 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.9 Are all sleeves in active service free of lacerations?</td>
+                <td class="choice"><input type="radio" name="r66" aria-label="Question 17.9 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r66" aria-label="Question 17.9 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r66" aria-label="Question 17.9 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.9 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.10 Are all sleeves in active service free of thinning?</td>
+                <td class="choice"><input type="radio" name="r67" aria-label="Question 17.10 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r67" aria-label="Question 17.10 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r67" aria-label="Question 17.10 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.10 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.11 Are all sleeves in active service free of discoloration?</td>
+                <td class="choice"><input type="radio" name="r68" aria-label="Question 17.11 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r68" aria-label="Question 17.11 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r68" aria-label="Question 17.11 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.11 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.12 Are all sleeves in active service free of break-through to the skin?</td>
+                <td class="choice"><input type="radio" name="r69" aria-label="Question 17.12 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r69" aria-label="Question 17.12 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r69" aria-label="Question 17.12 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.12 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.1 Are damaged gloves removed from service immediately?</td>
+                <td class="choice"><input type="radio" name="r70" aria-label="Question 18.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r70" aria-label="Question 18.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r70" aria-label="Question 18.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.2 Are damaged gloves replaced before work starts?</td>
+                <td class="choice"><input type="radio" name="r71" aria-label="Question 18.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r71" aria-label="Question 18.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r71" aria-label="Question 18.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.3 Are damaged sleeves removed from service immediately?</td>
+                <td class="choice"><input type="radio" name="r72" aria-label="Question 18.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r72" aria-label="Question 18.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r72" aria-label="Question 18.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.4 Are damaged sleeves replaced before work starts?</td>
+                <td class="choice"><input type="radio" name="r73" aria-label="Question 18.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r73" aria-label="Question 18.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r73" aria-label="Question 18.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>19.1 Are reusable gloves cleaned?</td>
+                <td class="choice"><input type="radio" name="r74" aria-label="Question 19.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r74" aria-label="Question 19.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r74" aria-label="Question 19.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 19.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>19.2 Are reusable gloves disinfected?</td>
+                <td class="choice"><input type="radio" name="r75" aria-label="Question 19.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r75" aria-label="Question 19.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r75" aria-label="Question 19.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 19.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>19.3 Are reusable sleeves cleaned?</td>
+                <td class="choice"><input type="radio" name="r76" aria-label="Question 19.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r76" aria-label="Question 19.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r76" aria-label="Question 19.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 19.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>19.4 Are reusable sleeves disinfected?</td>
+                <td class="choice"><input type="radio" name="r77" aria-label="Question 19.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r77" aria-label="Question 19.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r77" aria-label="Question 19.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 19.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>19.5 Are gloves and sleeves stored in a clean location?</td>
+                <td class="choice"><input type="radio" name="r78" aria-label="Question 19.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r78" aria-label="Question 19.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r78" aria-label="Question 19.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 19.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>19.6 Are gloves and sleeves stored in a dry location?</td>
+                <td class="choice"><input type="radio" name="r79" aria-label="Question 19.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r79" aria-label="Question 19.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r79" aria-label="Question 19.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 19.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>20.1 Can audited workers identify the hand hazards of their task?</td>
+                <td class="choice"><input type="radio" name="r80" aria-label="Question 20.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r80" aria-label="Question 20.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r80" aria-label="Question 20.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 20.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>20.2 Can audited workers identify the arm hazards of their task?</td>
+                <td class="choice"><input type="radio" name="r81" aria-label="Question 20.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r81" aria-label="Question 20.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r81" aria-label="Question 20.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 20.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>20.3 Can audited workers state when gloves are mandatory?</td>
+                <td class="choice"><input type="radio" name="r82" aria-label="Question 20.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r82" aria-label="Question 20.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r82" aria-label="Question 20.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 20.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>20.4 Can audited workers state when sleeves are mandatory?</td>
+                <td class="choice"><input type="radio" name="r83" aria-label="Question 20.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r83" aria-label="Question 20.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r83" aria-label="Question 20.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 20.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>20.5 Can audited workers state what their assigned gloves cannot protect against?</td>
+                <td class="choice"><input type="radio" name="r84" aria-label="Question 20.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r84" aria-label="Question 20.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r84" aria-label="Question 20.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 20.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>20.6 Can audited workers state what their assigned sleeves cannot protect against?</td>
+                <td class="choice"><input type="radio" name="r85" aria-label="Question 20.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r85" aria-label="Question 20.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r85" aria-label="Question 20.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 20.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>21.1 Can audited workers demonstrate how to put on their gloves?</td>
+                <td class="choice"><input type="radio" name="r86" aria-label="Question 21.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r86" aria-label="Question 21.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r86" aria-label="Question 21.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 21.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>21.2 Can audited workers demonstrate how to put on their sleeves?</td>
+                <td class="choice"><input type="radio" name="r87" aria-label="Question 21.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r87" aria-label="Question 21.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r87" aria-label="Question 21.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 21.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>21.3 Can audited workers demonstrate how to adjust their protection for a secure fit?</td>
+                <td class="choice"><input type="radio" name="r88" aria-label="Question 21.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r88" aria-label="Question 21.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r88" aria-label="Question 21.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 21.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>21.4 Can audited workers demonstrate how to take off contaminated gloves without touching the outside with bare skin?</td>
+                <td class="choice"><input type="radio" name="r89" aria-label="Question 21.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r89" aria-label="Question 21.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r89" aria-label="Question 21.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 21.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>21.5 Can audited workers demonstrate a wear and damage check?</td>
+                <td class="choice"><input type="radio" name="r90" aria-label="Question 21.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r90" aria-label="Question 21.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r90" aria-label="Question 21.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 21.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>21.6 Can audited workers demonstrate an air test on rubber insulating gloves?</td>
+                <td class="choice"><input type="radio" name="r91" aria-label="Question 21.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r91" aria-label="Question 21.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r91" aria-label="Question 21.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 21.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+</main>
+
+<script>
+document.addEventListener("input", event => {
+    const el = event.target;
+    if (el.tagName === "TEXTAREA") {
+        el.style.height = "auto";
+        el.style.height = el.scrollHeight + "px";
+    }
+    if (el.matches("input[type=text], textarea") && el.nextElementSibling) {
+        el.nextElementSibling.textContent = el.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("input[type=text], textarea")) {
+        if (field.nextElementSibling) {
+            field.nextElementSibling.textContent = field.value;
+        }
+    }
+});
+</script>
+
+</body>
+</html>

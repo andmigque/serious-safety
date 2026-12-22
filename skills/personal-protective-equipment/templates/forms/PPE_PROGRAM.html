@@ -1,0 +1,833 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internal Audit - PPE Program</title>
+<style>
+:root {
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #eef2f6;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #475569;
+    --line: #cbd5e1;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --signal: #0284c7;
+    --field-bg: #ffffff;
+    --field-border: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 2.5rem;
+    font: 14.5px/1.45 var(--sans);
+    color: var(--ink);
+    background: var(--paper-bg);
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    max-width: 1140px;
+    margin: 0 auto .85rem;
+    padding: .45rem .85rem;
+    background: rgba(17, 24, 34, 0.95);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 7px 7px;
+}
+
+.topbar button {
+    font-family: var(--mono);
+    font-size: .76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 4px;
+    padding: .38rem .75rem;
+    cursor: pointer;
+}
+
+main {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 1.35rem 1.6rem 1.75rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(15, 23, 34, 0.07);
+}
+
+header {
+    margin-bottom: .7rem;
+    padding-bottom: .5rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+h1 {
+    margin: 0 0 .3rem;
+    font-size: 1.35rem;
+    padding-left: .65rem;
+    border-left: 4px solid var(--hazard);
+}
+
+header p {
+    margin: 0;
+    font-size: .86rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+}
+
+.meta-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: .9rem;
+}
+
+.meta-table th,
+.meta-table td {
+    border: 1px solid var(--line-strong);
+    padding: .25rem .4rem;
+    vertical-align: middle;
+}
+
+.meta-table th {
+    font-family: var(--mono);
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.meta-table input[type="text"] {
+    width: 100%;
+    font: inherit;
+    font-size: .88rem;
+    padding: .22rem .38rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+.audit-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.audit-table col.col-criterion { width: 36%; }
+.audit-table col.col-choice { width: 3.1rem; }
+.audit-table col.col-findings { width: auto; }
+
+.audit-table th,
+.audit-table td {
+    border: 1px solid var(--line-strong);
+    padding: .45rem .55rem;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.audit-table th {
+    font-family: var(--mono);
+    font-size: .73rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.audit-table th.choice,
+.audit-table td.choice {
+    text-align: center;
+    vertical-align: middle;
+    padding: .35rem .2rem;
+}
+
+.audit-table tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.audit-table input[type="radio"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+    accent-color: var(--hud-panel);
+}
+
+.audit-table textarea {
+    display: block;
+    width: 100%;
+    min-height: 5rem;
+    resize: vertical;
+    font: inherit;
+    line-height: 1.45;
+    padding: .4rem .5rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+input[type="text"]:focus,
+textarea:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+}
+
+.print-value {
+    display: none;
+}
+
+@page {
+    margin: 10mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .topbar {
+        display: none;
+    }
+
+    body {
+        background: #ffffff;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+    }
+
+    input[type="text"],
+    textarea {
+        display: none !important;
+    }
+
+    .print-value {
+        display: block;
+        min-height: 1.4rem;
+        padding: .2rem .3rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .audit-table .print-value {
+        min-height: 3rem;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        background: transparent;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <button type="button" onclick="window.print()">Save PDF</button>
+</div>
+
+<main>
+    <header>
+        <h1>Internal Audit — PPE Program</h1>
+        <p>Personal protective equipment (PPE) is the last line of defense. <strong>Engineering controls</strong> remove the hazard by changing the machine or work environment; <strong>work practice controls</strong> reduce exposure by changing how the job is done; <strong>PPE</strong> protects workers from the hazards that remain.</p>
+    </header>
+
+    <table class="meta-table" aria-label="Audit execution header">
+        <thead>
+            <tr>
+                <th>Auditor</th>
+                <th>Date</th>
+                <th>Semantic Version</th>
+                <th>Worksite</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><input type="text" aria-label="Auditor" placeholder="auditor"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Date" placeholder="YYYY-MM-DD"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Semantic Version" placeholder="1.0.0"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Worksite" placeholder="worksite"><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table class="audit-table">
+        <colgroup>
+            <col class="col-criterion">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-findings">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Audit Question</th>
+                <th class="choice">Yes</th>
+                <th class="choice">No</th>
+                <th class="choice">NA</th>
+                <th>Findings and Corrective Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1.1 Are feasible engineering controls in place before PPE is relied on?</td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>1.2 Are feasible work practice controls in place before PPE is relied on?</td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 1.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 1.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 1.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.1 Has every work area been assessed for hazards that require PPE?</td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 2.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 2.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 2.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.2 Have workplace operating procedures been assessed for hazards that require PPE?</td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 2.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 2.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 2.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.3 Does the assessment cover eye hazards?</td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 2.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 2.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 2.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.4 Does the assessment cover face hazards?</td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 2.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 2.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 2.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.5 Does the assessment cover head hazards?</td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 2.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 2.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 2.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.6 Does the assessment cover foot and leg hazards?</td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 2.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 2.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 2.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.7 Does the assessment cover hand and arm hazards?</td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 2.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 2.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 2.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.8 Does the assessment cover body hazards?</td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 2.8 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 2.8 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 2.8 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.8 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.9 Does the assessment cover hearing hazards?</td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 2.9 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 2.9 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 2.9 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.9 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.1 Is the hazard assessment certified in writing?</td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 3.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 3.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 3.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.2 Does the certification identify the workplace evaluated?</td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 3.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 3.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 3.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.3 Does the certification identify the person certifying the assessment?</td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 3.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 3.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 3.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.4 Does the certification show the date of the assessment?</td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 3.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 3.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 3.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.5 Is the document labeled as a certification of hazard assessment?</td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 3.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 3.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 3.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.1 Is the hazard assessment updated when work processes change?</td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 4.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 4.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 4.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.2 Is the hazard assessment updated when equipment changes?</td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 4.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 4.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 4.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.3 Is the hazard assessment updated when materials change?</td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 4.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 4.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 4.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.1 Are PPE selection criteria documented?</td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 5.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 5.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 5.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.2 Is PPE selected for each hazard the assessment identified?</td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 5.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 5.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 5.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.3 Is selected PPE safe in design and construction for the work?</td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 5.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 5.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 5.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.4 Does selected PPE fit each affected employee?</td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 5.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 5.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 5.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.5 Is each affected employee told which PPE was selected for them?</td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 5.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 5.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 5.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.1 Is required PPE provided at no cost to employees, except where 1910.132(h) allows otherwise?</td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 6.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 6.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 6.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.2 Is replacement PPE provided at no cost to employees, except where 1910.132(h) allows otherwise?</td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 6.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 6.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 6.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.1 Is employee-owned PPE adequate for the hazard?</td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 7.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 7.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 7.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.2 Is employee-owned PPE properly maintained?</td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 7.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 7.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 7.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.3 Is employee-owned PPE sanitary?</td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 7.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 7.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 7.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.1 Is PPE kept in sanitary condition?</td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 8.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 8.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 8.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.2 Is PPE kept in reliable condition?</td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 8.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 8.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 8.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.3 Is defective or damaged PPE kept out of use?</td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 8.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 8.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 8.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.1 Does training cover why PPE is necessary?</td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 9.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 9.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 9.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.2 Does training cover when PPE is necessary?</td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 9.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 9.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 9.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.3 Does training cover what PPE is necessary?</td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 9.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 9.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 9.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.4 Does training cover how to put PPE on?</td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 9.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 9.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 9.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.5 Does training cover how to take PPE off?</td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 9.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 9.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 9.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.6 Does training cover how to adjust PPE?</td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 9.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 9.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 9.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.7 Does training cover how to wear PPE?</td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 9.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 9.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 9.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.8 Does training cover how to inspect PPE for wear or damage?</td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 9.8 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 9.8 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 9.8 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.8 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.9 Does training cover the limitations of PPE?</td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 9.9 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 9.9 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 9.9 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.9 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.10 Does training cover PPE care?</td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 9.10 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 9.10 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 9.10 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.10 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.11 Does training cover PPE maintenance?</td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 9.11 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 9.11 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 9.11 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.11 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.12 Does training cover PPE useful life?</td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 9.12 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 9.12 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 9.12 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.12 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.13 Does training cover PPE disposal?</td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 9.13 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 9.13 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 9.13 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.13 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.1 Does each employee demonstrate understanding of the training before doing work that requires PPE?</td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 10.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 10.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 10.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.2 Does each employee demonstrate correct PPE use before doing work that requires PPE?</td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 10.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 10.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 10.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.1 Are employees retrained when workplace changes make earlier training obsolete?</td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 11.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 11.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 11.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.2 Are employees retrained when the types of PPE they use change?</td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 11.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 11.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 11.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.3 Are employees retrained when they show gaps in PPE knowledge?</td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 11.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 11.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 11.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.4 Are employees retrained when they use PPE incorrectly?</td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 11.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 11.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 11.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.1 Are employees required to wear their selected PPE?</td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 12.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 12.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 12.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.2 Is the process for enforcing PPE use documented?</td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 12.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 12.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 12.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.3 Do supervisors apply the enforcement process when PPE is missing or misused?</td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 12.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 12.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 12.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13. Are medical examinations provided to employees where a PPE-related standard requires them?</td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 13 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 13 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 13 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.1 Is a respiratory protection program (29 CFR 1910.134) in place where respirators are required?</td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 14.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 14.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 14.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.2 Is an electrical protective equipment process (29 CFR 1910.137) in place where rubber insulating equipment is used?</td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 14.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 14.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 14.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.3 Is a hearing conservation program (29 CFR 1910.95) in place where noise reaches an 8-hour TWA of 85 dBA?</td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 14.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 14.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 14.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.1 Is the method for evaluating the PPE program documented?</td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 15.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 15.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 15.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.2 Is the schedule for evaluating the PPE program documented?</td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 15.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 15.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 15.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.3 Was the most recent program evaluation completed on schedule?</td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 15.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 15.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 15.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.1 Is the Eye and Face Protection audit complete for this audit period?</td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 16.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 16.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 16.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.2 Is the Head Protection audit complete for this audit period?</td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 16.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 16.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 16.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.3 Is the Foot and Leg Protection audit complete for this audit period?</td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 16.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 16.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 16.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.4 Is the Hand and Arm Protection audit complete for this audit period?</td>
+                <td class="choice"><input type="radio" name="r64" aria-label="Question 16.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r64" aria-label="Question 16.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r64" aria-label="Question 16.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.5 Is the Body Protection audit complete for this audit period?</td>
+                <td class="choice"><input type="radio" name="r65" aria-label="Question 16.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r65" aria-label="Question 16.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r65" aria-label="Question 16.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.6 Is the Hearing Protection audit complete for this audit period?</td>
+                <td class="choice"><input type="radio" name="r66" aria-label="Question 16.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r66" aria-label="Question 16.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r66" aria-label="Question 16.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.7 Is the Hearing Conservation Program audit complete for this audit period?</td>
+                <td class="choice"><input type="radio" name="r67" aria-label="Question 16.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r67" aria-label="Question 16.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r67" aria-label="Question 16.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.1 Does every open audit finding have an assigned owner?</td>
+                <td class="choice"><input type="radio" name="r68" aria-label="Question 17.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r68" aria-label="Question 17.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r68" aria-label="Question 17.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.2 Does every open audit finding have a due date?</td>
+                <td class="choice"><input type="radio" name="r69" aria-label="Question 17.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r69" aria-label="Question 17.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r69" aria-label="Question 17.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.3 Is each corrective action verified before its finding is closed?</td>
+                <td class="choice"><input type="radio" name="r70" aria-label="Question 17.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r70" aria-label="Question 17.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r70" aria-label="Question 17.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+</main>
+
+<script>
+document.addEventListener("input", event => {
+    const el = event.target;
+    if (el.tagName === "TEXTAREA") {
+        el.style.height = "auto";
+        el.style.height = el.scrollHeight + "px";
+    }
+    if (el.matches("input[type=text], textarea") && el.nextElementSibling) {
+        el.nextElementSibling.textContent = el.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("input[type=text], textarea")) {
+        if (field.nextElementSibling) {
+            field.nextElementSibling.textContent = field.value;
+        }
+    }
+});
+</script>
+
+</body>
+</html>

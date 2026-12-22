@@ -1,5 +1,0 @@
-# Posting Requirements
-
-When you receive a Citation and Notification of Penalty, you must post the citation (or a copy of it) at or near the place where each violation occurred to make employees aware of the hazards to which they may be exposed. The citation must remain posted in a place where employees can see it, for three working days or until the violation is corrected, whichever is longer. (Saturdays, Sundays, and Federal holidays are not counted as working days.) **You must comply with these posting requirements even if you contest the citation. Failure to follow posting requirements is a violation and can result in a penalty.**
-
-The abatement certification documents – such as abatement certifications, abatement plans and progress reports – also must be posted at or near the place where the violation occurred. For moveable equipment found to be in violation and where the posting of violations would be difficult or impractical, the employer has the option to identify the equipment with a “Warning” tag specified in the abatement verification regulation, Title 29 *Code of Federal Regulations* (CFR) 1903.19(i).

@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internal Audit - Foot and Leg Protection</title>
+<style>
+:root {
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #eef2f6;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #475569;
+    --line: #cbd5e1;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --signal: #0284c7;
+    --field-bg: #ffffff;
+    --field-border: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 2.5rem;
+    font: 14.5px/1.45 var(--sans);
+    color: var(--ink);
+    background: var(--paper-bg);
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    max-width: 1140px;
+    margin: 0 auto .85rem;
+    padding: .45rem .85rem;
+    background: rgba(17, 24, 34, 0.95);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 7px 7px;
+}
+
+.topbar button {
+    font-family: var(--mono);
+    font-size: .76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 4px;
+    padding: .38rem .75rem;
+    cursor: pointer;
+}
+
+main {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 1.35rem 1.6rem 1.75rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(15, 23, 34, 0.07);
+}
+
+header {
+    margin-bottom: .7rem;
+    padding-bottom: .5rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+h1 {
+    margin: 0 0 .3rem;
+    font-size: 1.35rem;
+    padding-left: .65rem;
+    border-left: 4px solid var(--hazard);
+}
+
+header p {
+    margin: 0;
+    font-size: .86rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+}
+
+.meta-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: .9rem;
+}
+
+.meta-table th,
+.meta-table td {
+    border: 1px solid var(--line-strong);
+    padding: .25rem .4rem;
+    vertical-align: middle;
+}
+
+.meta-table th {
+    font-family: var(--mono);
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.meta-table input[type="text"] {
+    width: 100%;
+    font: inherit;
+    font-size: .88rem;
+    padding: .22rem .38rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+.audit-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.audit-table col.col-criterion { width: 36%; }
+.audit-table col.col-choice { width: 3.1rem; }
+.audit-table col.col-findings { width: auto; }
+
+.audit-table th,
+.audit-table td {
+    border: 1px solid var(--line-strong);
+    padding: .45rem .55rem;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.audit-table th {
+    font-family: var(--mono);
+    font-size: .73rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.audit-table th.choice,
+.audit-table td.choice {
+    text-align: center;
+    vertical-align: middle;
+    padding: .35rem .2rem;
+}
+
+.audit-table tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.audit-table input[type="radio"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+    accent-color: var(--hud-panel);
+}
+
+.audit-table textarea {
+    display: block;
+    width: 100%;
+    min-height: 5rem;
+    resize: vertical;
+    font: inherit;
+    line-height: 1.45;
+    padding: .4rem .5rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+input[type="text"]:focus,
+textarea:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+}
+
+.print-value {
+    display: none;
+}
+
+@page {
+    margin: 10mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .topbar {
+        display: none;
+    }
+
+    body {
+        background: #ffffff;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+    }
+
+    input[type="text"],
+    textarea {
+        display: none !important;
+    }
+
+    .print-value {
+        display: block;
+        min-height: 1.4rem;
+        padding: .2rem .3rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .audit-table .print-value {
+        min-height: 3rem;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        background: transparent;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <button type="button" onclick="window.print()">Save PDF</button>
+</div>
+
+<main>
+    <header>
+        <h1>Internal Audit — Foot and Leg Protection</h1>
+        <p><strong>Electrically nonconductive (EH)</strong> footwear insulates workers near energized circuits; <strong>electrically conductive</strong> footwear drains static electricity in explosive atmospheres and must never be worn near live circuits.</p>
+    </header>
+
+    <table class="meta-table" aria-label="Audit execution header">
+        <thead>
+            <tr>
+                <th>Auditor</th>
+                <th>Date</th>
+                <th>Semantic Version</th>
+                <th>Worksite</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><input type="text" aria-label="Auditor" placeholder="auditor"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Date" placeholder="YYYY-MM-DD"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Semantic Version" placeholder="1.0.0"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Worksite" placeholder="worksite"><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table class="audit-table">
+        <colgroup>
+            <col class="col-criterion">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-findings">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Audit Question</th>
+                <th class="choice">Yes</th>
+                <th class="choice">No</th>
+                <th class="choice">NA</th>
+                <th>Findings and Corrective Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1. Is all protective footwear in active use stamped ANSI Z41 or ASTM F2413 inside the shoe?</td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.1 Do workers exposed to falling heavy objects wear impact-rated safety shoes or toe guards?</td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 2.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 2.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 2.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.2 Do workers exposed to rolling heavy objects wear impact-rated safety shoes or toe guards?</td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 2.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 2.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 2.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3. Do workers exposed to heavy objects dropping onto the instep wear built-in or strap-on metatarsal guards?</td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.1 Do workers exposed to nails wear safety shoes with puncture-resistant metal insoles?</td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 4.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 4.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 4.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.2 Do workers exposed to spikes wear safety shoes with puncture-resistant metal insoles?</td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 4.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 4.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 4.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.3 Do workers exposed to sharp scrap wear safety shoes with puncture-resistant metal insoles?</td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 4.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 4.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 4.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.1 Do workers handling molten metal wear heat-resistant soles?</td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 5.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 5.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 5.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.2 Do workers handling molten metal wear quick-snap leggings?</td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 5.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 5.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 5.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.3 Do workers exposed to welding sparks wear heat-resistant soles?</td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 5.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 5.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 5.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.4 Do workers exposed to welding sparks wear quick-snap leggings?</td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 5.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 5.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 5.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.5 Do workers handling hot paving wear heat-resistant soles?</td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 5.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 5.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 5.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.6 Do workers handling hot paving wear quick-snap leggings?</td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 5.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 5.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 5.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.1 Do workers on wet surfaces wear slip-resistant safety footwear?</td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 6.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 6.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 6.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.2 Do workers on oily surfaces wear slip-resistant safety footwear?</td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 6.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 6.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 6.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.3 Do workers on slick surfaces wear slip-resistant safety footwear?</td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 6.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 6.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 6.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.1 Do workers near exposed electrical wiring wear electrically nonconductive safety shoes?</td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 7.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 7.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 7.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.2 Do workers near energized components wear electrically nonconductive safety shoes?</td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 7.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 7.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 7.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.1 Do workers in explosive dust atmospheres wear electrically conductive safety shoes?</td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 8.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 8.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 8.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.2 Do workers in flammable vapor atmospheres wear electrically conductive safety shoes?</td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 8.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 8.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 8.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.1 Do safety shoes fit snugly?</td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 9.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 9.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 9.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.2 Do safety shoes fit without pinching toes?</td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 9.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 9.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 9.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.3 Are laces snug?</td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 9.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 9.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 9.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.4 Are laces free of loose tripping hazards?</td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 9.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 9.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 9.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.5 Do leg-guard straps fit snugly?</td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 9.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 9.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 9.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.6 Are leg-guard straps free of loose tripping hazards?</td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 9.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 9.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 9.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.1 Are all shoe uppers in active service free of deep scuffs?</td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 10.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 10.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 10.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.2 Are all shoe uppers in active service free of cracks?</td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 10.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 10.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 10.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.3 Are all shoe uppers in active service free of lacerations?</td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 10.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 10.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 10.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11. Are all outsoles in active service tightly bonded to the upper with zero sole separation?</td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 11 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 11 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 11 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.1 Are all soles in active service free of holes?</td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 12.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 12.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 12.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.2 Are all soles in active service free of deep cracks?</td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 12.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 12.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 12.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.3 Are all heels in active service free of holes?</td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 12.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 12.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 12.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.4 Are all heels in active service free of deep cracks?</td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 12.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 12.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 12.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.1 Are the soles of electrically nonconductive safety shoes completely free of embedded nails?</td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 13.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 13.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 13.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.2 Are the soles of electrically nonconductive safety shoes completely free of embedded shavings?</td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 13.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 13.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 13.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.3 Are the soles of electrically nonconductive safety shoes completely free of other embedded metal?</td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 13.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 13.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 13.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.4 Are the heels of electrically nonconductive safety shoes completely free of embedded nails?</td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 13.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 13.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 13.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.5 Are the heels of electrically nonconductive safety shoes completely free of embedded shavings?</td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 13.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 13.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 13.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.6 Are the heels of electrically nonconductive safety shoes completely free of other embedded metal?</td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 13.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 13.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 13.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.1 Do quick-release safety snaps on active leggings latch cleanly?</td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 14.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 14.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 14.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.2 Do quick-release safety snaps on active leggings release cleanly?</td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 14.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 14.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 14.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.3 Are guard shells on active leggings uncracked?</td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 14.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 14.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 14.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.4 Are straps on active leggings uncracked?</td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 14.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 14.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 14.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.1 Is damaged footwear retired before entering mandatory zones?</td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 15.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 15.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 15.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.2 Are damaged leg guards retired before entering mandatory zones?</td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 15.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 15.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 15.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.3 Are impact-struck shoes retired before entering mandatory zones?</td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 15.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 15.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 15.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.4 Are EH shoes with embedded metal retired before entering mandatory zones?</td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 15.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 15.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 15.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.1 Is footwear brushed clean of debris after shifts?</td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 16.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 16.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 16.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.2 Is footwear stored dry?</td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 16.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 16.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 16.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.3 Is footwear stored away from direct heat?</td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 16.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 16.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 16.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.4 Are leg guards brushed clean of debris after shifts?</td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 16.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 16.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 16.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.5 Are leg guards stored dry?</td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 16.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 16.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 16.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.6 Are leg guards stored away from direct heat?</td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 16.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 16.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 16.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.1 Can audited workers identify their foot hazards?</td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 17.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 17.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 17.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.2 Can audited workers identify their leg hazards?</td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 17.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 17.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 17.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.3 Can audited workers state the limits of electrically nonconductive (EH) footwear?</td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 17.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 17.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 17.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.4 Can audited workers state the limits of electrically conductive footwear?</td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 17.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 17.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 17.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.5 Can audited workers name required guard zones?</td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 17.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 17.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 17.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.1 Can audited workers demonstrate proper lacing?</td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 18.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 18.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 18.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.2 Can audited workers demonstrate proper strap adjustment?</td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 18.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 18.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 18.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.3 Can audited workers demonstrate quick-snap legging release?</td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 18.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 18.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 18.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.4 Can audited workers demonstrate a sole-separation check?</td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 18.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 18.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 18.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.5 Can audited workers demonstrate an embedded-metal check?</td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 18.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 18.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 18.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+</main>
+
+<script>
+document.addEventListener("input", event => {
+    const el = event.target;
+    if (el.tagName === "TEXTAREA") {
+        el.style.height = "auto";
+        el.style.height = el.scrollHeight + "px";
+    }
+    if (el.matches("input[type=text], textarea") && el.nextElementSibling) {
+        el.nextElementSibling.textContent = el.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("input[type=text], textarea")) {
+        if (field.nextElementSibling) {
+            field.nextElementSibling.textContent = field.value;
+        }
+    }
+});
+</script>
+
+</body>
+</html>

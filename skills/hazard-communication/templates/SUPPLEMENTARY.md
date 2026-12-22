@@ -1,7 +1,0 @@
-# Supplementary Information
-
-*OSHA 3636 · February 2013 · p. 3*
-
-- **Supplementary Information.** The label producer may provide additional instructions or information that it deems helpful. It may also list any hazards not otherwise classified under this portion of the label. This section must also identify the percentage of ingredient(s) of unknown acute toxicity when it is present in a concentration of ≥1% (and the classification is not based on testing the mixture as a whole). If an employer decides to include additional information regarding the chemical that is above and beyond what the standard requires, it may list this information under what is considered “supplementary information.” There is also no required format for how a workplace label must look and no particular format an employer has to use; however, it cannot contradict or detract from the required information.
-
-  An example of an item that may be considered supplementary is the personal protective equipment (PPE) pictogram indicating what workers handling the chemical may need to wear to protect themselves. For example, the Hazardous Materials Identification System (HMIS) pictogram of a person wearing goggles may be listed. Other supplementary information may include directions of use, expiration date, or fill date, all of which may provide additional information specific to the process in which the chemical is used.

@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internal Audit - Hearing Conservation Program</title>
+<style>
+:root {
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #eef2f6;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #475569;
+    --line: #cbd5e1;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --signal: #0284c7;
+    --field-bg: #ffffff;
+    --field-border: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 2.5rem;
+    font: 14.5px/1.45 var(--sans);
+    color: var(--ink);
+    background: var(--paper-bg);
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    max-width: 1140px;
+    margin: 0 auto .85rem;
+    padding: .45rem .85rem;
+    background: rgba(17, 24, 34, 0.95);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 7px 7px;
+}
+
+.topbar button {
+    font-family: var(--mono);
+    font-size: .76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 4px;
+    padding: .38rem .75rem;
+    cursor: pointer;
+}
+
+main {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 1.35rem 1.6rem 1.75rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(15, 23, 34, 0.07);
+}
+
+header {
+    margin-bottom: .7rem;
+    padding-bottom: .5rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+h1 {
+    margin: 0 0 .3rem;
+    font-size: 1.35rem;
+    padding-left: .65rem;
+    border-left: 4px solid var(--hazard);
+}
+
+header p {
+    margin: 0;
+    font-size: .86rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+}
+
+.meta-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: .9rem;
+}
+
+.meta-table th,
+.meta-table td {
+    border: 1px solid var(--line-strong);
+    padding: .25rem .4rem;
+    vertical-align: middle;
+}
+
+.meta-table th {
+    font-family: var(--mono);
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.meta-table input[type="text"] {
+    width: 100%;
+    font: inherit;
+    font-size: .88rem;
+    padding: .22rem .38rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+.audit-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.audit-table col.col-criterion { width: 36%; }
+.audit-table col.col-choice { width: 3.1rem; }
+.audit-table col.col-findings { width: auto; }
+
+.audit-table th,
+.audit-table td {
+    border: 1px solid var(--line-strong);
+    padding: .45rem .55rem;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.audit-table th {
+    font-family: var(--mono);
+    font-size: .73rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.audit-table th.choice,
+.audit-table td.choice {
+    text-align: center;
+    vertical-align: middle;
+    padding: .35rem .2rem;
+}
+
+.audit-table tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.audit-table input[type="radio"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+    accent-color: var(--hud-panel);
+}
+
+.audit-table textarea {
+    display: block;
+    width: 100%;
+    min-height: 5rem;
+    resize: vertical;
+    font: inherit;
+    line-height: 1.45;
+    padding: .4rem .5rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+input[type="text"]:focus,
+textarea:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+}
+
+.print-value {
+    display: none;
+}
+
+@page {
+    margin: 10mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .topbar {
+        display: none;
+    }
+
+    body {
+        background: #ffffff;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+    }
+
+    input[type="text"],
+    textarea {
+        display: none !important;
+    }
+
+    .print-value {
+        display: block;
+        min-height: 1.4rem;
+        padding: .2rem .3rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .audit-table .print-value {
+        min-height: 3rem;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        background: transparent;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <button type="button" onclick="window.print()">Save PDF</button>
+</div>
+
+<main>
+    <header>
+        <h1>Internal Audit — Hearing Conservation Program</h1>
+        <p>An 8-hour time-weighted average (TWA) of <strong>85 dBA</strong> is the action level that puts an employee in the program; <strong>90 dBA</strong> is the permissible limit. A <strong>standard threshold shift (STS)</strong> is an average hearing change of 10 dB or more from baseline at 2000, 3000, and 4000 Hz in either ear. Questions 10.2 through 10.9 apply unless a physician determines the STS is unrelated to work noise.</p>
+    </header>
+
+    <table class="meta-table" aria-label="Audit execution header">
+        <thead>
+            <tr>
+                <th>Auditor</th>
+                <th>Date</th>
+                <th>Semantic Version</th>
+                <th>Worksite</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><input type="text" aria-label="Auditor" placeholder="auditor"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Date" placeholder="YYYY-MM-DD"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Semantic Version" placeholder="1.0.0"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Worksite" placeholder="worksite"><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table class="audit-table">
+        <colgroup>
+            <col class="col-criterion">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-findings">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Audit Question</th>
+                <th class="choice">Yes</th>
+                <th class="choice">No</th>
+                <th class="choice">NA</th>
+                <th>Findings and Corrective Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1. Are feasible administrative or engineering controls used to reduce noise that exceeds the Table G-16 limits?</td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.1 Are peak impulse and impact noise exposures at or below 140 dB?</td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 2.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 2.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 2.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.2 Are all employees at or above an 8-hour TWA of 85 dBA enrolled in the hearing conservation program?</td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 2.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 2.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 2.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.3 Are employee exposures calculated without credit for hearing protectors?</td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 2.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 2.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 2.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.1 Is noise monitored wherever information indicates exposure may reach an 8-hour TWA of 85 dBA?</td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 3.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 3.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 3.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.2 Does the sampling strategy identify the employees who belong in the program?</td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 3.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 3.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 3.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.3 Does the sampling strategy provide the data needed to select hearing protectors?</td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 3.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 3.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 3.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.4 Is personal sampling used where area sampling is inaccurate?</td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 3.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 3.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 3.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.5 Do measurements include all continuous noise from 80 to 130 dB?</td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 3.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 3.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 3.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.6 Do measurements include all intermittent noise from 80 to 130 dB?</td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 3.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 3.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 3.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.7 Do measurements include all impulsive noise from 80 to 130 dB?</td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 3.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 3.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 3.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.8 Are noise-measuring instruments calibrated?</td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 3.8 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 3.8 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 3.8 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.8 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.1 Is monitoring repeated when a change in production raises exposures enough to add employees to the program or make protectors inadequate?</td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 4.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 4.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 4.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.2 Is monitoring repeated when a change in process raises exposures enough to add employees to the program or make protectors inadequate?</td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 4.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 4.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 4.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.3 Is monitoring repeated when a change in equipment raises exposures enough to add employees to the program or make protectors inadequate?</td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 4.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 4.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 4.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.4 Is monitoring repeated when a change in controls raises exposures enough to add employees to the program or make protectors inadequate?</td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 4.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 4.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 4.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.1 Is each employee at or above an 8-hour TWA of 85 dBA notified of their monitoring results?</td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 5.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 5.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 5.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.2 Are affected employees or their representatives given an opportunity to observe noise measurements?</td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 5.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 5.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 5.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.1 Is audiometric testing available to all employees at or above an 8-hour TWA of 85 dBA?</td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 6.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 6.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 6.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.2 Is audiometric testing provided at no cost to employees?</td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 6.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 6.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 6.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.3 Are audiometric tests performed by a qualified professional or technician listed in 1910.95(g)(3)?</td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 6.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 6.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 6.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.4 Are technicians who perform tests responsible to an audiologist, otolaryngologist, or physician?</td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 6.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 6.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 6.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.1 Is a baseline audiogram established within 6 months of first exposure (1 year where a mobile test van is used)?</td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 7.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 7.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 7.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.2 Where a mobile test van is used, do employees wear hearing protectors from the 6-month mark until their baseline audiogram?</td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 7.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 7.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 7.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.3 Are baseline audiograms preceded by at least 14 hours without workplace noise, or with hearing protectors worn in it?</td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 7.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 7.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 7.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7.4 Are employees told to avoid high non-work noise during the 14 hours before their test?</td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 7.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 7.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 7.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.1 Does each employee at or above an 8-hour TWA of 85 dBA receive an audiogram at least annually after the baseline?</td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 8.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 8.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 8.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.2 Is each annual audiogram compared to the baseline to confirm it is valid?</td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 8.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 8.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 8.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.3 Is each annual audiogram compared to the baseline to detect an STS?</td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 8.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 8.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 8.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.4 Is an STS identified as an average shift of 10 dB or more at 2000, 3000, and 4000 Hz in either ear?</td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 8.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 8.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 8.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.5 Are retests that replace an annual audiogram completed within 30 days?</td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 8.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 8.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 8.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.6 Are problem audiograms reviewed by an audiologist, otolaryngologist, or physician?</td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 8.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 8.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 8.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.1 Is the professional who reviews problem audiograms given the hearing conservation requirements of 1910.95(c) through (n)?</td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 9.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 9.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 9.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.2 Is the professional who reviews problem audiograms given the employee's baseline audiogram?</td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 9.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 9.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 9.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.3 Is the professional who reviews problem audiograms given the employee's most recent audiogram?</td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 9.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 9.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r34" aria-label="Question 9.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.4 Is the professional who reviews problem audiograms given the test room's background sound levels?</td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 9.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 9.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r35" aria-label="Question 9.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.5 Is the professional who reviews problem audiograms given the audiometer calibration records?</td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 9.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 9.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r36" aria-label="Question 9.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.1 Are employees notified in writing within 21 days of an STS determination?</td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 10.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 10.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r37" aria-label="Question 10.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.2 Are employees with a standard threshold shift (STS) who had been working without protectors fitted with protectors?</td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 10.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 10.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r38" aria-label="Question 10.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.3 Are employees with a standard threshold shift (STS) who had been working without protectors trained in protector use and care?</td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 10.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 10.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r39" aria-label="Question 10.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.4 Are employees with a standard threshold shift (STS) who had been working without protectors required to wear protectors?</td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 10.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 10.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r40" aria-label="Question 10.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.5 Are employees with a standard threshold shift (STS) who already wear protectors refitted?</td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 10.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 10.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r41" aria-label="Question 10.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.6 Are employees with a standard threshold shift (STS) who already wear protectors retrained?</td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 10.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 10.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r42" aria-label="Question 10.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.7 Are employees with a standard threshold shift (STS) who already wear protectors given protectors with greater attenuation when needed?</td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 10.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 10.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r43" aria-label="Question 10.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.8 Are employees with a standard threshold shift (STS) referred for a clinical or ear examination when one is needed?</td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 10.8 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 10.8 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r44" aria-label="Question 10.8 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.8 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.9 Are employees told of the need for an ear examination when an ear condition unrelated to protectors is suspected?</td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 10.9 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 10.9 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r45" aria-label="Question 10.9 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.9 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.10 Are employees exposed below an 8-hour TWA of 90 dBA told when later testing shows their STS is not persistent?</td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 10.10 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 10.10 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r46" aria-label="Question 10.10 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.10 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.1 Do audiometric tests cover 500, 1000, 2000, 3000, 4000, and 6000 Hz?</td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 11.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 11.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r47" aria-label="Question 11.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.2 Do audiometric tests measure each ear separately?</td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 11.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 11.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r48" aria-label="Question 11.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.3 Do audiometers meet ANSI S3.6-1969?</td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 11.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 11.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r49" aria-label="Question 11.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.4 Do pulsed-tone and self-recording audiometers meet Appendix C of 1910.95?</td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 11.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 11.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r50" aria-label="Question 11.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.5 Does the audiometric test room meet Appendix D of 1910.95?</td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 11.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 11.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r51" aria-label="Question 11.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.1 Is each audiometer checked before each day's use by testing a person with known, stable hearing?</td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 12.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 12.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r52" aria-label="Question 12.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.2 Is each audiometer checked before each day's use by listening for distortion?</td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 12.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 12.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r53" aria-label="Question 12.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.3 Does a functional-check deviation of 10 dB or more trigger an acoustic calibration?</td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 12.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 12.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r54" aria-label="Question 12.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.4 Is each audiometer's acoustic calibration checked at least annually?</td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 12.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 12.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r55" aria-label="Question 12.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.5 Does an acoustic-check deviation of 15 dB or more trigger an exhaustive calibration?</td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 12.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 12.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r56" aria-label="Question 12.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>12.6 Does each audiometer receive an exhaustive calibration at least every 2 years?</td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 12.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 12.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r57" aria-label="Question 12.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 12.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.1 Is protector attenuation evaluated for each noise environment using an Appendix B method?</td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 13.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 13.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r58" aria-label="Question 13.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.2 Do protectors reduce exposure to an 8-hour TWA of 90 dBA or below?</td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 13.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 13.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r59" aria-label="Question 13.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.3 Do protectors reduce exposure to an 8-hour TWA of 85 dBA or below for employees with an STS?</td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 13.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 13.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r60" aria-label="Question 13.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.4 Is attenuation re-evaluated when exposures increase enough to make protectors inadequate?</td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 13.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 13.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r61" aria-label="Question 13.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>13.5 Are more effective protectors provided where the evaluation shows a need?</td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 13.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 13.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r62" aria-label="Question 13.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 13.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.1 Are all employees at or above an 8-hour TWA of 85 dBA trained?</td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 14.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 14.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r63" aria-label="Question 14.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.2 Is training repeated annually for each employee in the program?</td>
+                <td class="choice"><input type="radio" name="r64" aria-label="Question 14.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r64" aria-label="Question 14.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r64" aria-label="Question 14.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.3 Is training content updated when protective equipment changes?</td>
+                <td class="choice"><input type="radio" name="r65" aria-label="Question 14.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r65" aria-label="Question 14.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r65" aria-label="Question 14.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>14.4 Is training content updated when work processes change?</td>
+                <td class="choice"><input type="radio" name="r66" aria-label="Question 14.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r66" aria-label="Question 14.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r66" aria-label="Question 14.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 14.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.1 Does training cover the effects of noise on hearing?</td>
+                <td class="choice"><input type="radio" name="r67" aria-label="Question 15.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r67" aria-label="Question 15.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r67" aria-label="Question 15.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.2 Does training cover the purpose of hearing protectors?</td>
+                <td class="choice"><input type="radio" name="r68" aria-label="Question 15.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r68" aria-label="Question 15.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r68" aria-label="Question 15.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.3 Does training cover the advantages of each protector type?</td>
+                <td class="choice"><input type="radio" name="r69" aria-label="Question 15.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r69" aria-label="Question 15.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r69" aria-label="Question 15.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.4 Does training cover the disadvantages of each protector type?</td>
+                <td class="choice"><input type="radio" name="r70" aria-label="Question 15.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r70" aria-label="Question 15.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r70" aria-label="Question 15.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.5 Does training cover the attenuation of each protector type?</td>
+                <td class="choice"><input type="radio" name="r71" aria-label="Question 15.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r71" aria-label="Question 15.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r71" aria-label="Question 15.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.6 Does training cover protector selection?</td>
+                <td class="choice"><input type="radio" name="r72" aria-label="Question 15.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r72" aria-label="Question 15.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r72" aria-label="Question 15.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.7 Does training cover protector fitting?</td>
+                <td class="choice"><input type="radio" name="r73" aria-label="Question 15.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r73" aria-label="Question 15.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r73" aria-label="Question 15.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.8 Does training cover protector use?</td>
+                <td class="choice"><input type="radio" name="r74" aria-label="Question 15.8 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r74" aria-label="Question 15.8 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r74" aria-label="Question 15.8 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.8 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.9 Does training cover protector care?</td>
+                <td class="choice"><input type="radio" name="r75" aria-label="Question 15.9 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r75" aria-label="Question 15.9 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r75" aria-label="Question 15.9 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.9 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.10 Does training cover the purpose of audiometric testing?</td>
+                <td class="choice"><input type="radio" name="r76" aria-label="Question 15.10 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r76" aria-label="Question 15.10 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r76" aria-label="Question 15.10 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.10 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>15.11 Does training cover audiometric test procedures?</td>
+                <td class="choice"><input type="radio" name="r77" aria-label="Question 15.11 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r77" aria-label="Question 15.11 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r77" aria-label="Question 15.11 NA" value="NA"></td>
+                <td><textarea aria-label="Question 15.11 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.1 Are copies of 29 CFR 1910.95 available to affected employees or their representatives?</td>
+                <td class="choice"><input type="radio" name="r78" aria-label="Question 16.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r78" aria-label="Question 16.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r78" aria-label="Question 16.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>16.2 Are affected employees given any informational materials OSHA supplies about the standard?</td>
+                <td class="choice"><input type="radio" name="r79" aria-label="Question 16.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r79" aria-label="Question 16.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r79" aria-label="Question 16.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 16.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.1 Are accurate records kept of all noise exposure measurements?</td>
+                <td class="choice"><input type="radio" name="r80" aria-label="Question 17.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r80" aria-label="Question 17.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r80" aria-label="Question 17.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.2 Does each audiometric record include the employee's name?</td>
+                <td class="choice"><input type="radio" name="r81" aria-label="Question 17.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r81" aria-label="Question 17.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r81" aria-label="Question 17.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.3 Does each audiometric record include the employee's job classification?</td>
+                <td class="choice"><input type="radio" name="r82" aria-label="Question 17.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r82" aria-label="Question 17.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r82" aria-label="Question 17.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.4 Does each audiometric record include the audiogram date?</td>
+                <td class="choice"><input type="radio" name="r83" aria-label="Question 17.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r83" aria-label="Question 17.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r83" aria-label="Question 17.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.5 Does each audiometric record include the examiner's name?</td>
+                <td class="choice"><input type="radio" name="r84" aria-label="Question 17.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r84" aria-label="Question 17.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r84" aria-label="Question 17.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.6 Does each audiometric record include the date of the audiometer's last acoustic or exhaustive calibration?</td>
+                <td class="choice"><input type="radio" name="r85" aria-label="Question 17.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r85" aria-label="Question 17.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r85" aria-label="Question 17.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.7 Does each audiometric record include the employee's most recent noise exposure assessment?</td>
+                <td class="choice"><input type="radio" name="r86" aria-label="Question 17.7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r86" aria-label="Question 17.7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r86" aria-label="Question 17.7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>17.8 Are accurate records kept of background sound levels in audiometric test rooms?</td>
+                <td class="choice"><input type="radio" name="r87" aria-label="Question 17.8 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r87" aria-label="Question 17.8 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r87" aria-label="Question 17.8 NA" value="NA"></td>
+                <td><textarea aria-label="Question 17.8 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.1 Are noise exposure records kept for at least 2 years?</td>
+                <td class="choice"><input type="radio" name="r88" aria-label="Question 18.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r88" aria-label="Question 18.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r88" aria-label="Question 18.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.2 Are audiometric records kept for at least the duration of employment?</td>
+                <td class="choice"><input type="radio" name="r89" aria-label="Question 18.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r89" aria-label="Question 18.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r89" aria-label="Question 18.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.3 Are records provided on request to current employees?</td>
+                <td class="choice"><input type="radio" name="r90" aria-label="Question 18.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r90" aria-label="Question 18.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r90" aria-label="Question 18.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.4 Are records provided on request to former employees?</td>
+                <td class="choice"><input type="radio" name="r91" aria-label="Question 18.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r91" aria-label="Question 18.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r91" aria-label="Question 18.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>18.5 Are records provided on request to employees' designated representatives?</td>
+                <td class="choice"><input type="radio" name="r92" aria-label="Question 18.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r92" aria-label="Question 18.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r92" aria-label="Question 18.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 18.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+</main>
+
+<script>
+document.addEventListener("input", event => {
+    const el = event.target;
+    if (el.tagName === "TEXTAREA") {
+        el.style.height = "auto";
+        el.style.height = el.scrollHeight + "px";
+    }
+    if (el.matches("input[type=text], textarea") && el.nextElementSibling) {
+        el.nextElementSibling.textContent = el.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("input[type=text], textarea")) {
+        if (field.nextElementSibling) {
+            field.nextElementSibling.textContent = field.value;
+        }
+    }
+});
+</script>
+
+</body>
+</html>
