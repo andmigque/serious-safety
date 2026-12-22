@@ -1,5 +1,6 @@
 from pathlib import Path
 from string import Template
+import webbrowser
 
 import questionary
 import typer
@@ -25,10 +26,7 @@ tmplt_imgs = [
 ]
 
 
-@app.command()
-def main():
-    root = Path(__file__).resolve().parents[1]
-    templates = root.joinpath(tmplts)
+def search_guidance(templates):
 
     query = questionary.text(question).unsafe_ask()
 
@@ -88,6 +86,32 @@ def main():
     if values and questionary.confirm(which_images).unsafe_ask():
         for filename in values.values():
             typer.launch(str(templates / filename))
+
+
+@app.command()
+def main():
+    root = Path(__file__).resolve().parents[1]
+    templates = root.joinpath(tmplts)
+
+    while True:
+        action = questionary.select(
+            "What would you like to do?",
+            choices=[
+                "Create a Hazard Communication Label",
+                "Search Hazard Communication Guidance",
+                "View Hazard Pictograms",
+                "Exit",
+            ],
+        ).unsafe_ask()
+
+        if action == "Create a Hazard Communication Label":
+            webbrowser.open((templates / "LABEL.html").as_uri())
+        elif action == "Search Hazard Communication Guidance":
+            search_guidance(templates)
+        elif action == "View Hazard Pictograms":
+            webbrowser.open((templates / "pictograms.png").as_uri())
+        else:
+            return
 
 
 if __name__ == "__main__":

@@ -19,8 +19,10 @@ bash hazcom.sh
 After the first execution, you can run:
 
 ```
-hazcom "flame"
+hazcom
 ```
+
+Select Create a Hazard Communication Label to open the interactive label builder. Use the current SDS to populate label elements, review the result, and print or save as PDF. Search guidance and view pictograms remain available.
 
 ## Sources
 
