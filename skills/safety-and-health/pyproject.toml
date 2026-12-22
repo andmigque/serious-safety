@@ -1,0 +1,34 @@
+[project]
+name = "safety-and-health"
+version = "0.1.0"
+description = "[Plan output] Build a safety and health program and workplace inspection checklists."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "rapidfuzz",
+    "markdown-it-py",
+]
+
+[project.scripts]
+safe_hlth = "safe_hlth:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+package-dir = {"" = "scripts", safe_hlth_resources = "."}
+packages = ["safe_hlth_resources"]
+py-modules = ["safe_hlth"]
+
+[tool.setuptools.package-data]
+safe_hlth_resources = [
+    "templates/*.md",
+    "templates/*.html",
+    "templates/forms/*.html",
+]
+
+[tool.setuptools.exclude-package-data]
+safe_hlth_resources = ["templates/AGENTS.md"]
