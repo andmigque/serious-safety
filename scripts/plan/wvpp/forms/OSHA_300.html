@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OSHA Form 300 — Log of Work-Related Injuries and Illnesses</title><style>
+body{font:16px system-ui,sans-serif;color:#17212b;margin:2rem auto;padding:0 1rem;max-width:1100px}h1{font-size:1.7rem}label{display:block;margin:1rem 0}input,select,textarea{box-sizing:border-box;width:100%;font:inherit;padding:.5rem;border:1px solid #87929c;border-radius:3px;background:white;color:#17212b}table{border-collapse:collapse;width:100%}th,td{border:1px solid #87929c;padding:.4rem;text-align:left;vertical-align:top}td input,td select{min-width:7rem}section{overflow-x:auto}button{padding:.6rem 1rem;margin:1rem .5rem 1rem 0}output{display:block;margin:1rem 0;font-weight:bold}@media print{button{display:none}body{margin:0;max-width:none;font-size:10pt}td input,td select{min-width:0;padding:0}section{overflow:visible}input,textarea,select{border:0}table{table-layout:fixed}}
+</style></head><body><h1>OSHA Form 300 — Log of Work-Related Injuries and Illnesses</h1><p>Unofficial adaptation of OSHA recordkeeping materials. Verify equivalence before regulatory use.</p><main>
+<label>Establishment<input aria-label="Establishment" type="text" ></label>
+<label>City<input aria-label="City" type="text" ></label>
+<label>State<input aria-label="State" type="text" ></label>
+<label>Year<input aria-label="Year" type="number" min="0" step="any"></label>
+
+
+<section><table><thead><tr><th>Case number</th><th>Employee name</th><th>Job title</th><th>Date</th><th>Location</th><th>Description</th><th>Outcome</th><th>Days away</th><th>Days restricted</th><th>Type</th></tr></thead><tbody><tr><td><input aria-label="Case number" type="text" ></td><td><input aria-label="Employee name" type="text" ></td><td><input aria-label="Job title" type="text" ></td><td><input aria-label="Date" type="date" ></td><td><input aria-label="Location" type="text" ></td><td><input aria-label="Description" type="text" ></td><td><select aria-label="Outcome"><option value=""></option><option>Death</option><option>Days away</option><option>Transfer or restriction</option><option>Other recordable</option></select></td><td><input aria-label="Days away" type="number" min="0" step="any"></td><td><input aria-label="Days restricted" type="number" min="0" step="any"></td><td><select aria-label="Type"><option value=""></option><option>Injury</option><option>Skin disorder</option><option>Respiratory condition</option><option>Poisoning</option><option>Hearing loss</option><option>Other illness</option></select></td></tr></tbody></table></section><button type="button" id="add">Add row</button>
+<output id="result"></output></main><button type="button" onclick="window.print()">Print / Save PDF</button><p>Entries are not automatically saved or transmitted.</p>
+<script>
+const result=document.getElementById('result');
+function calculate(){const rows=[...document.querySelectorAll('tbody tr')];const counts={};let away=0,restricted=0;for(const row of rows){const a=[...row.querySelectorAll('input,select')];for(const i of [6,9])if(a[i].value)counts[a[i].value]=(counts[a[i].value]||0)+1;away+=Number(a[7].value);restricted+=Number(a[8].value)}result.textContent=Object.entries(counts).map(([k,v])=>k+': '+v).join(' | ')+' | Days away: '+away+' | Days restricted: '+restricted;}
+document.getElementById('add').addEventListener('click',()=>{const body=document.querySelector('tbody');const row=body.rows[0].cloneNode(true);row.querySelectorAll('input,select,textarea').forEach(e=>e.value='');body.append(row);calculate()});
+document.addEventListener('input',calculate);calculate();
+</script></body></html>

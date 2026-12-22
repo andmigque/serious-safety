@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internal Audit - Ergonomic Hazards</title>
+<style>
+:root {
+    --hud-panel: #111822;
+    --hud-border: #253344;
+    --paper-bg: #eef2f6;
+    --sheet-bg: #ffffff;
+    --ink: #0f1722;
+    --ink-muted: #475569;
+    --line: #cbd5e1;
+    --line-strong: #94a3b8;
+    --hazard: #eab308;
+    --signal: #0284c7;
+    --field-bg: #ffffff;
+    --field-border: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0 1rem 2.5rem;
+    font: 14.5px/1.45 var(--sans);
+    color: var(--ink);
+    background: var(--paper-bg);
+}
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    max-width: 1140px;
+    margin: 0 auto .85rem;
+    padding: .45rem .85rem;
+    background: rgba(17, 24, 34, 0.95);
+    border: 1px solid var(--hud-border);
+    border-top: 3px solid var(--hazard);
+    border-radius: 0 0 7px 7px;
+}
+
+.topbar button {
+    font-family: var(--mono);
+    font-size: .76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #0b1016;
+    background: var(--hazard);
+    border: 1px solid #facc15;
+    border-radius: 4px;
+    padding: .38rem .75rem;
+    cursor: pointer;
+}
+
+main {
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 1.35rem 1.6rem 1.75rem;
+    background: var(--sheet-bg);
+    border: 1px solid var(--line-strong);
+    border-top: 4px solid var(--hud-panel);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(15, 23, 34, 0.07);
+}
+
+header {
+    margin-bottom: .7rem;
+    padding-bottom: .5rem;
+    border-bottom: 2px solid var(--hud-panel);
+}
+
+h1 {
+    margin: 0 0 .3rem;
+    font-size: 1.35rem;
+    padding-left: .65rem;
+    border-left: 4px solid var(--hazard);
+}
+
+header p {
+    margin: 0;
+    font-size: .86rem;
+    line-height: 1.45;
+    color: var(--ink-muted);
+}
+
+.meta-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: .9rem;
+}
+
+.meta-table th,
+.meta-table td {
+    border: 1px solid var(--line-strong);
+    padding: .25rem .4rem;
+    vertical-align: middle;
+}
+
+.meta-table th {
+    font-family: var(--mono);
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.meta-table input[type="text"] {
+    width: 100%;
+    font: inherit;
+    font-size: .88rem;
+    padding: .22rem .38rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+.audit-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.audit-table col.col-criterion { width: 36%; }
+.audit-table col.col-choice { width: 3.1rem; }
+.audit-table col.col-findings { width: auto; }
+
+.audit-table th,
+.audit-table td {
+    border: 1px solid var(--line-strong);
+    padding: .45rem .55rem;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.audit-table th {
+    font-family: var(--mono);
+    font-size: .73rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #f8fafc;
+    background: var(--hud-panel);
+    text-align: left;
+}
+
+.audit-table th.choice,
+.audit-table td.choice {
+    text-align: center;
+    vertical-align: middle;
+    padding: .35rem .2rem;
+}
+
+.audit-table tbody tr:nth-child(even) td {
+    background: #f8fafc;
+}
+
+.audit-table input[type="radio"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+    accent-color: var(--hud-panel);
+}
+
+.audit-table textarea {
+    display: block;
+    width: 100%;
+    min-height: 5rem;
+    resize: vertical;
+    font: inherit;
+    line-height: 1.45;
+    padding: .4rem .5rem;
+    border: 1px solid var(--field-border);
+    border-radius: 3px;
+    background: var(--field-bg);
+    color: var(--ink);
+}
+
+input[type="text"]:focus,
+textarea:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--signal);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2);
+}
+
+.print-value {
+    display: none;
+}
+
+@page {
+    margin: 10mm;
+}
+
+@media print {
+    * {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .topbar {
+        display: none;
+    }
+
+    body {
+        background: #ffffff;
+        padding: 0;
+    }
+
+    main {
+        max-width: none;
+        padding: 0;
+        border: 0;
+        box-shadow: none;
+    }
+
+    input[type="text"],
+    textarea {
+        display: none !important;
+    }
+
+    .print-value {
+        display: block;
+        min-height: 1.4rem;
+        padding: .2rem .3rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .audit-table .print-value {
+        min-height: 3rem;
+        border: 1px solid var(--line);
+        border-radius: 2px;
+        background: transparent;
+    }
+
+    tr {
+        break-inside: avoid;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <button type="button" onclick="window.print()">Save PDF</button>
+</div>
+
+<main>
+    <header>
+        <h1>Internal Audit — Ergonomic Hazards</h1>
+        <p><strong>Ergonomic hazards</strong> come from poorly designed jobs, tools, and work areas. They include repetitive motion, heavy lifting, vibration, noise, and eye strain.</p>
+    </header>
+
+    <table class="meta-table" aria-label="Audit execution header">
+        <thead>
+            <tr>
+                <th>Auditor</th>
+                <th>Date</th>
+                <th>Semantic Version</th>
+                <th>Worksite</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><input type="text" aria-label="Auditor" placeholder="auditor"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Date" placeholder="YYYY-MM-DD"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Semantic Version" placeholder="1.0.0"><span class="print-value"></span></td>
+                <td><input type="text" aria-label="Worksite" placeholder="worksite"><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <table class="audit-table">
+        <colgroup>
+            <col class="col-criterion">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-choice">
+            <col class="col-findings">
+        </colgroup>
+        <thead>
+            <tr>
+                <th>Audit Question</th>
+                <th class="choice">Yes</th>
+                <th class="choice">No</th>
+                <th class="choice">NA</th>
+                <th>Findings and Corrective Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td>1.1 Are tasks that involve lifting evaluated for ergonomic hazards?</td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r0" aria-label="Question 1.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>1.2 Are tasks that involve holding evaluated for ergonomic hazards?</td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 1.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 1.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r1" aria-label="Question 1.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>1.3 Are tasks that involve pushing evaluated for ergonomic hazards?</td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 1.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 1.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r2" aria-label="Question 1.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>1.4 Are tasks that involve walking evaluated for ergonomic hazards?</td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 1.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 1.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r3" aria-label="Question 1.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>1.5 Are tasks that involve reaching evaluated for ergonomic hazards?</td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 1.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 1.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r4" aria-label="Question 1.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 1.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.1 Does the ergonomic evaluation cover repetitive motion?</td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 2.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 2.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r5" aria-label="Question 2.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.2 Does the ergonomic evaluation cover repeated shocks?</td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 2.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 2.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r6" aria-label="Question 2.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.3 Does the ergonomic evaluation cover vibration?</td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 2.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 2.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r7" aria-label="Question 2.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.4 Does the ergonomic evaluation cover noise?</td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 2.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 2.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r8" aria-label="Question 2.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.5 Does the ergonomic evaluation cover eye strain?</td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 2.5 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 2.5 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r9" aria-label="Question 2.5 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.5 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>2.6 Does the ergonomic evaluation cover heavy lifting?</td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 2.6 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 2.6 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r10" aria-label="Question 2.6 NA" value="NA"></td>
+                <td><textarea aria-label="Question 2.6 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.1 Are jobs that involve sorting evaluated for repetitive motion?</td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 3.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 3.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r11" aria-label="Question 3.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.2 Are jobs that involve assembling evaluated for repetitive motion?</td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 3.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 3.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r12" aria-label="Question 3.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>3.3 Are jobs that involve data entry evaluated for repetitive motion?</td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 3.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 3.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r13" aria-label="Question 3.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 3.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.1 Does the ergonomic evaluation cover the physiological demands of the job?</td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 4.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 4.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r14" aria-label="Question 4.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>4.2 Does the ergonomic evaluation cover the psychological demands of the job?</td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 4.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 4.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r15" aria-label="Question 4.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 4.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.1 Is the job re-evaluated when assembly line speed increases?</td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 5.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 5.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r16" aria-label="Question 5.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.2 Is the job re-evaluated when a specialized task is added?</td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 5.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 5.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r17" aria-label="Question 5.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>5.3 Is the job re-evaluated when task repetition increases?</td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 5.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 5.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r18" aria-label="Question 5.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 5.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.1 Do workstations meet the needs of the workers who use them?</td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 6.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 6.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r19" aria-label="Question 6.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.2 Do tools meet the needs of the workers who use them?</td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 6.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 6.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r20" aria-label="Question 6.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>6.3 Does equipment meet the needs of the workers who use them?</td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 6.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 6.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r21" aria-label="Question 6.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 6.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>7. Does lighting meet the needs of the task?</td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 7 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 7 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r22" aria-label="Question 7 NA" value="NA"></td>
+                <td><textarea aria-label="Question 7 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.1 Are workers trained in proper lifting methods?</td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 8.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 8.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r23" aria-label="Question 8.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>8.2 Do workers use proper lifting methods?</td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 8.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 8.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r24" aria-label="Question 8.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 8.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.1 Are workers rotated among different tasks where the evaluation recommends it?</td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 9.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 9.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r25" aria-label="Question 9.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.2 Is production demand reduced where the evaluation recommends it?</td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 9.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 9.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r26" aria-label="Question 9.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>9.3 Are rest breaks increased where the evaluation recommends it?</td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 9.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 9.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r27" aria-label="Question 9.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 9.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.1 Is personal protective equipment provided where the evaluation requires it?</td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 10.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 10.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r28" aria-label="Question 10.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>10.2 Do workers wear the personal protective equipment the evaluation requires?</td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 10.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 10.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r29" aria-label="Question 10.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 10.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.1 Can audited workers identify the ergonomic hazards of their job?</td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 11.1 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 11.1 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r30" aria-label="Question 11.1 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.1 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.2 Can audited workers demonstrate proper lifting?</td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 11.2 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 11.2 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r31" aria-label="Question 11.2 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.2 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.3 Can audited workers demonstrate how to adjust their workstation?</td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 11.3 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 11.3 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r32" aria-label="Question 11.3 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.3 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+            <tr>
+                <td>11.4 Can audited workers state how to report discomfort caused by their job?</td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 11.4 Yes" value="Yes"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 11.4 No" value="No"></td>
+                <td class="choice"><input type="radio" name="r33" aria-label="Question 11.4 NA" value="NA"></td>
+                <td><textarea aria-label="Question 11.4 findings" placeholder="Record findings and corrective actions..."></textarea><span class="print-value"></span></td>
+            </tr>
+        </tbody>
+    </table>
+</main>
+
+<script>
+document.addEventListener("input", event => {
+    const el = event.target;
+    if (el.tagName === "TEXTAREA") {
+        el.style.height = "auto";
+        el.style.height = el.scrollHeight + "px";
+    }
+    if (el.matches("input[type=text], textarea") && el.nextElementSibling) {
+        el.nextElementSibling.textContent = el.value;
+    }
+});
+
+window.addEventListener("beforeprint", () => {
+    for (const field of document.querySelectorAll("input[type=text], textarea")) {
+        if (field.nextElementSibling) {
+            field.nextElementSibling.textContent = field.value;
+        }
+    }
+});
+</script>
+
+</body>
+</html>

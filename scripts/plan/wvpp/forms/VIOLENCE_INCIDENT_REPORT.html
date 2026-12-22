@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Workplace Violence Incident Report</title><style>
+body{font:16px system-ui,sans-serif;color:#17212b;margin:2rem auto;padding:0 1rem;max-width:1100px}h1{font-size:1.7rem}label{display:block;margin:1rem 0}input,select,textarea{box-sizing:border-box;width:100%;font:inherit;padding:.5rem;border:1px solid #87929c;border-radius:3px;background:white;color:#17212b}table{border-collapse:collapse;width:100%}th,td{border:1px solid #87929c;padding:.4rem;text-align:left;vertical-align:top}td input,td select{min-width:7rem}section{overflow-x:auto}button{padding:.6rem 1rem;margin:1rem .5rem 1rem 0}output{display:block;margin:1rem 0;font-weight:bold}@media print{button{display:none}body{margin:0;max-width:none;font-size:10pt}td input,td select{min-width:0;padding:0}section{overflow:visible}input,textarea,select{border:0}table{table-layout:fixed}}
+</style></head><body><h1>Workplace Violence Incident Report</h1><main>
+<label>Incident ID<input aria-label="Incident ID" type="text" ></label>
+<label>Date<input aria-label="Date" type="date" ></label>
+<label>Time<input aria-label="Time" type="time" ></label>
+<label>Location<input aria-label="Location" type="text" ></label>
+<label>Incident type<input aria-label="Incident type" type="text" ></label>
+<label>Reporter<input aria-label="Reporter" type="text" ></label>
+<label>Description<textarea rows="4" aria-label="Description"></textarea></label>
+<label>Witnesses<textarea rows="4" aria-label="Witnesses"></textarea></label>
+<label>Injuries<textarea rows="4" aria-label="Injuries"></textarea></label>
+<label>Immediate protective actions<textarea rows="4" aria-label="Immediate protective actions"></textarea></label>
+
+
+
+<output id="result"></output></main><button type="button" onclick="window.print()">Print / Save PDF</button><p>Entries are not automatically saved or transmitted.</p>
+<script>
+const result=document.getElementById('result');
+function calculate(){}
+
+document.addEventListener('input',calculate);calculate();
+</script></body></html>
