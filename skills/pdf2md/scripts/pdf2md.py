@@ -51,10 +51,6 @@ def build_target_paths(output_dir, total_pages):
     ]
 
 
-def find_empty_pages(pages):
-    return [str(index + 1) for index, text in enumerate(pages) if not text.strip()]
-
-
 # side-effect functions
 
 
@@ -81,22 +77,28 @@ def prompt_paths(pdf_arg, out_arg):
     return pdf_path, Path(raw_out).expanduser()
 
 
-def extract_markdown_pages(pdf_path):
-    with pymupdf.open(pdf_path) as doc:
-        if doc.needs_pass:
-            raise ValueError(encrypted_pdf)
-        return [
-            pymupdf4llm.to_markdown(doc, pages=[index]) for index in range(len(doc))
-        ]
-
-
-def write_pages(output_dir, targets, pages):
+def check_targets(targets):
     for target in targets:
         if target.exists():
             raise FileExistsError(existing_file + str(target))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    for target, text in zip(targets, pages):
-        target.write_text(text, encoding="utf-8")
+
+
+def convert_and_write(pdf_path, output_dir):
+    empty = []
+    with pymupdf.open(pdf_path) as doc:
+        if doc.needs_pass:
+            raise ValueError(encrypted_pdf)
+        total = len(doc)
+        targets = build_target_paths(output_dir, total)
+        check_targets(targets)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        for index, target in enumerate(targets):
+            text = pymupdf4llm.to_markdown(doc, pages=[index], use_ocr=False)
+            target.write_text(text, encoding="utf-8")
+            if not text.strip():
+                empty.append(str(index + 1))
+            typer.echo(target.name + " (" + str(index + 1) + "/" + str(total) + ")")
+    return total, empty
 
 
 @app.command()
@@ -109,13 +111,11 @@ def main(
         typer.echo(missing_pdf + str(pdf_path), err=True)
         raise typer.Exit(1)
     try:
-        pages = extract_markdown_pages(pdf_path)
-        write_pages(output_dir, build_target_paths(output_dir, len(pages)), pages)
+        total, empty = convert_and_write(pdf_path, output_dir)
     except (ValueError, FileExistsError) as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1)
-    typer.echo(done_msg + str(len(pages)))
-    empty = find_empty_pages(pages)
+    typer.echo(done_msg + str(total))
     if empty:
         typer.echo(empty_pages_msg + ", ".join(empty))
 

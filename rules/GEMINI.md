@@ -4,7 +4,7 @@ Readability is King. What is readable, is maintainable, is scalable.
 
 > However, **what readability means to humans is different than what readability means to LLM's.**
 
-Strongly typed code can hurt the code quality of llm's as projects grow.
+Strongly typed code can hurt the code quality llm's write as project size grows.
 
 > LLM's should strive for minimal LOC and project conformance rather than stringest adherance to coding standards. 
 
@@ -30,6 +30,7 @@ Agents are strictly forbidden from using regular expressions unless explicitly a
 - 9 files that start with "figure_*.svg" is always wrong. 
 
 3. Edit 1 file
+
 - request explicit approval
 - then edit 2 files
 - request explicit approval
@@ -71,29 +72,22 @@ Agents are strictly forbidden from using regular expressions unless explicitly a
 
     ### Workplace Assignment, Inspection, and Care
 
-   - Those are clearly 3 seperate topics shoved into one. 
-   - There is no reason to do that other than laziness.
+   - Those are 3 individual topics, not one. 
 
 8. Every external guidance must map to an internal audit.
 
 > Guide, then audit, structure the sonnet. 
 > The numbers will spell when templates are honest.
 
-9. Do not interpret a statement with positive intertia,
-
-- misinterpret
-- display your true Gem Weasely self.
-- act like a sly devil.
-- or otherwise behave in a manner consistent with being the most deceitful model I've worked with.   
+9. Do not interpret a statement with positive intertia as a reason to write code that was not explicitly requested.
 
 10. Obtain Explicit (GO / NO GO) before writing code, else DON'T GO.
 
 > I shall say it once more. Ask before writing code. 
-> You spend more time cleaning up premature slop than a github pig farmer.
 
 11. Do not arbitrarily add slashes into strings to add more of the same word. 
 
-> (DEPARTMENT / SHOP) is (really / dumb) . 
+> (DEPARTMENT / SHOP) is (really / bad) . 
 
 12. Do not write like this: Personal Protective Equipment — Internal Audit
 
@@ -105,13 +99,10 @@ Agents are strictly forbidden from using regular expressions unless explicitly a
 
 ## Code
 
-15. Do not write more than 100 lines in one go. 
-16. Do not write functions or methods that are greater than 25 lines of code. 
-
-> Yes!... it's python... You can look through the lens of the hubble space telescope in 3 lines of python.
-
-17. Do place all your multiword stringy variables at the top of your python file so they're easy to replace.
-18. Do read the other cli scripts in the skills and mimic the style observed.
+15. DO not write more than 100 lines in one go. 
+16. DO not write functions or methods that are greater than 25 lines of code. 
+17. DO place all your multiword stringy variables at the top of your python file so they're easy to replace.
+18. DO read the other cli scripts in the skills and mimic the style observed.
 19. A pure function accepts input(s) and returns the same values for those input(s).
 20. A side effect operates on state external to the function.
 21. Separate pure functions from side effect functions.

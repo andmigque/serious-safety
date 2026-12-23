@@ -11,64 +11,23 @@ Help the user review specific requirements, locate the right program chapter, an
 
 Keep advisory guidance distinct from mandatory compliance audits, and flag when an operation requires a separate specialized written program.
 
-## 1. Prerequisites
+# 1. Procedure
 
-To generate a written program for the user, you must first install the prerequisites.
+The user has 3 primary functions available to them:
 
-### 1.1 Debian 13
+- [ ] Generate document
+- [ ] Review a document
+- [ ] Search a document
 
-```bash
-sudo apt install python3.13
-```
+Either answer the users question directly, or present them with their menu options:
 
-### 1.2 Windows
+With serious safety, you can generate doucments, review existing documenrts, and search documents for text. 
 
-```powershell
-winget install --id Python.Python.3.13 --exact
-```
-
-## 2. Quick Start
-
-Run `safety` from the repository root, or run the launcher from the skill folder.
-
-### 2.1 From the repository root
+Which action would you like to take?
 
 ```bash
 safety safe_hlth
 ```
-
-### 2.2 From the skill folder
-
-```bash
-bash safe_hlth.sh
-```
-
-### 3.1 Actions
-
-1. **Guided Program Creation**: Select all chapters or individual chapters to render and open.
-2. **View a Program Template**: Search templates with fuzzy matching and read a selected chapter.
-3. **Write or make a Program Downloadable**: Write the rendered HTML output and supporting files.
-4. **Exit**: Close the menu.
-
-### 3.2 Dependencies
-
-| Package | Purpose |
-|---|---|
-| `typer` | Provide the CLI command and help |
-| `questionary` | Present interactive menus and search prompts |
-| `rapidfuzz` | Match search queries against templates |
-| `markdown-it-py` | Render Markdown chapters and tables to HTML |
-
-
-## 5. Procedure
-
-Do the following in order, checking each item off as you progress.
-
-* [ ] Check whether the user wants to **view**, **search**, or **write** program content
-* [ ] Read the relevant chapter files in `templates/*.md` and linked audit forms in `templates/forms/*.html`
-* [ ] Preserve `string.Template` `$variable` placeholders unless the user supplies concrete values to substitute with `Template.substitute()`
-* [ ] For interactive HTML generation, run `safety safe_hlth` from the repository root or `bash safe_hlth.sh` from this skill folder (or instruct the user to run it in a terminal)
-* [ ] Verify every referenced file path exists before reporting output to the user
 
 ## 6. Sources
 
