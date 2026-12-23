@@ -1,0 +1,27 @@
+[project]
+name = "osha-standards"
+version = "0.1.0"
+description = "Search and view OSHA training requirements in 29 CFR standards."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "rapidfuzz",
+    "markdown-it-py",
+]
+
+[project.scripts]
+osha_std = "osha_std:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+package-dir = {"" = "scripts", osha_std_resources = "."}
+packages = ["osha_std_resources"]
+py-modules = ["osha_std"]
+
+[tool.setuptools.package-data]
+osha_std_resources = ["templates/*.md", "templates/*.html"]
