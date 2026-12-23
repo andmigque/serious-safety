@@ -1,6 +1,6 @@
 ## 30. Walking-Working Surfaces
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Walking-Working Surfaces | $safe_hlth_walking_surfaces_owner |
 

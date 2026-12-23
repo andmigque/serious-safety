@@ -1,6 +1,6 @@
 ## 14. Ergonomics
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Ergonomics | $safe_hlth_ergonomics_owner |
 

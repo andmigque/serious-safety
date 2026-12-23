@@ -1,6 +1,6 @@
 ## 4. Hazard Identification and Assessment
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Hazard Identification and Assessment | $safe_hlth_hazard_assessment_owner |
 

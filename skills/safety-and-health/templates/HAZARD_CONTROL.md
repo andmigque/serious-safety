@@ -1,6 +1,6 @@
 ## 5. Hazard Prevention and Control
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Hazard Prevention and Control | $safe_hlth_hazard_control_owner |
 

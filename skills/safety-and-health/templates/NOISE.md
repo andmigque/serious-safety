@@ -1,6 +1,6 @@
 ## 27. Noise Exposure
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Noise Exposure | $safe_hlth_noise_owner |
 

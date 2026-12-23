@@ -1,6 +1,6 @@
 ## 11. Recordkeeping and Reporting
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Recordkeeping and Reporting | $safe_hlth_recordkeeping_owner |
 

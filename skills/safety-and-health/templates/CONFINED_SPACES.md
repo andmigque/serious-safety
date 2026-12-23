@@ -1,6 +1,6 @@
 ## 28. Permit-Required Confined Spaces
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Permit-Required Confined Spaces | $safe_hlth_confined_spaces_owner |
 

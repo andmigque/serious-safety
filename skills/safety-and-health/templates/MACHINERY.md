@@ -1,6 +1,6 @@
 ## 24. Machinery and Machine Guarding
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Machinery and Machine Guarding | $safe_hlth_machinery_owner |
 

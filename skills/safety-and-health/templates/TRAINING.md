@@ -1,6 +1,6 @@
 ## 6. Education and Training
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Education and Training | $safe_hlth_training_owner |
 

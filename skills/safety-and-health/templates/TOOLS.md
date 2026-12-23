@@ -1,6 +1,6 @@
 ## 19. Hand and Powered Tools
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Hand and Powered Tools | $safe_hlth_tools_owner |
 

@@ -1,6 +1,6 @@
 ## 15. Exit Routes and Doors
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Exit Routes and Doors | $safe_hlth_exit_routes_owner |
 

@@ -1,6 +1,6 @@
 ## 13. Electrical Safety
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Electrical Safety | $safe_hlth_electrical_owner |
 

@@ -1,6 +1,6 @@
 ## 29. Personal and Respiratory Protection
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Personal and Respiratory Protection | $safe_hlth_protective_equipment_owner |
 

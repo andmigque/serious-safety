@@ -1,6 +1,6 @@
 ## 31. Specialized Operations and Worker Protection
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Specialized Operations and Worker Protection | $safe_hlth_specialized_operations_owner |
 

@@ -1,6 +1,6 @@
 ## 9. Incident Investigation and Support
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Incident Investigation | $wvpp_investigation_owner |
 | Employee Support | $wvpp_support_owner |
@@ -58,7 +58,7 @@ Corrective actions are tracked through completion and verified for effectiveness
 
 | Form | Description |
 |---|---|
-| [Corrective Action Register](forms/CORRECTIVE_ACTION_REGISTER.html) | Tracks deficiencies, corrective actions, assigned personnel, completion dates, and effectiveness verification. |
+| [Corrective Action Register](forms/CORRECTIVE_ACTION_REGISTER.html) | Tracks deficiencies, corrective actions, assigned roles, completion dates, and effectiveness verification. |
 
 ### 9.4 Employee Support
 

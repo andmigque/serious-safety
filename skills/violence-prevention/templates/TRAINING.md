@@ -1,6 +1,6 @@
 ## 3. Employee Training
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Employee Training | $wvpp_training_owner |
 

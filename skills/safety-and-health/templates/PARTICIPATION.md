@@ -1,6 +1,6 @@
 ## 3. Worker Participation
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Worker Participation | $safe_hlth_participation_owner |
 

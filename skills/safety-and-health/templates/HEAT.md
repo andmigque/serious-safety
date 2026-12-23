@@ -1,6 +1,6 @@
 ## 21. Heat-Related Illness Prevention
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Heat-Related Illness Prevention | $safe_hlth_heat_owner |
 

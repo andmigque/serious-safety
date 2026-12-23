@@ -1,6 +1,6 @@
 ## 2. Management Commitment and Accountability
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Executive oversight | $safe_hlth_executive_owner |
 | Safety program administration | $safe_hlth_management_owner |

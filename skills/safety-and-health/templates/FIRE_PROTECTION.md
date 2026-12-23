@@ -1,6 +1,6 @@
 ## 17. Fire Protection
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Fire Protection | $safe_hlth_fire_protection_owner |
 

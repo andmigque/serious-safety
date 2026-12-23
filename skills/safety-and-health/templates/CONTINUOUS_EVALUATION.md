@@ -1,6 +1,6 @@
 ## 32. Continuous Evaluation
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Continuous Evaluation | $safe_hlth_continuous_evaluation_owner |
 

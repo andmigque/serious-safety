@@ -1,6 +1,6 @@
 ## 16. Emergency Action Planning
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Emergency Action Planning | $safe_hlth_emergency_action_owner |
 

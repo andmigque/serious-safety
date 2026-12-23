@@ -1,6 +1,6 @@
 ## 4. Management Responsibilities
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Program Administration | $wvpp_program_owner |
 | Records Administration | $wvpp_records_owner |

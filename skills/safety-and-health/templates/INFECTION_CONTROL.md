@@ -1,6 +1,6 @@
 ## 22. Infection Control
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Infection Control | $safe_hlth_infection_control_owner |
 

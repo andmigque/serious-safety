@@ -1,6 +1,6 @@
 ## 26. Medical Services and First Aid
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Medical Services and First Aid | $safe_hlth_first_aid_owner |
 

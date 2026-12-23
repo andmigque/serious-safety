@@ -1,6 +1,6 @@
 ## 10. Safety and Health Information Posting
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Safety and Health Information Posting | $safe_hlth_posting_owner |
 

@@ -1,6 +1,6 @@
 ## 18. Flammable and Combustible Materials
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Flammable and Combustible Materials | $safe_hlth_flammables_owner |
 

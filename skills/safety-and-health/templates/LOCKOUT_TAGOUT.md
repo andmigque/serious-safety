@@ -1,6 +1,6 @@
 ## 23. Lockout/Tagout
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Lockout/Tagout | $safe_hlth_lockout_tagout_owner |
 

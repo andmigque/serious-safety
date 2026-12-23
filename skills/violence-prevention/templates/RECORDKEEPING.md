@@ -1,6 +1,6 @@
 ## 2. Recordkeeping
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Records Administration | $wvpp_records_owner |
 

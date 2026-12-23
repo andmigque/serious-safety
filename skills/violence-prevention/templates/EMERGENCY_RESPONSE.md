@@ -1,6 +1,6 @@
 ## 8. Emergency Response
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Emergency Response | $wvpp_response_owner |
 | Physical Security | $wvpp_security_owner |

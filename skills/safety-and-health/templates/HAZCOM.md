@@ -1,6 +1,6 @@
 ## 20. Hazard Communication and Chemicals
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Hazard Communication and Chemicals | $safe_hlth_hazcom_owner |
 

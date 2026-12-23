@@ -1,6 +1,6 @@
 ## 7. Contractor Communication and Coordination
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Contractor Communication and Coordination | $safe_hlth_coordination_owner |
 

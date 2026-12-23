@@ -1,6 +1,6 @@
 ## 10. Continuous Evaluation
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Continuous Evaluation | $wvpp_evaluation_owner |
 | Program Administration | $wvpp_program_owner |

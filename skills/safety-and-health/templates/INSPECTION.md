@@ -1,6 +1,6 @@
 ## 8. Workplace Self-Inspection
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Workplace Self-Inspection | $safe_hlth_inspection_owner |
 

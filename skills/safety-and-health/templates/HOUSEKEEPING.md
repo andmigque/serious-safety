@@ -1,6 +1,6 @@
 ## 9. General Work Environment and Housekeeping
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | General Work Environment and Housekeeping | $safe_hlth_housekeeping_owner |
 

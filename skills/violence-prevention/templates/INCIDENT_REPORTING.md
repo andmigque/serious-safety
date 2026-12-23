@@ -1,6 +1,6 @@
 ## 7. Incident Reporting
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Incident Reporting | $wvpp_reporting_owner |
 | Alternate Reporting Contact | $wvpp_alternate_reporting_owner |

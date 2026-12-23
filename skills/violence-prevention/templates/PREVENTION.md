@@ -1,6 +1,6 @@
 ## 6. Prevention and Control
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Workplace Violence Prevention | $wvpp_program_owner |
 | Physical Security | $wvpp_security_owner |

@@ -1,6 +1,6 @@
 ## 12. Compressed Gas Cylinders
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Compressed Gas Cylinders | $safe_hlth_compressed_gas_owner |
 

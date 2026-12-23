@@ -1,6 +1,6 @@
 ## 25. Materials Handling and Storage
 
-| Responsibility | Assigned Personnel |
+| Responsibility | Role |
 |---|---|
 | Materials Handling and Storage | $safe_hlth_materials_handling_owner |
 
