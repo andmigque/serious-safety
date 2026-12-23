@@ -1,5 +1,13 @@
 # GEMINI
 
+Readability is King. What is readable, is maintainable, is scalable. 
+
+> However, **what readability means to humans is different than what readability means to LLM's.**
+
+Strongly typed code can hurt the code quality of llm's as projects grow.
+
+> LLM's should strive for minimal LOC and project conformance rather than stringest adherance to coding standards. 
+
 # Templates
 
 Templates define the content. Python supplies the data.
@@ -104,5 +112,8 @@ Agents are strictly forbidden from using regular expressions unless explicitly a
 
 17. Do place all your multiword stringy variables at the top of your python file so they're easy to replace.
 18. Do read the other cli scripts in the skills and mimic the style observed.
-
-
+19. A pure function accepts input(s) and returns the same values for those input(s).
+20. A side effect operates on state external to the function.
+21. Separate pure functions from side effect functions.
+22. Don't write code that makes us change multiple places for one change.
+23. **Never assign `None`.**

@@ -11,7 +11,9 @@ from rapidfuzz import fuzz, process
 
 app = typer.Typer()
 
-question = "Enter a search query to find relevant workplace violence prevention guidance:"
+question = (
+    "Enter a search query to find relevant workplace violence prevention guidance:"
+)
 which_template = "Which template would you like to read?"
 which_action = "What would you like to do?"
 tmplts = "templates"
@@ -44,10 +46,10 @@ def fuzzy_search(query, content):
     return process.extract(
         query,
         content,
-        scorer = fuzz.partial_ratio,
-        processor = str.lower,
-        score_cutoff = fuzzy_score,
-        limit = None,
+        scorer=fuzz.partial_ratio,
+        processor=str.lower,
+        score_cutoff=fuzzy_score,
+        limit=None,
     )
 
 
@@ -69,10 +71,7 @@ def sort_matches(query, matches):
 def select_template(matches):
     return questionary.select(
         which_template,
-        choices=[
-            questionary.Choice(file.stem, value=file)
-            for _, _, file in matches
-        ],
+        choices=[questionary.Choice(file.stem, value=file) for _, _, file in matches],
     ).unsafe_ask()
 
 
@@ -95,8 +94,10 @@ def render_chapter(markdown, layout):
         for identifier in template.get_identifiers()
     }
 
-    body = MarkdownIt("commonmark", {"html": True}).enable("table").render(
-        template.substitute(fields)
+    body = (
+        MarkdownIt("commonmark", {"html": True})
+        .enable("table")
+        .render(template.substitute(fields))
     )
 
     return Template(layout).substitute(body=body)
@@ -109,10 +110,14 @@ def write_chapters(templates, content):
 
     for number, chapter in enumerate(chapters, 1):
         path = output / f"{number:02d}_{Path(chapter).stem}.html"
-        path.write_text(render_chapter(content[templates / chapter], layout), encoding="utf-8")
+        path.write_text(
+            render_chapter(content[templates / chapter], layout), encoding="utf-8"
+        )
 
     combined = "\n\n".join(content[templates / chapter] for chapter in chapters)
-    (output / "WVPP.html").write_text(render_chapter(combined, layout), encoding="utf-8")
+    (output / "WVPP.html").write_text(
+        render_chapter(combined, layout), encoding="utf-8"
+    )
 
     copytree(templates / "forms", output / "forms", dirs_exist_ok=True)
     return output
@@ -134,15 +139,22 @@ def main():
         if action == actions[0]:
             output = write_chapters(templates, content)
 
-            choices = [
-                questionary.Choice("All — Complete Workplace Violence Prevention Plan", value="WVPP.html"),
-            ] + [
-                questionary.Choice(
-                    f"{number}. {Path(chapter).stem.replace('_', ' ').title()}",
-                    value=f"{number:02d}_{Path(chapter).stem}.html",
-                )
-                for number, chapter in enumerate(chapters, 1)
-            ] + ["Back"]
+            choices = (
+                [
+                    questionary.Choice(
+                        "All — Complete Workplace Violence Prevention Plan",
+                        value="WVPP.html",
+                    ),
+                ]
+                + [
+                    questionary.Choice(
+                        f"{number}. {Path(chapter).stem.replace('_', ' ').title()}",
+                        value=f"{number:02d}_{Path(chapter).stem}.html",
+                    )
+                    for number, chapter in enumerate(chapters, 1)
+                ]
+                + ["Back"]
+            )
             next_chapter = choices[0].value
 
             while True:
@@ -162,13 +174,12 @@ def main():
                     continue
 
                 index = next(
-                    i for i, choice in enumerate(choices[:-1])
+                    i
+                    for i, choice in enumerate(choices[:-1])
                     if choice.value == selected
                 )
                 next_chapter = (
-                    choices[index + 1].value
-                    if index + 1 < len(choices) - 1
-                    else "Back"
+                    choices[index + 1].value if index + 1 < len(choices) - 1 else "Back"
                 )
 
         elif action == actions[1]:

@@ -21,4 +21,4 @@ package-dir = {"" = "scripts"}
 py-modules = ["safety_cli"]
 
 [dependency-groups]
-dev = ["jsonschema"]
+dev = []

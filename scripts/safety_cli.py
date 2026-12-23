@@ -26,19 +26,35 @@ def select_skill(skills):
         choices=[
             questionary.Choice(f"{name} ({command})", value=command)
             for command, (name, _) in skills.items()
-        ] + ["Exit"],
+        ]
+        + ["Exit"],
     ).ask()
 
 
 def run_skill(command, folder, arguments):
-    os.execvp("uv", [
-        "uv", "run", "--quiet", "--project", str(folder),
-        "--locked", "--no-dev", command, *arguments,
-    ])
+    os.execvp(
+        "uv",
+        [
+            "uv",
+            "run",
+            "--quiet",
+            "--project",
+            str(folder),
+            "--locked",
+            "--no-dev",
+            command,
+            *arguments,
+        ],
+    )
 
 
-@app.command(context_settings={"allow_extra_args": True, "allow_interspersed_args": False})
-def main(ctx: typer.Context, command: str = typer.Argument("", help="A skill command, or list.")):
+@app.command(
+    context_settings={"allow_extra_args": True, "allow_interspersed_args": False}
+)
+def main(
+    ctx: typer.Context,
+    command: str = typer.Argument("", help="A skill command, or list."),
+):
     """Run a Serious Safety skill. Leave the command out to choose from a menu."""
     skills = find_skills()
 
@@ -53,7 +69,9 @@ def main(ctx: typer.Context, command: str = typer.Argument("", help="A skill com
             return
 
     if command not in skills:
-        typer.echo(f"Unknown skill: {command}. Run 'safety list' to see them.", err=True)
+        typer.echo(
+            f"Unknown skill: {command}. Run 'safety list' to see them.", err=True
+        )
         raise typer.Exit(2)
 
     run_skill(command, skills[command][1], ctx.args)
