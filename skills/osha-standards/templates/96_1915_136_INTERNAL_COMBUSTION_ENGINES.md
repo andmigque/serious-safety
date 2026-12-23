@@ -1,0 +1,3 @@
+## **1915.136 Internal combustion engines, other than ships’ equipment**
+
+- (c) When internal combustion engines on vehicles, such as forklifts and mobile cranes, or on portable equipment such as fans, generators, and pumps, exhaust into the atmosphere below decks, the competent person shall make tests of the carbon monoxide content of the atmosphere as frequently as conditions require to ensure that dangerous concentrations do not develop. Employees shall be removed from the compartment involved when the carbon monoxide concentration exceeds 50 parts per million (0.005%). The employer shall use blowers sufficient in size and number and so arranged as to maintain the concentration below this allowable limit before work is resumed.

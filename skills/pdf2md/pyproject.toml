@@ -1,0 +1,21 @@
+[project]
+name = "pdf2md"
+version = "0.1.0"
+description = "Convert a PDF into one Markdown file per page."
+requires-python = ">=3.13"
+dependencies = [
+    "typer",
+    "questionary",
+    "pymupdf4llm",
+]
+
+[project.scripts]
+pdf2md = "pdf2md:app"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+package-dir = {"" = "scripts"}
+py-modules = ["pdf2md"]

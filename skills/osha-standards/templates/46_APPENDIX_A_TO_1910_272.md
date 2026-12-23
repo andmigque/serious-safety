@@ -1,0 +1,11 @@
+# **_Appendix A to 1910.272_**
+
+## **3. Training**
+
+It is important that employees be trained in the recognition and prevention of hazards associated with grain facilities, especially those hazards associated with their own work tasks. Employees should understand the factors which are necessary to produce a fire or explosion, i.e., fuel (such as grain dust), oxygen, ignition source, and (in the case of explosions) confinement. Employees should be made aware that any efforts they make to keep these factors from occurring simultaneously will be an important step in reducing the potential for fires and explosions.
+
+The standard provides flexibility for the employer to design a training program which fulfills the needs of a facility. The type, amount, and frequency of training will need to reflect the tasks that employees are expected to perform. Although training is to be provided to employees at least annually, it is recommended that safety meetings or discussions and drills be conducted at more frequent intervals.
+
+The training program should include those topics applicable to the particular facility, as well as topics such as: Hot work procedures; lock-out/tag-out procedures; bin entry procedures; bin cleaning procedures; grain dust explosions; fire prevention; procedures for handling “hot grain”; housekeeping procedures, including methods and frequency of dust removal; pesticide and fumigant usage; proper use and maintenance of personal protective equipment; and, preventive maintenance. The types of work clothing should also be considered in the program at least to caution against using polyester clothing that easily melts and increases the severity of burns, as compared to wool or fire retardant cotton.
+
+In implementing the training program, it is recommended that the employer utilize films, slide-tape presentations, pamphlets, and other information which can be obtained from such sources as the Grain Elevator and Processing Society, the Cooperative Extension Service of the U.S. Department of Agriculture, Kansas State University’s Extension Grain Science and Industry, and other state agriculture schools, industry associations, union organizations, and insurance groups.

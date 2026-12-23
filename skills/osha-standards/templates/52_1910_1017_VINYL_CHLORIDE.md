@@ -1,0 +1,25 @@
+# **1910.1017 Vinyl chloride**
+
+- (j)(1)(i) **(j) Training .** Each employee engaged in vinyl chloride or polyvinyl
+
+- through (ix) chloride operations shall be provided training in a program relating to the hazards of vinyl chloride and precautions for its safe use.
+
+  - (1) The program shall include:
+
+    - (i) The nature of the health hazard from chronic exposure to vinyl chloride including specifically the carcinogenic hazard;
+
+    - (ii) The specific nature of operations which could result in exposure to vinyl chloride in excess of the permissible limit and necessary protective steps;
+
+    - (iii) The purpose for, proper use, and limitations of respiratory protective devices;
+
+    - (iv) The fire hazard and acute toxicity of vinyl chloride, and the necessary protective steps;
+
+    - (v) The purpose for and a description of the monitoring program;
+
+    - (vi) The purpose for, and a description of, the medical surveillance program;
+
+    - (vii) Emergency procedures;
+
+    - (viii) Specific information to aid the employee in recognition of conditions which may result in the release of vinyl chloride; and
+
+    - (ix) A review of this standard at the employee’s first training and indoctrination program, and annually thereafter.

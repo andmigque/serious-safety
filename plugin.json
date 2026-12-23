@@ -1,0 +1,12 @@
+{
+  "name": "serious-safety",
+  "version": "7.0.0",
+  "description": "Use Serious Safety to search OSHA publications, look up Review Commission rules or draft a workplace safety plan. Run the skills with Gemini or from a terminal.",
+  "author": {
+    "name": "Andres Quesada"
+  },
+  "logo": "assets/serious-safety.svg",
+  "repository": "https://github.com/andmigque/serious-safety",
+  "keywords": ["safety", "osha", "labor"],
+  "skills": "skills"
+}

@@ -1,0 +1,3 @@
+# **1926.61 Retention of DOT markings, placards and labels**
+
+**[Note:** The requirements applicable to construction work under this [section are identical to those set forth at 1910.1201 of this chapter.]](http://www.osha.gov/pls/oshaweb/owadisp.show_unique?p_table_name=STANDARDS&p_unique_file=1910_1201&p_anchor_name=) 1910.1201(d) For non-bulk packages which will not be reshipped, the provisions of this section are met if a label or other acceptable marking is affixed in accordance with the Hazard Communication Standard (29 CFR 1910.1200). [See 1910.1200(h) for required employee information and training, including explanations of labels.]

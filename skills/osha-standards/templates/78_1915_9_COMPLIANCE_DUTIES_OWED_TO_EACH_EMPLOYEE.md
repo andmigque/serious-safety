@@ -1,0 +1,3 @@
+## **1915.9 Compliance duties owed to each employee**
+
+- **(b) Training .** Standards in this part requiring training on hazards and related matters, such as standards requiring that employees receive training or that the employer train employees, provide training to employees, or institute or implement a training program, impose a separate compliance duty with respect to each employee covered by the requirement. The employer must train each affected employee in the manner required by the standard, and each failure to train an employee may be considered a separate violation.
